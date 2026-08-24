@@ -1,5 +1,7 @@
 # FootballBookingSystem
 
+[![CI](https://github.com/tuyennt-hust/FootballBookingSystem/actions/workflows/ci.yml/badge.svg)](https://github.com/tuyennt-hust/FootballBookingSystem/actions/workflows/ci.yml)
+
 A role-based football pitch booking and management platform built with **Node.js, Express, EJS, and PostgreSQL**.
 
 The project covers the complete booking flow for customers, pitch owners, and administrators: pitch discovery, availability checking, booking, services, invoicing, payment simulation, owner operations, and system-wide administration.
@@ -18,6 +20,37 @@ The project covers the complete booking flow for customers, pitch owners, and ad
 - Responsive server-rendered UI with EJS.
 - Pitch image upload support.
 - Automated project audit, structure verification, unit tests, and database smoke checks.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/01-home.png" alt="FootballBookingSystem home page">
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/03-pitch-detail.png" alt="Pitch detail and availability">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Home & pitch discovery</strong></td>
+    <td align="center"><strong>Pitch detail & availability</strong></td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/06-owner-dashboard.png" alt="Pitch owner dashboard">
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/07-admin-dashboard.png" alt="Administrator dashboard">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Pitch Owner dashboard</strong></td>
+    <td align="center"><strong>Administrator dashboard</strong></td>
+  </tr>
+</table>
+
+Additional screens for pitch listing, booking preparation, and customer booking history are available in [`docs/screenshots/`](docs/screenshots/).
 
 ## Product Roles
 
@@ -131,7 +164,7 @@ See [`docs/Security.md`](docs/Security.md) for details.
 
 ## Testing and Quality Checks
 
-The current project passes **51 / 51 automated tests**.
+The current project passes **51 / 51 automated tests**. GitHub Actions also runs the project checks and a PostgreSQL database smoke check on pushes and pull requests to `main`.
 
 Useful commands:
 
@@ -294,7 +327,7 @@ API details are documented in [`docs/API.md`](docs/API.md).
 - VNPay/MoMo/Stripe payment integration.
 - Cloud image storage such as S3-compatible object storage.
 - Booking confirmation notifications.
-- Production deployment with CI/CD.
+- Managed production deployment and continuous delivery.
 - Additional integration and end-to-end tests.
 
 ## Development Status

@@ -1,16 +1,15 @@
 # Portfolio Screenshots
 
-Add final browser screenshots here after the UI and demo data are finalized.
+These screenshots are used to present the final UI and the main workflows of FootballBookingSystem.
 
-Recommended files:
+| File | Screen |
+|---|---|
+| `01-home.png` | Home page and discovery entry point |
+| `02-pitch-list.png` | Pitch listing |
+| `03-pitch-detail.png` | Pitch detail and availability |
+| `04-booking-prepare.png` | Booking preparation and time-slot selection |
+| `05-customer-bookings.png` | Customer booking history |
+| `06-owner-dashboard.png` | Pitch Owner dashboard |
+| `07-admin-dashboard.png` | Administrator dashboard |
 
-```text
-01-home.png
-02-pitch-list.png
-03-pitch-detail.png
-04-customer-bookings.png
-05-owner-dashboard.png
-06-admin-dashboard.png
-```
-
-For a clean portfolio presentation, capture the application content without unnecessary browser tabs or personal information.
+The root `README.md` intentionally shows only four representative screens to keep the repository landing page concise. The remaining screenshots document the wider customer booking flow.
