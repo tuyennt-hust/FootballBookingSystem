@@ -55,7 +55,7 @@ requiredFinalFiles.forEach((file) => { if (!exists(file)) fail(`Thiếu file fin
 
 const packageJson = JSON.parse(read('package.json'));
 const version = read('VERSION').trim();
-if (version !== '1.1.1') fail(`VERSION portfolio phải là 1.0.4, hiện tại ${version}`);
+if (version !== '1.1.2') fail(`VERSION portfolio phải là 1.1.2, hiện tại ${version}`);
 if (packageJson.version !== version) fail('package.json version không khớp VERSION.');
 for (const scriptName of ['verify', 'audit', 'test', 'check', 'db:check']) {
   if (!packageJson.scripts?.[scriptName]) fail(`package.json thiếu script ${scriptName}`);

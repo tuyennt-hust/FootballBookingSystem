@@ -49,7 +49,7 @@ requiredFiles.forEach(assertFile);
 const packageJson = JSON.parse(fs.readFileSync(assertFile('package.json'), 'utf8'));
 const version = fs.readFileSync(assertFile('VERSION'), 'utf8').trim();
 if (packageJson.version !== version) fail(`VERSION (${version}) không khớp package.json (${packageJson.version})`);
-if (version !== '1.1.1') fail(`Portfolio repository yêu cầu VERSION 1.0.4, hiện tại ${version}`);
+if (version !== '1.1.2') fail(`Portfolio repository yêu cầu VERSION 1.1.2, hiện tại ${version}`);
 
 
 const layoutSource = fs.readFileSync(assertFile('views/layouts/main.ejs'), 'utf8');
@@ -120,5 +120,5 @@ console.log(`[VERIFY] FootballBookingSystem v${version}`);
 console.log(`[VERIFY] ${jsFiles.length} file JavaScript có liên kết nội bộ hợp lệ.`);
 console.log(`[VERIFY] ${viewFiles.length} file EJS ${ejs ? 'compile bằng EJS' : 'kiểm tra delimiter fallback'} thành công.`);
 console.log(`[VERIFY] Runtime load: ${canLoadRuntime ? 'đã kiểm tra dependency thật' : 'bỏ qua vì chưa npm install'}.`);
-console.log('[VERIFY] Cấu trúc ứng dụng, tài liệu portfolio và lớp UI/UX v1.0.4 đầy đủ.');
+console.log('[VERIFY] Cấu trúc ứng dụng, tài liệu portfolio và lớp UI/UX v1.1.2 đầy đủ.');
 

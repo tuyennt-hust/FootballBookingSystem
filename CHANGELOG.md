@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.1.2 - Final portfolio CI polish
+
+- Updated GitHub Actions to checkout/setup-node v7.
+- Updated the CI runtime to Node.js 24.
+- Kept PostgreSQL 16 database smoke checks in CI.
+- Aligned release metadata and verification scripts with v1.1.2.
+
 ## v1.0.4 - Portfolio repository cleanup
 
 - Rewrote the root README for GitHub/portfolio presentation.
