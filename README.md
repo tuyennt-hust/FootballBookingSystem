@@ -4,7 +4,7 @@ A role-based football pitch booking and management platform built with **Node.js
 
 The project covers the complete booking flow for customers, pitch owners, and administrators: pitch discovery, availability checking, booking, services, invoicing, payment simulation, owner operations, and system-wide administration.
 
-> Current stable development version: **v1.0.4**  
+> Current stable version: **v1.1.1**  
 > Automated tests: **51 / 51 passed**
 
 ## Highlights
@@ -300,3 +300,4 @@ API details are documented in [`docs/API.md`](docs/API.md).
 ## Development Status
 
 The core booking system, owner operations, admin operations, security checks, responsive UI, and automated test suite are complete. Future work is focused on presentation assets, deployment, and optional integrations rather than core booking functionality.
+
