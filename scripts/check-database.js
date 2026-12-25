@@ -71,11 +71,48 @@ async function main() {
     FROM (
       SELECT ma_san, ngay_dat, ma_khung_gio
       FROM dat_san
-      WHERE trang_thai_dat <> 'Da huy'
+      WHERE trang_thai_dat IS DISTINCT FROM 'Da huy'
       GROUP BY ma_san, ngay_dat, ma_khung_gio
       HAVING COUNT(*) > 1
     ) duplicated
   `);
+  const activeSlotIndex = await db.query(`
+    SELECT am.amname,
+           i.indisunique,
+           i.indisvalid,
+           i.indisready,
+           i.indnkeyatts,
+           i.indnatts,
+           ARRAY[
+             pg_get_indexdef(c.oid, 1, false),
+             pg_get_indexdef(c.oid, 2, false),
+             pg_get_indexdef(c.oid, 3, false)
+           ] AS key_cols,
+           pg_get_expr(i.indpred, i.indrelid) AS pred
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_am am ON am.oid = c.relam
+    JOIN pg_index i ON i.indexrelid = c.oid
+    JOIN pg_class t ON t.oid = i.indrelid
+    WHERE t.oid = to_regclass('dat_san')
+      AND n.nspname = current_schema()
+      AND c.relname = 'uq_dat_san_active_slot'
+  `);
+  const idx = activeSlotIndex.rows[0];
+  if (
+    activeSlotIndex.rowCount !== 1
+    || idx.amname !== 'btree'
+    || !idx.indisunique
+    || !idx.indisvalid
+    || !idx.indisready
+    || idx.indnkeyatts !== 3
+    || idx.indnatts !== 3
+    || JSON.stringify(idx.key_cols) !== JSON.stringify(['ma_san', 'ngay_dat', 'ma_khung_gio'])
+    || idx.pred !== "((trang_thai_dat)::text IS DISTINCT FROM 'Da huy'::text)"
+  ) {
+    throw new Error('Partial unique index uq_dat_san_active_slot thiếu hoặc sai định nghĩa.');
+  }
+  console.log('[DB CHECK] Partial unique index uq_dat_san_active_slot: OK');
   await assertZero('Mỗi đơn đều có đúng một hóa đơn', `
     SELECT COUNT(*)::INTEGER AS total
     FROM dat_san ds

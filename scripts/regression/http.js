@@ -95,20 +95,41 @@ async function characterize(slot) {
     await registration.query('ROLLBACK');
     registration.release();
   }
-  const clients = [];
+  const c1 = await db.pool.connect();
+  const c2 = await db.pool.connect();
   try {
-    for (const id of ['DS_PROBE1','DS_PROBE2']) {
-      const c = await db.pool.connect();
-      clients.push(c);
-      await c.query('BEGIN');
-      await c.query("SET LOCAL lock_timeout='2s'");
-      const r = await c.query("SELECT fn_dat_san_bong($1,'KH01',$2,$3,$4) AS result",
-        [id,slot.pitchId,slot.slotId,slot.date]);
-      assert.equal(r.rows[0].result,'Dat san thanh cong');
+    await c1.query('BEGIN');
+    await c1.query("SET LOCAL lock_timeout='5s'");
+    const { rows: [{ pid: pid1 }] } = await c1.query('SELECT pg_backend_pid() AS pid');
+    const r1 = await c1.query("SELECT fn_dat_san_bong('DS_PROBE1','KH01',$1,$2,$3) AS result",
+      [slot.pitchId, slot.slotId, slot.date]);
+    assert.equal(r1.rows[0].result, 'Dat san thanh cong');
+
+    await c2.query('BEGIN');
+    await c2.query("SET LOCAL lock_timeout='5s'");
+    const p2 = c2.query("SELECT fn_dat_san_bong('DS_PROBE2','KH02',$1,$2,$3) AS result",
+      [slot.pitchId, slot.slotId, slot.date]);
+    p2.catch(() => {});
+    let sawWait = false;
+    for (let i = 0; i < 80; i += 1) {
+      const { rows } = await db.query(
+        "SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND $1 = ANY(pg_blocking_pids(pid))",
+        [pid1]
+      );
+      if (rows.length > 0) { sawWait = true; break; }
+      await new Promise((r) => setTimeout(r, 25));
     }
-    console.log('KNOWN A3: two independent uncommitted writes accepted for one slot');
+    assert(sawWait, 'second direct SQL booking must block on lock held by first transaction');
+    await c1.query('ROLLBACK');
+    const r2 = await p2;
+    assert.equal(r2.rows[0].result, 'Dat san thanh cong');
+    await c2.query('ROLLBACK');
+    console.log('PASS A3: concurrent direct SQL write blocked on first transaction and succeeded only after rollback');
   } finally {
-    for (const c of clients) { await c.query('ROLLBACK'); c.release(); }
+    await c1.query('ROLLBACK').catch(() => {});
+    await c2.query('ROLLBACK').catch(() => {});
+    c1.release();
+    c2.release();
   }
 }
 

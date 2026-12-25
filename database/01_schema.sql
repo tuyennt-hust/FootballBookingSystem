@@ -220,3 +220,8 @@ ON san_bong(loai_san);
 
 CREATE INDEX idx_thanh_toan_trang_thai
 ON thanh_toan(trang_thai_thanh_toan);
+
+-- Rang buoc duy nhat o muc DB cho slot dang hoat dong (A3)
+CREATE UNIQUE INDEX uq_dat_san_active_slot
+ON dat_san (ma_san, ngay_dat, ma_khung_gio)
+WHERE trang_thai_dat IS DISTINCT FROM 'Da huy';

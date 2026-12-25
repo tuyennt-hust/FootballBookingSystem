@@ -51,6 +51,14 @@ function mapBooking(record, now = new Date()) {
 }
 
 function mapFunctionError(error) {
+  if (error.code === '23505' && error.constraint === 'uq_dat_san_active_slot') {
+    return new AppError(
+      'Khung giờ vừa được người khác đặt. Vui lòng chọn lại khung giờ khác.',
+      409,
+      'TIME_SLOT_UNAVAILABLE',
+    );
+  }
+
   const message = error.functionMessage || error.message || '';
 
   if (message.includes('San da duoc dat') || message.includes('trung lich')) {
@@ -132,7 +140,7 @@ module.exports = {
     } catch (error) {
       if (
         error.code === 'BOOKING_FUNCTION_FAILED'
-        || error.code === '23505'
+        || (error.code === '23505' && error.constraint === 'uq_dat_san_active_slot')
         || String(error.message || '').includes('San da duoc dat')
         || String(error.message || '').includes('trung lich')
       ) {

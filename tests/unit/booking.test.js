@@ -1,5 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const bookingRepository = require('../../src/repositories/bookingRepository');
+const pitchService = require('../../src/services/pitchService');
+const bookingService = require('../../src/services/bookingService');
 const {
   bookingStatusMeta,
   getCancellationState,
@@ -50,4 +53,76 @@ test('paid, cancelled or started booking cannot be cancelled', () => {
   assert.equal(getCancellationState({ ...base, trang_thai_thanh_toan: 'Da thanh toan' }).allowed, false);
   assert.equal(getCancellationState({ ...base, trang_thai_dat: 'Da huy' }).allowed, false);
   assert.equal(getCancellationState(base, new Date(2026, 7, 6, 19, 0)).allowed, false);
+});
+
+test('createBooking maps only uq_dat_san_active_slot unique violations to TIME_SLOT_UNAVAILABLE', async () => {
+  const origSelection = pitchService.getBookingSelection;
+  const origCreate = bookingRepository.createBooking;
+  const user = { role: 'Khach hang', customerId: 'KH01' };
+  const input = { pitchId: 'S01', date: '2026-08-10', slotId: 'KG03' };
+
+  pitchService.getBookingSelection = async () => ({
+    pitch: { ma_san: 'S01' },
+    slot: { ma_khung_gio: 'KG03' },
+    selectedDate: '2026-08-10',
+  });
+
+  try {
+    bookingRepository.createBooking = async () => {
+      throw Object.assign(new Error('duplicate key value violates unique constraint "uq_dat_san_active_slot"'), {
+        code: '23505',
+        constraint: 'uq_dat_san_active_slot',
+      });
+    };
+    await assert.rejects(
+      bookingService.createBooking(input, user),
+      (err) => err.status === 409 && err.code === 'TIME_SLOT_UNAVAILABLE',
+    );
+
+    bookingRepository.createBooking = async () => {
+      throw Object.assign(new Error('duplicate key value violates unique constraint "dat_san_pkey"'), {
+        code: '23505',
+        constraint: 'dat_san_pkey',
+      });
+    };
+    await assert.rejects(
+      bookingService.createBooking(input, user),
+      (err) => err.code === '23505' && err.constraint === 'dat_san_pkey',
+    );
+
+    bookingRepository.createBooking = async () => {
+      throw Object.assign(new Error('duplicate key value violates unique constraint "thanh_toan_pkey"'), {
+        code: '23505',
+        constraint: 'thanh_toan_pkey',
+      });
+    };
+    await assert.rejects(
+      bookingService.createBooking(input, user),
+      (err) => err.code === '23505' && err.constraint === 'thanh_toan_pkey',
+    );
+
+    bookingRepository.createBooking = async () => {
+      throw Object.assign(new Error('duplicate key without constraint'), {
+        code: '23505',
+      });
+    };
+    await assert.rejects(
+      bookingService.createBooking(input, user),
+      (err) => err.code === '23505' && err.constraint === undefined,
+    );
+
+    bookingRepository.createBooking = async () => {
+      throw Object.assign(new Error('San da duoc dat trong khung gio nay'), {
+        code: 'BOOKING_FUNCTION_FAILED',
+        functionMessage: 'San da duoc dat trong khung gio nay',
+      });
+    };
+    await assert.rejects(
+      bookingService.createBooking(input, user),
+      (err) => err.status === 409 && err.code === 'TIME_SLOT_UNAVAILABLE',
+    );
+  } finally {
+    pitchService.getBookingSelection = origSelection;
+    bookingRepository.createBooking = origCreate;
+  }
 });

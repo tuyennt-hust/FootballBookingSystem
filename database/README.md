@@ -46,7 +46,13 @@ Sau khi import thủ công hoặc nạp fixture có mã `KH<n>` / `TK_KH<n>`, đ
 SELECT fn_sync_khach_hang_seq();
 ```
 
-Database tạo mới bằng `01_schema.sql` và `03_functions.sql` đã có `image_url`, `seq_khach_hang_id` và `fn_sync_khach_hang_seq()` sẵn.
+Nâng cấp ràng buộc duy nhất cho slot đặt sân đang hoạt động (`A3`, kiểm tra trùng trước khi tạo index và dừng an toàn nếu có xung đột):
+
+```powershell
+psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/migrations/003_active_booking_unique_index.sql
+```
+
+Database tạo mới bằng `01_schema.sql` và `03_functions.sql` đã có `image_url`, `seq_khach_hang_id`, `fn_sync_khach_hang_seq()` và `uq_dat_san_active_slot` sẵn.
 
 ## Final integrity check
 
