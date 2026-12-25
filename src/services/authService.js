@@ -1,8 +1,10 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const authRepository = require('../repositories/authRepository');
 const AppError = require('../utils/AppError');
 
 const BCRYPT_ROUNDS = 12;
+const BCRYPT_HASH_PATTERN = /^\$2[aby]\$/;
 const USERNAME_PATTERN = /^[a-zA-Z0-9._]+$/;
 const PHONE_PATTERN = /^0\d{9,10}$/;
 
@@ -64,14 +66,24 @@ async function hashPassword(password) {
   return hash.replace(/^\$2b\$/, '$2a$');
 }
 
+function constantTimePlainEquals(received, expected) {
+  if (typeof received !== 'string' || typeof expected !== 'string') return false;
+  const a = crypto.createHash('sha256').update(received, 'utf8').digest();
+  const b = crypto.createHash('sha256').update(expected, 'utf8').digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function isBcryptHash(value) {
+  return typeof value === 'string' && BCRYPT_HASH_PATTERN.test(value);
+}
+
 async function verifyPassword(password, storedPassword) {
-  if (storedPassword.startsWith('$2a$')
-    || storedPassword.startsWith('$2b$')
-    || storedPassword.startsWith('$2y$')) {
+  if (typeof storedPassword !== 'string' || !storedPassword) return false;
+  if (isBcryptHash(storedPassword)) {
     return bcrypt.compare(password, storedPassword);
   }
 
-  return password === storedPassword;
+  return constantTimePlainEquals(password, storedPassword);
 }
 
 async function authenticate({ username: rawUsername, password: rawPassword }) {
@@ -97,13 +109,21 @@ async function authenticate({ username: rawUsername, password: rawPassword }) {
     throw new AppError('Tên đăng nhập hoặc mật khẩu không đúng.', 401, 'INVALID_CREDENTIALS');
   }
 
-  const isLegacyPlainText = !account.mat_khau.startsWith('$2');
-  if (isLegacyPlainText) {
+  const isLegacyPlainText = !isBcryptHash(account.mat_khau);
+  if (isLegacyPlainText && Buffer.byteLength(password, 'utf8') <= 72) {
     const upgradedHash = await hashPassword(password);
-    await authRepository.updatePasswordHash(account.ma_tai_khoan, upgradedHash);
+    await authRepository.updatePasswordHash(account.ma_tai_khoan, upgradedHash, { onlyLegacy: true });
   }
 
-  return toSessionUser(account);
+  const latest = await authRepository.findAccountById(account.ma_tai_khoan);
+  if (!latest) {
+    throw new AppError('Tên đăng nhập hoặc mật khẩu không đúng.', 401, 'INVALID_CREDENTIALS');
+  }
+  if (latest.trang_thai === 'Bi khoa') {
+    throw new AppError('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.', 403, 'ACCOUNT_LOCKED');
+  }
+
+  return toSessionUser(latest);
 }
 
 async function registerCustomer(payload) {
@@ -165,6 +185,21 @@ async function getCurrentUser(accountId) {
   return account ? toSessionUser(account) : null;
 }
 
+async function getSessionState(accountId) {
+  const account = await authRepository.findAccountById(accountId);
+  if (!account) return null;
+
+  return {
+    user: toSessionUser(account),
+    status: account.trang_thai,
+    isLocked: account.trang_thai === 'Bi khoa',
+  };
+}
+
+async function withActiveAccountLock(accountId, callback) {
+  return authRepository.withActiveAccountLock(accountId, callback);
+}
+
 async function getStatus() {
   return authRepository.healthCheck();
 }
@@ -172,10 +207,14 @@ async function getStatus() {
 module.exports = {
   authenticate,
   getCurrentUser,
+  getSessionState,
   getStatus,
   registerCustomer,
+  withActiveAccountLock,
   _private: {
+    constantTimePlainEquals,
     hashPassword,
+    isBcryptHash,
     normalizeText,
     normalizeUsername,
     toSessionUser,

@@ -12,6 +12,7 @@ const { notFoundHandler, errorHandler } = require('./middlewares/errorMiddleware
 const csrfProtection = require('./middlewares/csrfMiddleware');
 const securityHeaders = require('./middlewares/securityMiddleware');
 
+const { getSessionCookieOptions } = require('./utils/session');
 const app = express();
 app.disable('x-powered-by');
 const PgSessionStore = connectPgSimple(session);
@@ -35,7 +36,7 @@ app.use(session({
   name: config.session.cookieName,
   secret: config.session.secret,
   store: new PgSessionStore({
-    pool: db.pool,
+    pool: db.sessionPool,
     tableName: 'web_session',
     createTableIfMissing: true,
   }),
@@ -43,9 +44,7 @@ app.use(session({
   saveUninitialized: false,
   rolling: true,
   cookie: {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: config.nodeEnv === 'production',
+    ...getSessionCookieOptions(config),
     maxAge: config.session.maxAgeMillis,
   },
 }));

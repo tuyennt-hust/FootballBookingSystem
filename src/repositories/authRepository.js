@@ -83,13 +83,47 @@ async function registerCustomer({ username, passwordHash, fullName, phone }) {
   }
 }
 
-async function updatePasswordHash(accountId, passwordHash) {
+async function updatePasswordHash(accountId, passwordHash, { onlyLegacy = false } = {}) {
+  if (onlyLegacy) {
+    await db.query(
+      `UPDATE tai_khoan
+       SET mat_khau = $2
+       WHERE ma_tai_khoan = $1
+         AND mat_khau !~ '^\\$2[aby]\\$'
+         AND trang_thai <> 'Bi khoa'`,
+      [accountId, passwordHash],
+    );
+    return;
+  }
+
   await db.query(
     `UPDATE tai_khoan
      SET mat_khau = $2
      WHERE ma_tai_khoan = $1`,
     [accountId, passwordHash],
   );
+}
+
+async function withActiveAccountLock(accountId, callback) {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `${ACCOUNT_SELECT}
+       WHERE tk.ma_tai_khoan = $1
+       FOR SHARE OF tk`,
+      [accountId],
+    );
+    const account = result.rows[0] || null;
+    const outcome = await callback(account);
+    await client.query('COMMIT');
+    return outcome;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 async function healthCheck() {
@@ -104,4 +138,5 @@ module.exports = {
   registerCustomer,
   updatePasswordHash,
   usernameExists,
+  withActiveAccountLock,
 };

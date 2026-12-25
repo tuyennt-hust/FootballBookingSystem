@@ -93,7 +93,7 @@ async function updateAccountStatus({ accountId, status }) {
     }
     await client.query('UPDATE tai_khoan SET trang_thai=$2 WHERE ma_tai_khoan=$1', [accountId, status]);
     if (status === 'Bi khoa') {
-      const sessionTable = await client.query("SELECT to_regclass('public.web_session') AS table_name");
+      const sessionTable = await client.query("SELECT to_regclass('web_session') AS table_name");
       if (sessionTable.rows[0].table_name) {
         await client.query("DELETE FROM web_session WHERE sess->'user'->>'accountId' = $1", [accountId]);
       }

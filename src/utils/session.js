@@ -40,8 +40,24 @@ function safeRedirectPath(rawPath, fallback = '/') {
   return path;
 }
 
+function getSessionCookieOptions(config) {
+  return {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: config.nodeEnv === 'production',
+  };
+}
+
+function clearSessionCookie(req, res, config) {
+  const cookieName = req.app?.get('sessionCookieName') || config.session.cookieName || 'football.sid';
+  res.clearCookie(cookieName, getSessionCookieOptions(config));
+}
+
 module.exports = {
+  clearSessionCookie,
   destroySession,
+  getSessionCookieOptions,
   regenerateSession,
   safeRedirectPath,
   saveSession,

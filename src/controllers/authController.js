@@ -1,5 +1,8 @@
+const config = require('../config/env');
 const authService = require('../services/authService');
+const { _private: { createToken: createCsrfToken } } = require('../middlewares/csrfMiddleware');
 const {
+  clearSessionCookie,
   destroySession,
   regenerateSession,
   safeRedirectPath,
@@ -17,7 +20,15 @@ function loginViewData(req, overrides = {}) {
       ...overrides.formData,
     },
     formError: overrides.formError || null,
-    formNotice: overrides.formNotice || (req.query.loggedOut ? 'Bạn đã đăng xuất khỏi hệ thống.' : null),
+    formNotice: overrides.formNotice || (
+      req.query.loggedOut
+        ? 'Bạn đã đăng xuất khỏi hệ thống.'
+        : req.query.locked
+          ? 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.'
+          : req.query.sessionExpired
+            ? 'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.'
+            : null
+    ),
   };
 }
 
@@ -50,9 +61,27 @@ module.exports = {
       const user = await authService.authenticate(req.body);
       await regenerateSession(req);
 
-      req.session.user = user;
-      setFlash(req, 'success', `Đăng nhập thành công. Xin chào ${user.fullName}!`);
-      await saveSession(req);
+      const outcome = await authService.withActiveAccountLock(user.accountId, async (lockedAccount) => {
+        if (!lockedAccount) {
+          return { ok: false, reason: 'missing' };
+        }
+        if (lockedAccount.trang_thai === 'Bi khoa') {
+          return { ok: false, reason: 'locked' };
+        }
+
+        const freshUser = authService._private.toSessionUser(lockedAccount);
+        req.session.csrfToken = createCsrfToken();
+        req.session.user = freshUser;
+        setFlash(req, 'success', `Đăng nhập thành công. Xin chào ${freshUser.fullName}!`);
+        await saveSession(req);
+        return { ok: true, user: freshUser };
+      });
+
+      if (!outcome.ok) {
+        await destroySession(req).catch(() => {});
+        clearSessionCookie(req, res, config);
+        return res.redirect(outcome.reason === 'locked' ? '/dang-nhap?locked=1' : '/dang-nhap?sessionExpired=1');
+      }
 
       const destination = safeRedirectPath(formData.next, '/tai-khoan');
       return res.redirect(destination);
@@ -98,12 +127,14 @@ module.exports = {
 
   async profile(req, res, next) {
     try {
-      const user = await authService.getCurrentUser(req.session.user.accountId);
+      const user = req._sessionUserVerified && req.user
+        ? req.user
+        : await authService.getCurrentUser(req.session.user.accountId);
 
       if (!user) {
         await destroySession(req);
-        res.clearCookie(req.app.get('sessionCookieName'));
-        return res.redirect('/dang-nhap');
+        clearSessionCookie(req, res, config);
+        return res.redirect('/dang-nhap?sessionExpired=1');
       }
 
       req.session.user = user;
@@ -121,7 +152,7 @@ module.exports = {
   async logout(req, res, next) {
     try {
       await destroySession(req);
-      res.clearCookie(req.app.get('sessionCookieName') || 'football.sid');
+      clearSessionCookie(req, res, config);
       return res.redirect('/dang-nhap?loggedOut=1');
     } catch (error) {
       return next(error);
