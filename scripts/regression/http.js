@@ -1,0 +1,166 @@
+const assert = require('node:assert/strict');
+const { randomBytes } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { once } = require('node:events');
+const { DB_HOST, DB_NAME, DB_USER } = process.env;
+assert.equal(DB_HOST,'127.0.0.1');
+assert.match(DB_USER,/^fb_[0-9a-f]{24}$/);
+assert.equal(DB_NAME,DB_USER+'_app');
+assert(path.basename(process.cwd()).startsWith(DB_USER));
+assert(!fs.existsSync('.env'));
+const db = require('../../src/config/database');
+const password = randomBytes(18).toString('hex');
+let origin;
+
+async function request(session, route, expected, body) {
+  const res = await fetch(origin+route, {
+    redirect:'manual', signal:AbortSignal.timeout(10000),
+    headers:{cookie:session.cookie || '', 'content-type':'application/json'},
+    method:body ? 'POST':'GET', body:body && JSON.stringify(body)
+  });
+  const cookie = res.headers.get('set-cookie');
+  if (cookie) session.cookie = cookie.split(';')[0];
+  const text = await res.text();
+  assert.equal(res.status,expected,route+' returned '+res.status+' expected '+expected);
+  console.log(res.status,route);
+  if (!route.startsWith('/api/')) return text;
+  const response = JSON.parse(text);
+  assert.equal(response.success,expected<400);
+  return response.data;
+}
+
+async function login(username) {
+  const session = {};
+  const page = await request(session,'/dang-nhap',200);
+  const old = session.cookie;
+  const token = page.match(/name="_csrf" value="([^"]+)"/)[1];
+  await request(session,'/dang-nhap',302,{username,password,_csrf:token});
+  assert.notEqual(session.cookie,old);
+  await request({cookie:old},'/api/auth/me',401);
+  session.token = (await request(session,'/api/auth/csrf',200)).csrfToken;
+  return session;
+}
+
+async function browserBaseline(sessions) {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(),'football-browser-'));
+  console.log('Screenshots',out);
+  const browser = await require('playwright-core').chromium.launch({channel:'chrome'});
+  const records = [];
+  try {
+    for (const [role,route] of Object.entries({guest:'/',customer:'/lich-su-dat-san',owner:'/chu-san',admin:'/admin'})) {
+      const context = await browser.newContext();
+      await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+      if (sessions[role]) {
+        const [name,value] = sessions[role].cookie.split('=');
+        await context.addCookies([{name,value,url:origin}]);
+      }
+      const page = await context.newPage();
+      for (const width of [320,390,768,1440]) {
+        await page.setViewportSize({width,height:900});
+        const response = await page.goto(origin+route);
+        assert.equal(response.status(),200);
+        assert.equal(page.url(),origin+route);
+        const file = role+'-'+width+'.png';
+        await page.screenshot({path:path.join(out,file),fullPage:true});
+        records.push({role,route,width,status:response.status(),file});
+        fs.writeFileSync(path.join(out,'routes.json'),JSON.stringify(records,null,2));
+      }
+      await context.close();
+    }
+  } finally { await browser.close(); }
+}
+
+async function characterize(slot) {
+  const registration = await db.pool.connect();
+  try {
+    await registration.query('BEGIN');
+    await registration.query(`INSERT INTO tai_khoan
+      (ma_tai_khoan,ten_dang_nhap,mat_khau,vai_tro,trang_thai)
+      VALUES ('PROBE99','probe99','disabled','Khach hang','Bi khoa')`);
+    await registration.query("INSERT INTO khach_hang VALUES ('KH99','Probe',NULL,'PROBE99')");
+    await assert.rejects(
+      registration.query("SELECT fn_dang_ky_khach_hang('probe100',$1,'Probe','0900000000')",[password]),
+      e=>e.code==='23505' && /\((TK_KH10|KH10)\)/.test(e.detail)
+    );
+    console.log('KNOWN A2: registration after KH99 collides with suffix 10');
+  } finally {
+    await registration.query('ROLLBACK');
+    registration.release();
+  }
+  const clients = [];
+  try {
+    for (const id of ['DS_PROBE1','DS_PROBE2']) {
+      const c = await db.pool.connect();
+      clients.push(c);
+      await c.query('BEGIN');
+      await c.query("SET LOCAL lock_timeout='2s'");
+      const r = await c.query("SELECT fn_dat_san_bong($1,'KH01',$2,$3,$4) AS result",
+        [id,slot.pitchId,slot.slotId,slot.date]);
+      assert.equal(r.rows[0].result,'Dat san thanh cong');
+    }
+    console.log('KNOWN A3: two independent uncommitted writes accepted for one slot');
+  } finally {
+    for (const c of clients) { await c.query('ROLLBACK'); c.release(); }
+  }
+}
+
+async function exercise() {
+  const hash = await require('bcryptjs').hash(password,10);
+  await db.query('UPDATE tai_khoan SET mat_khau=$1',[hash]);
+  const {rows:[fixture]} = await db.query(`
+    SELECT sb.ma_san AS pitch, o.ten_dang_nhap AS owner,
+      (SELECT ten_dang_nhap FROM tai_khoan WHERE vai_tro='Admin' AND trang_thai='Hoat dong' LIMIT 1) AS admin,
+      (SELECT array_agg(t.ten_dang_nhap ORDER BY k.ma_khach_hang) FROM khach_hang k JOIN tai_khoan t USING(ma_tai_khoan)
+        WHERE t.trang_thai='Hoat dong') AS customers,
+      ((now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date+3)::text AS day, kg.ma_khung_gio AS slot
+    FROM san_bong sb JOIN chu_san cs USING(ma_chu_san) JOIN tai_khoan o ON o.ma_tai_khoan=cs.ma_tai_khoan
+    CROSS JOIN khung_gio kg WHERE sb.trang_thai='Hoat dong' AND o.trang_thai='Hoat dong'
+    AND NOT EXISTS (SELECT FROM dat_san d WHERE d.ma_san=sb.ma_san AND d.ma_khung_gio=kg.ma_khung_gio
+      AND d.ngay_dat=(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date+3)
+    ORDER BY sb.ma_san,kg.ma_khung_gio LIMIT 1`);
+  const slot = {pitchId:fixture.pitch,date:fixture.day,slotId:fixture.slot};
+  await characterize(slot);
+  await request({},'/api/auth/me',401);
+  const customer = await login(fixture.customers[0]);
+  const other = await login(fixture.customers[1]);
+  const owner = await login(fixture.owner);
+  const admin = await login(fixture.admin);
+  const post = (s,url,status,body={})=>request(s,url,status,{...body,_csrf:s.token});
+  await request(customer,'/api/owners/dashboard',403);
+  await request(owner,'/api/bookings',403);
+  await request(customer,'/api/bookings',403,slot);
+  const book = async()=> (await post(customer,'/api/bookings',201,slot)).ma_dat_san;
+  const first = await book();
+  await post(customer,'/api/bookings',409,slot);
+  await request(other,'/api/bookings/'+first,404);
+  await post(other,'/api/bookings/'+first+'/cancel',404);
+  await post(customer,'/api/bookings/'+first+'/cancel',200);
+  const second = await book();
+  assert.notEqual(first,second);
+  const pay = '/api/payments/'+second+'/pay';
+  await request(other,'/api/payments/'+second,404);
+  await post(customer,pay,409);
+  await post(owner,'/api/owners/bookings/'+second+'/confirm',200);
+  await post(customer,pay,200);
+  await post(customer,pay,409);
+  await post(customer,'/api/bookings/'+second+'/cancel',409);
+  const paid = await db.query('SELECT trang_thai_thanh_toan FROM thanh_toan WHERE ma_dat_san=$1',[second]);
+  assert.equal(paid.rows[0].trang_thai_thanh_toan,'Da thanh toan');
+  if (process.argv.includes('--browser')) await browserBaseline({customer,owner,admin});
+  const stale = {cookie:customer.cookie};
+  await post(customer,'/dang-xuat',302);
+  await request(stale,'/api/auth/me',401);
+  console.log('PASS HTTP');
+}
+
+async function main() {
+  const check = await db.query("SELECT current_database() AS db,current_user AS role,current_setting('cluster_name') AS cluster");
+  assert.deepEqual(check.rows,[{db:DB_NAME,role:DB_USER,cluster:DB_USER}]);
+  const server = require('../../src/app').listen(0,'127.0.0.1');
+  await once(server,'listening');
+  origin = 'http://127.0.0.1:'+server.address().port;
+  try { await exercise(); } finally { server.close(); }
+}
+main().finally(()=>db.close()).catch(e=>{console.error(e.message); process.exitCode=1;});

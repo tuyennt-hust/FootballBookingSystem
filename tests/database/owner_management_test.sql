@@ -2,6 +2,15 @@
 \set ON_ERROR_STOP on
 
 BEGIN;
+DO $guard$
+BEGIN
+  IF current_user !~ '^fb_[0-9a-f]{24}$'
+     OR current_database() !~ ('^' || current_user || '_s[0-5]$')
+     OR current_setting('cluster_name') <> current_user
+     OR current_setting('football.suite', true) IS DISTINCT FROM current_database()
+  THEN RAISE EXCEPTION 'Disposable regression target required';
+  END IF;
+END $guard$;
 
 DO $$
 BEGIN
@@ -55,4 +64,11 @@ FROM dat_san ds
 JOIN thanh_toan tt ON tt.ma_dat_san = ds.ma_dat_san
 WHERE ds.ma_dat_san = 'DS_OWNER_TEST';
 
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM dat_san JOIN thanh_toan USING (ma_dat_san)
+    WHERE ma_dat_san='DS_OWNER_TEST' AND trang_thai_dat='Da xac nhan')
+  THEN RAISE EXCEPTION 'Owner confirmation or invoice missing';
+  END IF;
+END $$;
 ROLLBACK;

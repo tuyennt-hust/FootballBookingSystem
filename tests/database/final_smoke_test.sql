@@ -1,11 +1,20 @@
 -- =====================================================
 -- final_smoke_test.sql
 -- Kiểm tra bất biến cuối dự án. Chỉ đọc dữ liệu, không sửa database.
--- Chạy: psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f tests/database/final_smoke_test.sql
+-- npm run regression -- 17
 -- =====================================================
 
 \set ON_ERROR_STOP on
 BEGIN;
+DO $guard$
+BEGIN
+  IF current_user !~ '^fb_[0-9a-f]{24}$'
+     OR current_database() !~ ('^' || current_user || '_s[0-5]$')
+     OR current_setting('cluster_name') <> current_user
+     OR current_setting('football.suite', true) IS DISTINCT FROM current_database()
+  THEN RAISE EXCEPTION 'Disposable regression target required';
+  END IF;
+END $guard$;
 
 DO $$
 DECLARE

@@ -1,5 +1,15 @@
--- Part 7 integration smoke test. Run on a disposable/test database or rely on ROLLBACK.
+-- Part 7 integration smoke test. Run via npm run regression only.
+\set ON_ERROR_STOP on
 BEGIN;
+DO $guard$
+BEGIN
+  IF current_user !~ '^fb_[0-9a-f]{24}$'
+     OR current_database() !~ ('^' || current_user || '_s[0-5]$')
+     OR current_setting('cluster_name') <> current_user
+     OR current_setting('football.suite', true) IS DISTINCT FROM current_database()
+  THEN RAISE EXCEPTION 'Disposable regression target required';
+  END IF;
+END $guard$;
 
 -- Use a confirmed, unpaid booking from the current database when available.
 DO $$
@@ -19,7 +29,9 @@ BEGIN
 
     SELECT ma_dich_vu INTO v_service FROM dich_vu ORDER BY ma_dich_vu LIMIT 1;
 
-    IF v_booking IS NOT NULL AND v_service IS NOT NULL THEN
+    IF v_booking IS NULL OR v_service IS NULL THEN
+        RAISE EXCEPTION 'Missing payment fixture';
+    ELSE
         SELECT fn_them_dich_vu_cho_don(v_booking, v_service, 1) INTO v_result;
         IF v_result <> 'Them dich vu vao don thanh cong' THEN
             RAISE EXCEPTION 'Them dich vu that bai: %', v_result;

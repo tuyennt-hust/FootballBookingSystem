@@ -51,10 +51,10 @@ npm run db:check
 
 Lệnh này dùng `.env`, vì vậy PostgreSQL phải đang chạy.
 
-Có thể chạy SQL tương đương:
+Chạy toàn bộ kiểm thử trong Docker riêng theo tests/README.md:
 
 ```powershell
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f tests/database/final_smoke_test.sql
+npm run regression -- 17
 ```
 
 ## 5. Manual smoke test trên trình duyệt

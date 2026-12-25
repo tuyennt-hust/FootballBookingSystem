@@ -1,3 +1,14 @@
+\set ON_ERROR_STOP on
+BEGIN;
+DO $guard$
+BEGIN
+  IF current_user !~ '^fb_[0-9a-f]{24}$'
+     OR current_database() !~ ('^' || current_user || '_s[0-5]$')
+     OR current_setting('cluster_name') <> current_user
+     OR current_setting('football.suite', true) IS DISTINCT FROM current_database()
+  THEN RAISE EXCEPTION 'Disposable regression target required';
+  END IF;
+END $guard$;
 -- Kiem thu thu cong luong dat san (cau 16-23)
 -- Chi chay sau khi khoi tao database. Khong dung nhu file migration.
 
@@ -556,3 +567,12 @@ JOIN khung_gio kg
 JOIN thanh_toan tt
     ON ds.ma_dat_san = tt.ma_dat_san
 WHERE ds.ma_dat_san = 'DS_TEST21';
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM thanh_toan WHERE ma_dat_san='DS_TEST21'
+    AND trang_thai_thanh_toan='Da thanh toan')
+  THEN RAISE EXCEPTION 'Expected a paid invoice for DS_TEST21';
+  END IF;
+END $$;
+ROLLBACK;

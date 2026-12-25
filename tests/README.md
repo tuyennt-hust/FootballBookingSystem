@@ -39,12 +39,52 @@ npm run db:check
 
 Lệnh dùng kết nối trong `.env` và chỉ đọc dữ liệu.
 
-SQL tương đương:
+## Isolated regression suite
+
+Use Node 24, npm, Git and a local Linux Docker engine with access to
+the npm registry/cache and PostgreSQL images. Run from the repository root.
+No local PostgreSQL server or application configuration is needed.
 
 ```powershell
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f tests/database/final_smoke_test.sql
+npm run regression -- 17
+npm run regression -- 16
+npm run regression -- 17 --browser
 ```
 
-## Integration SQL theo từng module
+The default is PostgreSQL 17.12. The compatibility job tracks the 16 image.
+CI runs both without Chrome. The optional browser flag needs installed Chrome.
+The pinned playwright-core dev dependency controls Chrome contexts, viewports
+and screenshots without downloading a browser. The console prints an external
+temporary folder with routes.json and 16 full-page PNGs. Copy results for
+longer retention. External requests including hosted fonts are blocked.
 
-Các file `owner_management_test.sql`, `payment_flow_test.sql`, `admin_management_test.sql` và các file tương tự dùng transaction/rollback để kiểm tra function/trigger. Đọc phần đầu mỗi file trước khi chạy.
+The runner copies tracked project inputs and the two runner files to a new
+temporary directory. Stage new fixtures for discovery. It omits local uploads
+and .env, installs locked dependencies there, and supplies generated credentials
+to the child process. Uploads stay inside that copy. Use a trusted checkout
+and local Docker daemon. No database URL, existing container or volume is accepted.
+
+Each invocation starts a fresh labelled container with a random loopback port,
+tmpfs storage and generated role, cluster and database names. SQL goes through
+docker exec by full container ID after label and image verification. The same
+psql connection checks role, database and cluster before initialization.
+Every suite gets a separate database initialized from 01 through 05. The suites
+require a per-session marker in addition to the cluster, role and database
+checks. Both missing-marker and wrong-database cases are exercised. Every suite
+rolls back and the runner compares booking, invoice and service row counts.
+Do not invoke suites with psql directly. These safeguards prevent accidental
+targeting and assume trusted SQL. They do not protect standalone schema or
+example SQL outside this runner.
+
+The legacy booking suite replaces functions and triggers inside its transaction.
+The HTTP suite exercises the unmodified application against a separate seed
+database. Known defects are explicit characterization expectations. A2 expects
+a duplicate key after KH99. A3 expects two independent SQL writers to accept
+the same slot before rollback. Neither probe commits. Revisit these expectations
+when database fixes are approved. Unexpected outcomes fail the run.
+
+Normal exit and test failures remove the temporary copy and the exact labelled
+container. After a forced interruption inspect Docker for the printed football.run
+label and match the full ID, image and run identifier before removing only that
+container. Check the matching temporary folder manually. Never prune Docker or
+delete existing volumes. Run twice to verify independent initialization.

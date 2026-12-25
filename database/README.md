@@ -42,10 +42,10 @@ Database tạo mới bằng `01_schema.sql` đã có `image_url` nên không c�
 npm run db:check
 ```
 
-hoặc:
+Để chạy cả sáu bộ SQL trên Docker tạm, xem tests/README.md và chạy từ thư mục gốc:
 
 ```powershell
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f tests/database/final_smoke_test.sql
+npm run regression -- 17
 ```
 
 Xem mô tả đầy đủ tại `docs/Database.md` và `diagrams/ERD.png`.

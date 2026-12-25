@@ -1,7 +1,17 @@
 -- Kiem thu tam thoi logic khung gio da dat cua Phan 4.
 -- Script chay trong transaction va ROLLBACK, khong giu lai du lieu.
 
+\set ON_ERROR_STOP on
 BEGIN;
+DO $guard$
+BEGIN
+  IF current_user !~ '^fb_[0-9a-f]{24}$'
+     OR current_database() !~ ('^' || current_user || '_s[0-5]$')
+     OR current_setting('cluster_name') <> current_user
+     OR current_setting('football.suite', true) IS DISTINCT FROM current_database()
+  THEN RAISE EXCEPTION 'Disposable regression target required';
+  END IF;
+END $guard$;
 
 DELETE FROM thanh_toan WHERE ma_dat_san = 'DS_TEST_AVAIL';
 DELETE FROM dat_san WHERE ma_dat_san = 'DS_TEST_AVAIL';
