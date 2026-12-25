@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const authRepository = require('../../src/repositories/authRepository');
 const authService = require('../../src/services/authService');
 
 const {
@@ -50,4 +51,85 @@ test('session user never exposes password fields', () => {
   assert.equal(sessionUser.accountId, 'TK_KH01');
   assert.equal(sessionUser.customerId, 'KH01');
   assert.equal(Object.prototype.hasOwnProperty.call(sessionUser, 'mat_khau'), false);
+});
+
+test('registerCustomer maps only username unique violations to USERNAME_EXISTS', async () => {
+  const origExists = authRepository.usernameExists;
+  const origRegister = authRepository.registerCustomer;
+  const payload = {
+    username: 'newuser_a2',
+    password: 'password123',
+    confirmPassword: 'password123',
+    fullName: 'Nguyen Van Test',
+    phone: '0901234567',
+  };
+
+  authRepository.usernameExists = async () => false;
+  try {
+    authRepository.registerCustomer = async () => {
+      throw Object.assign(new Error('duplicate username'), {
+        code: '23505',
+        constraint: 'tai_khoan_ten_dang_nhap_key',
+      });
+    };
+    await assert.rejects(
+      authService.registerCustomer(payload),
+      (err) => err.status === 409 && err.code === 'USERNAME_EXISTS',
+    );
+
+    authRepository.registerCustomer = async () => {
+      throw Object.assign(new Error('duplicate pk'), {
+        code: '23505',
+        constraint: 'khach_hang_pkey',
+      });
+    };
+    await assert.rejects(
+      authService.registerCustomer(payload),
+      (err) => err.code === '23505' && err.constraint === 'khach_hang_pkey',
+    );
+
+    authRepository.registerCustomer = async () => {
+      throw Object.assign(new Error('duplicate account pk'), {
+        code: '23505',
+        constraint: 'tai_khoan_pkey',
+      });
+    };
+    await assert.rejects(
+      authService.registerCustomer(payload),
+      (err) => err.code === '23505' && err.constraint === 'tai_khoan_pkey',
+    );
+
+    authRepository.registerCustomer = async () => {
+      throw Object.assign(new Error('Ten dang nhap da ton tai'), {
+        code: 'REGISTER_FUNCTION_FAILED',
+      });
+    };
+    await assert.rejects(
+      authService.registerCustomer(payload),
+      (err) => err.status === 409 && err.code === 'USERNAME_EXISTS',
+    );
+
+    authRepository.registerCustomer = async () => {
+      throw Object.assign(new Error('Mat khau qua dai'), {
+        code: 'REGISTER_FUNCTION_FAILED',
+      });
+    };
+    await assert.rejects(
+      authService.registerCustomer(payload),
+      (err) => err.status === 422 && err.code === 'INVALID_PASSWORD',
+    );
+
+    authRepository.registerCustomer = async () => {
+      throw Object.assign(new Error('unexpected sql error'), {
+        code: 'REGISTER_FUNCTION_FAILED',
+      });
+    };
+    await assert.rejects(
+      authService.registerCustomer(payload),
+      (err) => err.code === 'REGISTER_FUNCTION_FAILED' && err.message === 'unexpected sql error',
+    );
+  } finally {
+    authRepository.usernameExists = origExists;
+    authRepository.registerCustomer = origRegister;
+  }
 });

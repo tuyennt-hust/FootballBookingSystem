@@ -78,13 +78,19 @@ async function characterize(slot) {
     await registration.query('BEGIN');
     await registration.query(`INSERT INTO tai_khoan
       (ma_tai_khoan,ten_dang_nhap,mat_khau,vai_tro,trang_thai)
-      VALUES ('PROBE99','probe99','disabled','Khach hang','Bi khoa')`);
-    await registration.query("INSERT INTO khach_hang VALUES ('KH99','Probe',NULL,'PROBE99')");
-    await assert.rejects(
-      registration.query("SELECT fn_dang_ky_khach_hang('probe100',$1,'Probe','0900000000')",[password]),
-      e=>e.code==='23505' && /\((TK_KH10|KH10)\)/.test(e.detail)
+      VALUES ('TK_KH99','probe99','disabled','Khach hang','Bi khoa')`);
+    await registration.query("INSERT INTO khach_hang VALUES ('KH99','Probe',NULL,'TK_KH99')");
+    await registration.query('SELECT fn_sync_khach_hang_seq()');
+    const r100 = await registration.query(
+      "SELECT fn_dang_ky_khach_hang('probe100',$1,'Probe 100','0900000000') AS result",
+      [password]
     );
-    console.log('KNOWN A2: registration after KH99 collides with suffix 10');
+    assert.equal(r100.rows[0].result, 'Dang ky khach hang thanh cong: KH100');
+    const row100 = await registration.query(
+      "SELECT k.ma_khach_hang,k.ma_tai_khoan FROM khach_hang k JOIN tai_khoan t USING(ma_tai_khoan) WHERE t.ten_dang_nhap='probe100'"
+    );
+    assert.deepEqual(row100.rows, [{ ma_khach_hang: 'KH100', ma_tai_khoan: 'TK_KH100' }]);
+    console.log('PASS A2: registration after KH99 allocates KH100/TK_KH100 without truncation');
   } finally {
     await registration.query('ROLLBACK');
     registration.release();

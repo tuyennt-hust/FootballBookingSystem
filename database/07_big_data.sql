@@ -63,7 +63,10 @@ DECLARE
     v_ma_khu_vuc VARCHAR(20);
 BEGIN
     FOR i IN 1..100 LOOP
-        v_ma_san := 'S' || LPAD(i::TEXT, 2, '0');
+        v_ma_san := 'S' || CASE
+            WHEN i < 100 THEN LPAD(i::TEXT, 2, '0')
+            ELSE i::TEXT
+        END;
 
         SELECT ma_chu_san
         INTO v_ma_chu_san
@@ -113,7 +116,10 @@ BEGIN
     UPDATE san_bong
     SET trang_thai = 'Hoat dong'
     WHERE ma_san IN (
-        SELECT 'S' || LPAD(g::TEXT, 2, '0')
+        SELECT 'S' || CASE
+            WHEN g < 100 THEN LPAD(g::TEXT, 2, '0')
+            ELSE g::TEXT
+        END
         FROM generate_series(1, 100) AS g
     );
 END;
@@ -138,7 +144,10 @@ BEGIN
 
         v_ma_dat_san := 'DS_BIG_' || LPAD(i::TEXT, 5, '0');
         v_ma_khach_hang := 'KH' || LPAD(((v_slot % 25) + 1)::TEXT, 2, '0');
-        v_ma_san := 'S' || LPAD(((v_slot % 100) + 1)::TEXT, 2, '0');
+        v_ma_san := 'S' || CASE
+            WHEN ((v_slot % 100) + 1) < 100 THEN LPAD(((v_slot % 100) + 1)::TEXT, 2, '0')
+            ELSE ((v_slot % 100) + 1)::TEXT
+        END;
         v_ma_khung_gio := 'KG' || LPAD((((v_slot / 100)::INT % 7) + 1)::TEXT, 2, '0');
         v_ngay_dat := DATE '2027-01-01' + ((v_slot / 700)::INT);
 

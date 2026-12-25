@@ -144,8 +144,16 @@ async function registerCustomer(payload) {
 
     return toSessionUser(account);
   } catch (error) {
-    if (error.code === '23505' || error.code === 'REGISTER_FUNCTION_FAILED') {
+    if (error.code === '23505' && error.constraint === 'tai_khoan_ten_dang_nhap_key') {
       throw new AppError('Tên đăng nhập đã được sử dụng.', 409, 'USERNAME_EXISTS');
+    }
+    if (error.code === 'REGISTER_FUNCTION_FAILED') {
+      if (error.message === 'Mat khau qua dai') {
+        throw new AppError('Mật khẩu quá dài. Vui lòng dùng tối đa 72 byte.', 422, 'INVALID_PASSWORD');
+      }
+      if (error.message === 'Ten dang nhap da ton tai') {
+        throw new AppError('Tên đăng nhập đã được sử dụng.', 409, 'USERNAME_EXISTS');
+      }
     }
 
     throw error;

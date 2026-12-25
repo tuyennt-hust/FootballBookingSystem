@@ -132,13 +132,14 @@ Mục đích là tránh hai request đồng thời cùng vượt qua kiểm tra 
 
 ## 8. Migration
 
-Migration hiện tại:
+Các migration hiện tại:
 
-```text
-database/migrations/001_add_pitch_image_url.sql
-```
+- `database/migrations/001_add_pitch_image_url.sql`: bổ sung `san_bong.image_url` cho project nâng cấp từ bản trước Phần 6.
+- `database/migrations/002_customer_id_sequence.sql`: bổ sung sequence `seq_khach_hang_id` (`BIGINT`, `MAXVALUE 999999999999999`, `NO CYCLE`), hàm `fn_sync_khach_hang_seq()` và cập nhật `fn_dang_ky_khach_hang` để cấp phát mã `KH<n>` / `TK_KH<n>` nguyên tử, không cắt cụt từ 100 trở lên.
 
-Bổ sung `san_bong.image_url` cho project nâng cấp từ bản trước Phần 6. File `01_schema.sql` cuối đã chứa cột này sẵn cho database tạo mới.
+Sau khi import thủ công hoặc nạp fixture chứa mã `KH<n>` / `TK_KH<n>`, chạy `SELECT fn_sync_khach_hang_seq();` để đẩy sequence lên ít nhất bằng hậu tố số lớn nhất hiện có (không bao giờ tua lui giá trị đã cấp).
+
+Database tạo mới bằng `01_schema.sql` → `05_views.sql` đã chứa sẵn các đối tượng này.
 
 ## 9. Kiểm tra bất biến cuối
 

@@ -30,9 +30,70 @@ DROP FUNCTION IF EXISTS fn_xac_nhan_don_dat_san(VARCHAR);
 DROP FUNCTION IF EXISTS fn_them_dich_vu_cho_don(VARCHAR, VARCHAR, INT);
 DROP FUNCTION IF EXISTS fn_thanh_toan_hoa_don(VARCHAR);
 
+CREATE SEQUENCE IF NOT EXISTS seq_khach_hang_id
+    AS BIGINT
+    MINVALUE 1
+    MAXVALUE 999999999999999
+    NO CYCLE
+    CACHE 1;
+
 -- =====================================================
 -- NHOM 1: TAI KHOAN VA KHACH HANG
 -- =====================================================
+
+-- 0. Dong bo sequence ma khach hang/tai khoan tu du lieu hien co (khong bao gio tua lui)
+-- Raw nextval('seq_khach_hang_id') calls outside fn_dang_ky_khach_hang() are not lock-coordinated.
+CREATE OR REPLACE FUNCTION fn_sync_khach_hang_seq()
+RETURNS BIGINT
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_max_id NUMERIC;
+    v_last_value BIGINT;
+    v_is_called BOOLEAN;
+    v_effective BIGINT;
+BEGIN
+    PERFORM pg_advisory_xact_lock(hashtextextended('seq_khach_hang_id', 0));
+    LOCK TABLE tai_khoan, khach_hang IN SHARE ROW EXCLUSIVE MODE;
+
+    SELECT COALESCE(MAX(suffix_num), 0)
+    INTO v_max_id
+    FROM (
+        SELECT CAST(SUBSTRING(ma_khach_hang FROM 3) AS NUMERIC) AS suffix_num
+        FROM khach_hang
+        WHERE ma_khach_hang ~ '^KH[0-9]+$'
+        UNION ALL
+        SELECT CAST(SUBSTRING(ma_tai_khoan FROM 6) AS NUMERIC) AS suffix_num
+        FROM tai_khoan
+        WHERE ma_tai_khoan ~ '^TK_KH[0-9]+$'
+    ) existing_ids;
+
+    IF v_max_id > 999999999999999 THEN
+        RAISE EXCEPTION 'Customer/account numeric suffix % exceeds VARCHAR(20) limit for TK_KH prefix (max 999999999999999)', v_max_id
+            USING ERRCODE = 'numeric_value_out_of_range';
+    END IF;
+
+    SELECT last_value, is_called
+    INTO v_last_value, v_is_called
+    FROM seq_khach_hang_id;
+
+    IF v_max_id > 0 AND (
+        (NOT v_is_called AND v_max_id >= v_last_value)
+        OR (v_is_called AND v_max_id > v_last_value)
+    ) THEN
+        PERFORM setval('seq_khach_hang_id', v_max_id::BIGINT, true);
+        v_effective := v_max_id::BIGINT;
+    ELSIF v_is_called THEN
+        v_effective := v_last_value;
+    ELSE
+        v_effective := v_last_value - 1;
+    END IF;
+
+    RETURN v_effective;
+END;
+$$;
+
+SELECT fn_sync_khach_hang_seq();
 
 -- 1. Dang ky tai khoan khach hang moi
 CREATE OR REPLACE FUNCTION fn_dang_ky_khach_hang(
@@ -45,7 +106,8 @@ RETURNS TEXT
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v_stt INT;
+    v_stt BIGINT;
+    v_suffix TEXT;
     v_ma_tai_khoan VARCHAR(20);
     v_ma_khach_hang VARCHAR(20);
 BEGIN
@@ -57,17 +119,20 @@ BEGIN
         RETURN 'Ten dang nhap da ton tai';
     END IF;
 
-    SELECT COALESCE(MAX(CAST(SUBSTRING(ma_khach_hang FROM 3) AS INT)), 0) + 1
-    INTO v_stt
-    FROM khach_hang
-    WHERE ma_khach_hang ~ '^KH[0-9]+$';
-
-    v_ma_khach_hang := 'KH' || LPAD(v_stt::TEXT, 2, '0');
-    v_ma_tai_khoan := 'TK_KH' || LPAD(v_stt::TEXT, 2, '0');
-
     IF p_mat_khau NOT LIKE '$2a$%' AND OCTET_LENGTH(p_mat_khau) > 72 THEN
         RETURN 'Mat khau qua dai';
     END IF;
+
+    PERFORM pg_advisory_xact_lock_shared(hashtextextended('seq_khach_hang_id', 0));
+
+    v_stt := nextval('seq_khach_hang_id');
+    v_suffix := CASE
+        WHEN v_stt < 100 THEN LPAD(v_stt::TEXT, 2, '0')
+        ELSE v_stt::TEXT
+    END;
+
+    v_ma_khach_hang := 'KH' || v_suffix;
+    v_ma_tai_khoan := 'TK_KH' || v_suffix;
 
     INSERT INTO tai_khoan (
         ma_tai_khoan,

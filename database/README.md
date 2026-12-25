@@ -34,7 +34,19 @@ Project nâng cấp từ trước Phần 6 chạy một lần:
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/migrations/001_add_pitch_image_url.sql
 ```
 
-Database tạo mới bằng `01_schema.sql` đã có `image_url` nên không cần migration này.
+Nâng cấp cấp phát mã khách hàng/tài khoản sang sequence nguyên tử (`A2`, nên tạm dừng lưu lượng đăng ký khi chạy lần đầu trên DB đang hoạt động):
+
+```powershell
+psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/migrations/002_customer_id_sequence.sql
+```
+
+Sau khi import thủ công hoặc nạp fixture có mã `KH<n>` / `TK_KH<n>`, đồng bộ sequence (không bao giờ tua lui):
+
+```sql
+SELECT fn_sync_khach_hang_seq();
+```
+
+Database tạo mới bằng `01_schema.sql` và `03_functions.sql` đã có `image_url`, `seq_khach_hang_id` và `fn_sync_khach_hang_seq()` sẵn.
 
 ## Final integrity check
 

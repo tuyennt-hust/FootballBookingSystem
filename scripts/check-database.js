@@ -9,8 +9,11 @@ const REQUIRED_VIEWS = [
   'v_doanh_thu_theo_khu_vuc', 'v_dich_vu_ban_chay', 'v_chi_tiet_hoa_don',
 ];
 const REQUIRED_FUNCTIONS = [
-  'fn_dang_ky_khach_hang', 'fn_dang_nhap', 'fn_dat_san_bong', 'fn_huy_don_dat_san',
+  'fn_sync_khach_hang_seq', 'fn_dang_ky_khach_hang', 'fn_dang_nhap', 'fn_dat_san_bong', 'fn_huy_don_dat_san',
   'fn_xac_nhan_don_dat_san', 'fn_them_dich_vu_cho_don', 'fn_thanh_toan_hoa_don',
+];
+const REQUIRED_SEQUENCES = [
+  'seq_khach_hang_id',
 ];
 const REQUIRED_TRIGGERS = [
   'tg_kiem_tra_trung_lich', 'tg_tinh_tien_san', 'tg_tao_hoa_don',
@@ -51,6 +54,11 @@ async function main() {
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.proname = ANY($1::text[])
+  `);
+  await checkCatalog('Sequence', REQUIRED_SEQUENCES, `
+    SELECT sequence_name AS name
+    FROM information_schema.sequences
+    WHERE sequence_schema = 'public' AND sequence_name = ANY($1::text[])
   `);
   await checkCatalog('Trigger', REQUIRED_TRIGGERS, `
     SELECT DISTINCT tgname AS name

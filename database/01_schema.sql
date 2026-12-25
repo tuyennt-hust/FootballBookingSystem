@@ -11,6 +11,7 @@ DROP TABLE IF EXISTS khu_vuc CASCADE;
 DROP TABLE IF EXISTS khach_hang CASCADE;
 DROP TABLE IF EXISTS chu_san CASCADE;
 DROP TABLE IF EXISTS tai_khoan CASCADE;
+DROP SEQUENCE IF EXISTS seq_khach_hang_id;
 
 -- 1. BANG TAI_KHOAN
 CREATE TABLE tai_khoan (
@@ -38,6 +39,14 @@ CREATE TABLE khach_hang (
         FOREIGN KEY (ma_tai_khoan)
         REFERENCES tai_khoan(ma_tai_khoan)
 );
+
+-- Cap phat nguyen tu ma KH<n> / TK_KH<n> (toi da 15 chu so de vua VARCHAR(20) voi tien to TK_KH)
+CREATE SEQUENCE seq_khach_hang_id
+    AS BIGINT
+    MINVALUE 1
+    MAXVALUE 999999999999999
+    NO CYCLE
+    CACHE 1;
 
 -- 3. BANG CHU_SAN
 CREATE TABLE chu_san (

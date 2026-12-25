@@ -30,7 +30,7 @@ function identify() {
 
 function sql(database, command) {
   identify();
-  assert([db, ...Array.from({length:6}, (_,i)=>user+'_s'+i)].includes(database));
+  assert([db, user+'_mig', user+'_big', ...Array.from({length:6}, (_,i)=>user+'_s'+i)].includes(database));
   return docker(['exec','-i',id,'psql','-XAtq','-v','ON_ERROR_STOP=1','-U',user,'-d',database],
     "SELECT 1 / ((current_user = '"+user+"' AND current_database() = '"+database+
     "' AND current_setting('cluster_name') = '"+user+"')::int);\n"+command);
@@ -39,7 +39,7 @@ function sql(database, command) {
 function run() {
   const paths = execFileSync('git',['ls-files','-z','--cached'],
     {encoding:'utf8'}).split('\0').filter(Boolean);
-  for (const f of new Set([...paths,'scripts/regression/http.js','scripts/regression/run.js'])) {
+  for (const f of new Set([...paths,'scripts/regression/http.js','scripts/regression/a2.js','scripts/regression/run.js'])) {
     if (!/^(src|tests|views|scripts|docs|database|diagrams|public)\/|^(package(-lock)?\.json|VERSION|README.md|CHANGELOG.md|\.env.example|\.gitignore|docker-compose.yml)$/.test(f)) continue;
     if (/^public\/uploads\/(?!\.gitkeep$)|(^|\/)\.env($|\.(?!example$))/.test(f)) continue;
     assert(fs.lstatSync(f).isFile());
@@ -100,6 +100,11 @@ function run() {
       console.error('FAIL',file,e.message);
     }
   }
+  sql(db,'CREATE DATABASE '+user+'_mig');
+  sql(user+'_mig',init);
+  sql(db,'CREATE DATABASE '+user+'_big');
+  sql(user+'_big',init);
+  child('scripts/regression/a2.js');
   child('scripts/regression/http.js',...process.argv.slice(3));
   assert.deepEqual(failures,[]);
 }
