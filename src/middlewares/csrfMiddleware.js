@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const AppError = require('../utils/AppError');
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const DEFERRED_MULTIPART_PATHS = [
@@ -21,10 +22,11 @@ function tokensMatch(expected, received) {
 }
 
 function rejectInvalidCsrf(next) {
-  const error = new Error('Yêu cầu không hợp lệ hoặc phiên biểu mẫu đã hết hạn. Vui lòng tải lại trang.');
-  error.status = 403;
-  error.code = 'INVALID_CSRF_TOKEN';
-  return next(error);
+  return next(new AppError(
+    'Yêu cầu không hợp lệ hoặc phiên biểu mẫu đã hết hạn. Vui lòng tải lại trang.',
+    403,
+    'INVALID_CSRF_TOKEN',
+  ));
 }
 
 function csrfProtection(req, res, next) {

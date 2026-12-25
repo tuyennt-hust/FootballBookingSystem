@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
+const AppError = require('../utils/AppError');
 
 const PITCH_UPLOAD_DIR = path.resolve(process.cwd(), 'public/uploads/pitches');
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -23,10 +24,7 @@ const storage = multer.diskStorage({
 
 function imageFileFilter(req, file, callback) {
   if (!ALLOWED_IMAGE_TYPES.has(file.mimetype)) {
-    const error = new Error('Ảnh sân chỉ chấp nhận JPG, PNG hoặc WebP.');
-    error.status = 422;
-    error.code = 'INVALID_IMAGE_TYPE';
-    return callback(error);
+    return callback(new AppError('Ảnh sân chỉ chấp nhận JPG, PNG hoặc WebP.', 422, 'INVALID_IMAGE_TYPE'));
   }
 
   return callback(null, true);
@@ -70,10 +68,11 @@ function validatePitchImageSignature(req, res, next) {
 
   removeUploadedFile(req.file);
   req.file = null;
-  const error = new Error('Nội dung file không khớp định dạng ảnh JPG, PNG hoặc WebP.');
-  error.status = 422;
-  error.code = 'INVALID_IMAGE_CONTENT';
-  return next(error);
+  return next(new AppError(
+    'Nội dung file không khớp định dạng ảnh JPG, PNG hoặc WebP.',
+    422,
+    'INVALID_IMAGE_CONTENT',
+  ));
 }
 
 function removeUploadedFile(file) {

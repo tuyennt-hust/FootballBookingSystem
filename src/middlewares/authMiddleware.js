@@ -1,3 +1,4 @@
+const AppError = require('../utils/AppError');
 const { safeRedirectPath, setFlash } = require('../utils/session');
 
 function isApiRequest(req) {
@@ -53,9 +54,7 @@ function requireRole(...allowedRoles) {
       });
     }
 
-    const error = new Error('Bạn không có quyền truy cập trang này.');
-    error.status = 403;
-    return next(error);
+    return next(new AppError('Bạn không có quyền truy cập trang này.', 403, 'FORBIDDEN'));
   };
 }
 

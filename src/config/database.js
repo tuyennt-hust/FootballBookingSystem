@@ -1,5 +1,6 @@
 const { Pool } = require('pg');
 const config = require('./env');
+const { logError } = require('../utils/logger');
 
 const pool = new Pool({
   host: config.database.host,
@@ -13,7 +14,7 @@ const pool = new Pool({
 });
 
 pool.on('error', (error) => {
-  console.error('[DATABASE] Loi bat ngo trong PostgreSQL pool:', error);
+  logError('[DATABASE] Loi bat ngo trong PostgreSQL pool', error);
 });
 
 async function query(text, params = []) {

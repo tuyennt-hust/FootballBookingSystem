@@ -1,5 +1,6 @@
 const db = require('../config/database');
 const config = require('../config/env');
+const AppError = require('../utils/AppError');
 const { version } = require('../../package.json');
 
 async function getHealth(req, res, next) {
@@ -24,9 +25,13 @@ async function getHealth(req, res, next) {
       },
     });
   } catch (error) {
-    error.status = 503;
-    error.message = 'Khong the ket noi den PostgreSQL';
-    return next(error);
+    return next(new AppError(
+      'Khong the ket noi den PostgreSQL',
+      503,
+      'DATABASE_UNAVAILABLE',
+      null,
+      { expose: true, cause: error },
+    ));
   }
 }
 
