@@ -9,7 +9,9 @@ const { saveSession, setFlash } = require('../utils/session');
 function uploadErrorMessage(error) {
   if (error instanceof multer.MulterError) {
     if (error.code === 'LIMIT_FILE_SIZE') return 'Ảnh sân không được vượt quá 5 MB.';
-    if (error.code === 'LIMIT_UNEXPECTED_FILE') return 'Chỉ được tải lên một ảnh sân.';
+    if (error.code === 'LIMIT_UNEXPECTED_FILE' || error.code === 'LIMIT_FILE_COUNT') {
+      return 'Chỉ được tải lên một ảnh sân.';
+    }
     return 'Không thể xử lý ảnh tải lên. Vui lòng chọn ảnh khác.';
   }
   return error.message;
@@ -101,12 +103,22 @@ module.exports = {
     const imageUrl = req.file ? `/uploads/pitches/${req.file.filename}` : null;
 
     try {
+      if (res.destroyed) {
+        removeUploadedFile(req.file, 'client_disconnected');
+        req.file = null;
+        return undefined;
+      }
+      req._uploadPersisting = true;
       const pitch = await ownerService.createPitch(req.body, req.session.user, imageUrl);
+      req._uploadCommitted = true;
       setFlash(req, 'success', `Đã thêm sân ${pitch.ten_san} (${pitch.ma_san}).`);
       await saveSession(req);
       return res.redirect('/chu-san/san-bong');
     } catch (error) {
-      removeUploadedFile(req.file);
+      if (!req._uploadCommitted) {
+        removeUploadedFile(req.file, 'create_pitch_failed');
+        req.file = null;
+      }
       if (error.status && error.status < 500) {
         try {
           return await renderPitchFormError(req, res, error, 'create');
@@ -137,22 +149,32 @@ module.exports = {
     const imageUrl = req.file ? `/uploads/pitches/${req.file.filename}` : null;
 
     try {
+      if (res.destroyed) {
+        removeUploadedFile(req.file, 'client_disconnected');
+        req.file = null;
+        return undefined;
+      }
+      req._uploadPersisting = true;
       const result = await ownerService.updatePitch(
         req.params.pitchId,
         req.body,
         req.session.user,
         imageUrl,
       );
+      req._uploadCommitted = true;
 
       if (imageUrl && result.previousImageUrl !== imageUrl) {
-        removePublicPitchImage(result.previousImageUrl);
+        removePublicPitchImage(result.previousImageUrl, 'replaced');
       }
 
       setFlash(req, 'success', `Đã cập nhật sân ${result.pitch.ten_san}.`);
       await saveSession(req);
       return res.redirect('/chu-san/san-bong');
     } catch (error) {
-      removeUploadedFile(req.file);
+      if (!req._uploadCommitted) {
+        removeUploadedFile(req.file, 'update_pitch_failed');
+        req.file = null;
+      }
       if (error.status && error.status < 500) {
         try {
           return await renderPitchFormError(req, res, error, 'edit');

@@ -46,6 +46,11 @@ const config = {
     idleTimeoutMillis: readNumber('DB_IDLE_TIMEOUT_MS', 30000),
     connectionTimeoutMillis: readNumber('DB_CONNECTION_TIMEOUT_MS', 5000),
   },
+  uploads: {
+    pitchDir: process.env.PITCH_UPLOAD_DIR && process.env.PITCH_UPLOAD_DIR.trim()
+      ? path.resolve(process.env.PITCH_UPLOAD_DIR.trim())
+      : path.resolve(process.cwd(), 'public/uploads/pitches'),
+  },
 };
 
 if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535) {

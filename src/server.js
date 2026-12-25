@@ -1,6 +1,7 @@
 const app = require('./app');
 const config = require('./config/env');
 const db = require('./config/database');
+const { ensurePitchUploadDir } = require('./middlewares/uploadMiddleware');
 const { version } = require('../package.json');
 
 let server;
@@ -9,6 +10,7 @@ let isShuttingDown = false;
 async function startServer() {
   try {
     const database = await db.testConnection();
+    ensurePitchUploadDir();
 
     console.log('[DATABASE] Ket noi PostgreSQL thanh cong');
     console.log(`[DATABASE] Database: ${database.database_name}`);

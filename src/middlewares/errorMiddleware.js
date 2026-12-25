@@ -33,7 +33,7 @@ function resolvePublicError(error) {
   if (error.name === 'MulterError') {
     const message = error.code === 'LIMIT_FILE_SIZE'
       ? 'Ảnh sân không được vượt quá 5 MB.'
-      : error.code === 'LIMIT_UNEXPECTED_FILE'
+      : error.code === 'LIMIT_UNEXPECTED_FILE' || error.code === 'LIMIT_FILE_COUNT'
         ? 'Chỉ được tải lên một ảnh sân.'
         : 'Không thể xử lý ảnh tải lên. Vui lòng chọn ảnh khác.';
     return {

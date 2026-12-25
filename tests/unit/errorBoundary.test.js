@@ -100,7 +100,7 @@ test('resolvePublicError preserves legitimate business and framework errors', ()
 
   assert.deepEqual(
     resolvePublicError(Object.assign(new Error('Too many files'), { name: 'MulterError', code: 'LIMIT_FILE_COUNT' })),
-    { status: 422, message: 'Không thể xử lý ảnh tải lên. Vui lòng chọn ảnh khác.', code: 'LIMIT_FILE_COUNT' },
+    { status: 422, message: 'Chỉ được tải lên một ảnh sân.', code: 'LIMIT_FILE_COUNT' },
   );
 
   assert.deepEqual(
