@@ -76,6 +76,8 @@ async function main() {
   assert.equal((await db.query('SELECT id FROM unrelated_record WHERE id=1')).rowCount, 1);
   await db.query('DROP TABLE unrelated_record');
   provision('init', [], 0);
+  const checked = spawnSync(process.execPath, ['scripts/check-database.js'], { encoding: 'utf8', timeout: 15000 });
+  assert.equal(checked.status, 0, checked.stderr);
   const client = await db.pool.connect();
   try {
     await assert.rejects(client.query(fs.readFileSync('database/02_seed.sql', 'utf8')),

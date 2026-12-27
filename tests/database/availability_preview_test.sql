@@ -32,7 +32,7 @@ BEGIN
           WHERE ds.ma_san = sb.ma_san
             AND ds.ma_khung_gio = kg.ma_khung_gio
             AND ds.ngay_dat = CURRENT_DATE + 1
-            AND ds.trang_thai_dat <> 'Da huy'
+            AND ds.trang_thai_dat IS DISTINCT FROM 'Da huy'
       )
     ORDER BY sb.ma_san, kg.gio_bat_dau
     LIMIT 1;

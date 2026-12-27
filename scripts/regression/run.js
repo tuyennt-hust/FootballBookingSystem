@@ -30,7 +30,7 @@ function identify() {
 
 function sql(database, command) {
   identify();
-  assert([db, user+'_mig', user+'_big', ...Array.from({length:6}, (_,i)=>user+'_s'+i)].includes(database));
+  assert([db, user+'_edge', user+'_mig', user+'_big', ...Array.from({length:6}, (_,i)=>user+'_s'+i)].includes(database));
   return docker(['exec','-i',id,'psql','-XAtq','-v','ON_ERROR_STOP=1','-U',user,'-d',database],
     "SELECT 1 / ((current_user = '"+user+"' AND current_database() = '"+database+
     "' AND current_setting('cluster_name') = '"+user+"')::int);\n"+command);
@@ -71,6 +71,9 @@ function run() {
   sql(db,init);
   npm('run','check');
   npm('run','db:check');
+  sql(db,'CREATE DATABASE '+user+'_edge');
+  sql(user+'_edge',init);
+  child('scripts/regression/edges.js');
   sql(db,'CREATE DATABASE '+user+'_fresh');
   child('scripts/regression/provision.js');
   const suites = fs.readdirSync(path.join(root,'tests/database')).filter(f=>f.endsWith('_test.sql')).sort();

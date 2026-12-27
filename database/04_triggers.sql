@@ -37,14 +37,14 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    IF NEW.trang_thai_dat <> 'Da huy'
+    IF NEW.trang_thai_dat IS DISTINCT FROM 'Da huy'
        AND EXISTS (
             SELECT 1
             FROM dat_san ds
             WHERE ds.ma_san = NEW.ma_san
               AND ds.ma_khung_gio = NEW.ma_khung_gio
               AND ds.ngay_dat = NEW.ngay_dat
-              AND ds.trang_thai_dat <> 'Da huy'
+              AND ds.trang_thai_dat IS DISTINCT FROM 'Da huy'
               AND ds.ma_dat_san <> NEW.ma_dat_san
        ) THEN
         RAISE EXCEPTION 'San da duoc dat trong ngay va khung gio nay';

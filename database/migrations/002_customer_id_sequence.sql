@@ -9,6 +9,7 @@
 -- are not coordinated by the advisory lock below.
 
 BEGIN;
+SET LOCAL search_path = public;
 
 CREATE SEQUENCE IF NOT EXISTS seq_khach_hang_id
     AS BIGINT
@@ -16,6 +17,34 @@ CREATE SEQUENCE IF NOT EXISTS seq_khach_hang_id
     MAXVALUE 999999999999999
     NO CYCLE
     CACHE 1;
+
+-- IF NOT EXISTS does not validate relation kind, allocation rules or ownership.
+-- Reject drift before replacing functions or changing nontransactional state.
+DO $guard$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_sequence s JOIN pg_class c ON c.oid=s.seqrelid
+    WHERE s.seqrelid=to_regclass('public.seq_khach_hang_id')
+      AND c.relpersistence='p' AND s.seqtypid='bigint'::regtype
+      AND s.seqstart=1 AND s.seqmin=1 AND s.seqmax=999999999999999
+      AND s.seqincrement=1 AND s.seqcache=1 AND NOT s.seqcycle
+      AND NOT EXISTS (
+        SELECT FROM pg_depend d WHERE d.classid='pg_class'::regclass
+          AND d.objid=s.seqrelid AND d.deptype IN ('a','i','e'))
+      AND NOT EXISTS (
+        SELECT FROM pg_depend d WHERE d.refclassid='pg_class'::regclass
+          AND d.refobjid=s.seqrelid AND d.classid='pg_attrdef'::regclass)
+  ) THEN
+    RAISE EXCEPTION 'Incompatible public.seq_khach_hang_id: require standalone persistent bigint, start/min/increment/cache 1, max 999999999999999, NO CYCLE, no column defaults';
+  END IF;
+  IF EXISTS (SELECT FROM public.seq_khach_hang_id WHERE is_called AND last_value >= 999999999999999)
+     OR EXISTS (SELECT FROM khach_hang WHERE substring(ma_khach_hang FROM '^KH([0-9]+)$')::numeric = 999999999999999)
+     OR EXISTS (SELECT FROM tai_khoan WHERE substring(ma_tai_khoan FROM '^TK_KH([0-9]+)$')::numeric = 999999999999999) THEN
+    RAISE EXCEPTION 'Customer identifier capacity exhausted';
+  END IF;
+END;
+$guard$;
 
 CREATE OR REPLACE FUNCTION fn_sync_khach_hang_seq()
 RETURNS BIGINT
@@ -66,8 +95,6 @@ BEGIN
     RETURN v_effective;
 END;
 $$;
-
-SELECT fn_sync_khach_hang_seq();
 
 CREATE OR REPLACE FUNCTION fn_dang_ky_khach_hang(
     p_ten_dang_nhap VARCHAR,
@@ -142,4 +169,6 @@ BEGIN
 END;
 $$;
 
+-- Keep setval last. Rollback cannot undo it on an existing sequence.
+SELECT fn_sync_khach_hang_seq();
 COMMIT;

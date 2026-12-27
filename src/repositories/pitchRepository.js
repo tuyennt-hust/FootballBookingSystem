@@ -146,7 +146,7 @@ module.exports = {
           WHERE ds.ma_san = $1
             AND ds.ma_khung_gio = kg.ma_khung_gio
             AND ds.ngay_dat = $2::DATE
-            AND ds.trang_thai_dat <> 'Da huy'
+            AND ds.trang_thai_dat IS DISTINCT FROM 'Da huy'
         ) AS con_trong,
         ROUND(
           CASE

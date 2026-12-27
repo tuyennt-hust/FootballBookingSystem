@@ -571,7 +571,7 @@ BEGIN
         WHERE ma_san = p_ma_san
           AND ma_khung_gio = p_ma_khung_gio
           AND ngay_dat = p_ngay_dat
-          AND trang_thai_dat <> 'Da huy'
+          AND trang_thai_dat IS DISTINCT FROM 'Da huy'
     ) THEN
         RETURN 'San da duoc dat trong khung gio nay';
     END IF;

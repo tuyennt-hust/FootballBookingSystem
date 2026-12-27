@@ -36,7 +36,7 @@ BEGIN
     FROM (
         SELECT ma_san, ngay_dat, ma_khung_gio
         FROM dat_san
-        WHERE trang_thai_dat <> 'Da huy'
+        WHERE trang_thai_dat IS DISTINCT FROM 'Da huy'
         GROUP BY ma_san, ngay_dat, ma_khung_gio
         HAVING COUNT(*) > 1
     ) x;

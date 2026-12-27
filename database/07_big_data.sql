@@ -253,7 +253,7 @@ WHERE sb.trang_thai = 'Hoat dong'
       FROM dat_san ds
       WHERE ds.ngay_dat = DATE '2027-01-03'
         AND ds.ma_khung_gio = 'KG03'
-        AND ds.trang_thai_dat <> 'Da huy'
+        AND ds.trang_thai_dat IS DISTINCT FROM 'Da huy'
   )
 ORDER BY sb.ma_san;
 

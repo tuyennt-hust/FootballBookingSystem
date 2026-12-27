@@ -14,7 +14,7 @@ const OWNER_PITCH_SELECT = `
     kv.ten_khu_vuc,
     kv.quan_huyen,
     COUNT(ds.ma_dat_san) FILTER (
-      WHERE ds.trang_thai_dat <> 'Da huy'
+      WHERE ds.trang_thai_dat IS DISTINCT FROM 'Da huy'
         AND ds.ngay_dat >= CURRENT_DATE
     )::INTEGER AS so_don_sap_toi,
     COUNT(ds.ma_dat_san) FILTER (
@@ -141,7 +141,7 @@ module.exports = {
            JOIN san_bong sb ON sb.ma_san = ds.ma_san
            WHERE sb.ma_chu_san = $1
              AND ds.ngay_dat = CURRENT_DATE
-             AND ds.trang_thai_dat <> 'Da huy') AS don_hom_nay,
+             AND ds.trang_thai_dat IS DISTINCT FROM 'Da huy') AS don_hom_nay,
           (SELECT COALESCE(SUM(tt.tong_tien), 0)
            FROM thanh_toan tt
            JOIN dat_san ds ON ds.ma_dat_san = tt.ma_dat_san
@@ -152,7 +152,7 @@ module.exports = {
       db.query(
         `${OWNER_BOOKING_SELECT}
          WHERE sb.ma_chu_san = $1
-           AND ds.trang_thai_dat <> 'Da huy'
+           AND ds.trang_thai_dat IS DISTINCT FROM 'Da huy'
            AND (ds.ngay_dat + kg.gio_bat_dau) >= NOW()
          ORDER BY ds.ngay_dat, kg.gio_bat_dau
          LIMIT 6`,
@@ -308,7 +308,7 @@ module.exports = {
           FROM dat_san ds
           JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
           WHERE ds.ma_san = $1
-            AND ds.trang_thai_dat <> 'Da huy'
+            AND ds.trang_thai_dat IS DISTINCT FROM 'Da huy'
             AND (ds.ngay_dat + kg.gio_bat_dau) > NOW()
         `, [pitchId]);
 

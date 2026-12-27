@@ -65,6 +65,8 @@ Nâng cấp ràng buộc duy nhất cho slot đặt sân đang hoạt động (`
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/migrations/003_active_booking_unique_index.sql
 ```
 
+Sau 003, cập nhật hàm kiểm tra trùng cho database cũ bằng `psql -X -v ON_ERROR_STOP=1 -f database/migrations/004_booking_null_occupancy.sql` trên đúng kết nối đã xác minh. Chỉ đơn `Da huy` giải phóng chỗ. Trước khi đồng bộ sequence hoặc nâng cấp, xem điều kiện dừng ghi, kiểm tra và phục hồi trong [Deployment](../docs/Deployment.md).
+
 Database tạo mới bằng `01_schema.sql` và `03_functions.sql` đã có `image_url`, `seq_khach_hang_id`, `fn_sync_khach_hang_seq()` và `uq_dat_san_active_slot` sẵn.
 
 ## Final integrity check
