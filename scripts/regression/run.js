@@ -40,7 +40,7 @@ function run() {
   const paths = execFileSync('git',['ls-files','-z','--cached'],
     {encoding:'utf8'}).split('\0').filter(Boolean);
   for (const f of new Set([...paths,'scripts/regression/http.js','scripts/regression/a2.js','scripts/regression/a3.js','scripts/regression/a5.js','scripts/regression/a6.js','scripts/regression/run.js'])) {
-    if (!/^(src|tests|views|scripts|docs|database|diagrams|public)\/|^(package(-lock)?\.json|VERSION|README.md|CHANGELOG.md|\.env.example|\.gitignore|docker-compose.yml)$/.test(f)) continue;
+    if (!/^(src|tests|views|scripts|docs|database|diagrams|public)\/|^(package(-lock)?\.json|README.md|CHANGELOG.md|\.env.example|\.gitignore|docker-compose.yml)$/.test(f)) continue;
     if (/^public\/uploads\/(?!\.gitkeep$)|(^|\/)\.env($|\.(?!example$))/.test(f)) continue;
     assert(fs.lstatSync(f).isFile());
     const dest = path.join(root,f);

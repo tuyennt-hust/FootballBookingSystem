@@ -22,7 +22,7 @@ function walk(directory, extensions = null) {
 }
 
 const requiredFinalFiles = [
-  'VERSION',
+  'package-lock.json',
   'public/css/ui-v3.css',
   'CHANGELOG.md',
   'README.md',
@@ -54,9 +54,8 @@ const requiredFinalFiles = [
 requiredFinalFiles.forEach((file) => { if (!exists(file)) fail(`Thiếu file final: ${file}`); });
 
 const packageJson = JSON.parse(read('package.json'));
-const version = read('VERSION').trim();
-if (version !== '1.1.2') fail(`VERSION portfolio phải là 1.1.2, hiện tại ${version}`);
-if (packageJson.version !== version) fail('package.json version không khớp VERSION.');
+const { version } = packageJson;
+require('./validate-version')(version, JSON.parse(read('package-lock.json')), fail);
 for (const scriptName of ['verify', 'audit', 'test', 'check', 'db:check']) {
   if (!packageJson.scripts?.[scriptName]) fail(`package.json thiếu script ${scriptName}`);
 }

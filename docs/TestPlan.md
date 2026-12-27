@@ -61,7 +61,7 @@ npm run regression -- 17
 
 ### Public
 
-1. `/api/health` trả `version: 0.9.0` và `connected: true`.
+1. `/api/health` trả `data.application.version` khớp với `version` trong `package.json` và `data.database.connected` là `true`.
 2. `/` tải trang chủ.
 3. `/san-bong` lọc/tìm kiếm/phân trang được.
 4. `/san-bong/S01` hiển thị lịch trống.

@@ -28,7 +28,7 @@ function compileEjsFallback(source) {
 }
 
 const requiredFiles = [
-  'VERSION', 'CHANGELOG.md', 'README.md', 'docs/README.md', 'docs/UIUX.md', 'public/css/ui-v1.css', 'public/css/ui-v3.css',
+  'package-lock.json', 'CHANGELOG.md', 'README.md', 'docs/README.md', 'docs/UIUX.md', 'public/css/ui-v1.css', 'public/css/ui-v3.css',
   'src/app.js', 'src/server.js',
   'src/middlewares/authMiddleware.js', 'src/middlewares/csrfMiddleware.js',
   'src/middlewares/securityMiddleware.js', 'src/middlewares/uploadMiddleware.js',
@@ -47,9 +47,9 @@ const requiredFiles = [
 requiredFiles.forEach(assertFile);
 
 const packageJson = JSON.parse(fs.readFileSync(assertFile('package.json'), 'utf8'));
-const version = fs.readFileSync(assertFile('VERSION'), 'utf8').trim();
-if (packageJson.version !== version) fail(`VERSION (${version}) không khớp package.json (${packageJson.version})`);
-if (version !== '1.1.2') fail(`Portfolio repository yêu cầu VERSION 1.1.2, hiện tại ${version}`);
+const { version } = packageJson;
+const lock = JSON.parse(fs.readFileSync(absolute('package-lock.json'), 'utf8'));
+require('./validate-version')(version, lock, fail);
 
 
 const layoutSource = fs.readFileSync(assertFile('views/layouts/main.ejs'), 'utf8');
@@ -120,5 +120,5 @@ console.log(`[VERIFY] FootballBookingSystem v${version}`);
 console.log(`[VERIFY] ${jsFiles.length} file JavaScript có liên kết nội bộ hợp lệ.`);
 console.log(`[VERIFY] ${viewFiles.length} file EJS ${ejs ? 'compile bằng EJS' : 'kiểm tra delimiter fallback'} thành công.`);
 console.log(`[VERIFY] Runtime load: ${canLoadRuntime ? 'đã kiểm tra dependency thật' : 'bỏ qua vì chưa npm install'}.`);
-console.log('[VERIFY] Cấu trúc ứng dụng, tài liệu portfolio và lớp UI/UX v1.1.2 đầy đủ.');
+console.log(`[VERIFY] Cấu trúc ứng dụng, tài liệu portfolio và lớp UI/UX v${version} đầy đủ.`);
 

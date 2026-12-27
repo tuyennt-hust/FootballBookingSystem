@@ -134,6 +134,9 @@ async function characterize(slot) {
 }
 
 async function exercise() {
+  const health = await fetch(origin+'/api/health');
+  assert.equal(health.status, 200);
+  assert.equal((await health.json()).data.application.version, require('../../package.json').version);
   const hash = await require('bcryptjs').hash(password,10);
   await db.query('UPDATE tai_khoan SET mat_khau=$1',[hash]);
   const {rows:[fixture]} = await db.query(`
