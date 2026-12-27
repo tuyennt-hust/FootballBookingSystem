@@ -34,10 +34,10 @@
 ### Upload
 
 - Chỉ JPG, PNG, WebP.
-- Tối đa 5 MB.
+- Nhỏ hơn 5 MiB. Từ 5 MiB trả HTTP 422.
 - Kiểm tra cả MIME và magic bytes/signature.
 - Tên file dùng UUID, không dùng tên file do người dùng cung cấp.
-- Chỉ xóa file bên trong `public/uploads/pitches`.
+- Chỉ phục vụ và xóa tệp thường có tên do hệ thống quản lý trong thư mục ảnh đã cấu hình. Xem [Deployment](Deployment.md) về `PITCH_UPLOAD_DIR` và phục hồi sau sự cố.
 
 ### HTTP hardening
 

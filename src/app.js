@@ -30,14 +30,11 @@ app.use(expressLayouts);
 app.use(securityHeaders);
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
-const defaultPitchUploadDir = path.resolve(process.cwd(), 'public/uploads/pitches');
-if (path.relative(defaultPitchUploadDir, config.uploads.pitchDir) !== '') {
-  app.use('/uploads/pitches', express.static(config.uploads.pitchDir, {
-    dotfiles: 'deny',
-    index: false,
-  }));
+app.get('/uploads/pitches/:filename', require('./middlewares/uploadMiddleware').servePitchImage);
+// Never fall through to a second static mount of the runtime upload tree.
+for (const asset of ['css', 'images', 'js']) {
+  app.use('/' + asset, express.static(path.resolve(process.cwd(), 'public', asset)));
 }
-app.use(express.static(path.resolve(process.cwd(), 'public')));
 
 app.use(session({
   name: config.session.cookieName,

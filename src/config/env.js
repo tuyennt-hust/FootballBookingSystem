@@ -47,9 +47,7 @@ const config = {
     connectionTimeoutMillis: readNumber('DB_CONNECTION_TIMEOUT_MS', 5000),
   },
   uploads: {
-    pitchDir: process.env.PITCH_UPLOAD_DIR && process.env.PITCH_UPLOAD_DIR.trim()
-      ? path.resolve(process.env.PITCH_UPLOAD_DIR.trim())
-      : path.resolve(process.cwd(), 'public/uploads/pitches'),
+    pitchDir: require('./uploadDirectory').resolveDirectory(process.env.PITCH_UPLOAD_DIR),
   },
 };
 

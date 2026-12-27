@@ -315,7 +315,7 @@ API details are documented in [`docs/API.md`](docs/API.md).
 ## Known Limitations
 
 - Payment is simulated inside the application; no real payment gateway is integrated yet.
-- Uploaded pitch images are stored on the local filesystem rather than object/cloud storage.
+- Pitch images use dedicated local storage. See [deployment guidance](docs/Deployment.md) for `PITCH_UPLOAD_DIR`, persistent mounts and recovery.
 - The current UI is primarily Vietnamese.
 - Email/SMS/push notifications are not implemented.
 

@@ -2,7 +2,7 @@ const multer = require('multer');
 const ownerService = require('../services/ownerService');
 const {
   removePublicPitchImage,
-  removeUploadedFile,
+  persistPitchUpload,
 } = require('../middlewares/uploadMiddleware');
 const { saveSession, setFlash } = require('../utils/session');
 
@@ -103,22 +103,13 @@ module.exports = {
     const imageUrl = req.file ? `/uploads/pitches/${req.file.filename}` : null;
 
     try {
-      if (res.destroyed) {
-        removeUploadedFile(req.file, 'client_disconnected');
-        req.file = null;
-        return undefined;
-      }
-      req._uploadPersisting = true;
-      const pitch = await ownerService.createPitch(req.body, req.session.user, imageUrl);
-      req._uploadCommitted = true;
+      const pitch = await persistPitchUpload(req, res, () =>
+        ownerService.createPitch(req.body, req.session.user, imageUrl));
+      if (!pitch) return undefined;
       setFlash(req, 'success', `Đã thêm sân ${pitch.ten_san} (${pitch.ma_san}).`);
       await saveSession(req);
       return res.redirect('/chu-san/san-bong');
     } catch (error) {
-      if (!req._uploadCommitted) {
-        removeUploadedFile(req.file, 'create_pitch_failed');
-        req.file = null;
-      }
       if (error.status && error.status < 500) {
         try {
           return await renderPitchFormError(req, res, error, 'create');
@@ -149,19 +140,9 @@ module.exports = {
     const imageUrl = req.file ? `/uploads/pitches/${req.file.filename}` : null;
 
     try {
-      if (res.destroyed) {
-        removeUploadedFile(req.file, 'client_disconnected');
-        req.file = null;
-        return undefined;
-      }
-      req._uploadPersisting = true;
-      const result = await ownerService.updatePitch(
-        req.params.pitchId,
-        req.body,
-        req.session.user,
-        imageUrl,
-      );
-      req._uploadCommitted = true;
+      const result = await persistPitchUpload(req, res, () =>
+        ownerService.updatePitch(req.params.pitchId, req.body, req.session.user, imageUrl));
+      if (!result) return undefined;
 
       if (imageUrl && result.previousImageUrl !== imageUrl) {
         removePublicPitchImage(result.previousImageUrl, 'replaced');
@@ -171,10 +152,6 @@ module.exports = {
       await saveSession(req);
       return res.redirect('/chu-san/san-bong');
     } catch (error) {
-      if (!req._uploadCommitted) {
-        removeUploadedFile(req.file, 'update_pitch_failed');
-        req.file = null;
-      }
       if (error.status && error.status < 500) {
         try {
           return await renderPitchFormError(req, res, error, 'edit');

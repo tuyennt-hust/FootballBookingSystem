@@ -120,3 +120,11 @@ Nếu kiểm tra thất bại, không mở lưu lượng. Đặt ứng dụng sa
 ## Volume Docker demo
 
 Entrypoint PostgreSQL chỉ xử lý các tệp init khi thư mục dữ liệu trống. Khởi động lại với volume cũ không cập nhật mật khẩu database, không chạy migration và không nạp lại seed. Nếu cài demo bị ngắt giữa chừng, xem trạng thái volume trước khi chọn database mới. Không dùng volume cũ làm production. Xem hướng dẫn [làm mới demo](../database/README.md).
+
+## Lưu ảnh sân
+
+Mặc định dùng `public/uploads/pitches`. Có thể đặt `PITCH_UPLOAD_DIR` theo đường dẫn tương đối từ thư mục chạy ứng dụng hoặc đường dẫn tuyệt đối của hệ điều hành, ví dụ `/srv/football/pitches` hoặc `D:\FootballData\pitches`. Bỏ hẳn biến để dùng mặc định. Chỉ dùng thư mục riêng bên ngoài ứng dụng hoặc thư mục con của `public/uploads`. Không dùng thư mục gốc, thư mục cha của dự án, symlink, junction hay đường dẫn ổ đĩa tương đối. Khi đổi nơi lưu, dừng ghi, sao lưu và chuyển ảnh hiện có với nguyên tên trước khi đổi cấu hình.
+
+Khi khởi động, ứng dụng tạo thư mục nếu cần và kiểm tra quyền đọc, ghi, truy cập cùng nội dung. Chỉ chấp nhận tệp ảnh có tên hệ thống và placeholder `.gitkeep`, không dùng hard link. Cấp tài khoản chạy ứng dụng quyền riêng với thư mục và bảo vệ các thư mục cha khỏi thay đổi ngoài ứng dụng. Nếu chạy trong container, mount thư mục dữ liệu bền vững riêng ở đường dẫn đã cấu hình. Compose demo chỉ chạy PostgreSQL. Không để proxy phục vụ trực tiếp thư mục upload. URL vẫn là `/uploads/pitches/<tên ảnh>`.
+
+Giữ ảnh JPG, PNG, WebP dưới 5 MiB. Tên mới được tạo độc quyền. Khi lưu thất bại ứng dụng cố xóa ảnh mới. Chỉ dọn ảnh cũ sau khi lưu thành công. PostgreSQL và hệ thống tệp không có giao dịch chung. Sau khi tiến trình bị dừng đột ngột, mất kết nối khi commit hoặc lỗi dọn tệp, ngừng ghi, sao lưu cả hai, đối chiếu tên tệp với `san_bong.image_url` và nhật ký. Khôi phục ảnh thiếu từ bản sao và cách ly tệp nghi ngờ để xác minh trước khi xóa.

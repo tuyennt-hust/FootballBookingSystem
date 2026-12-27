@@ -1,7 +1,9 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { pipeline } = require('node:stream');
 const multer = require('multer');
+const { verifyDirectory } = require('../config/uploadDirectory');
 const config = require('../config/env');
 const AppError = require('../utils/AppError');
 const { logError } = require('../utils/logger');
@@ -19,9 +21,20 @@ function getPitchUploadDir() {
   return path.resolve(config.uploads.pitchDir);
 }
 
-function ensurePitchUploadDir() {
+function ensurePitchUploadDir(checkContents = true) {
   const dir = getPitchUploadDir();
-  fs.mkdirSync(dir, { recursive: true });
+  verifyDirectory(dir);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o750 });
+  verifyDirectory(dir);
+  fs.accessSync(dir, fs.constants.R_OK | fs.constants.W_OK | fs.constants.X_OK);
+  if (checkContents) {
+    for (const name of fs.readdirSync(dir)) {
+      const stat = fs.lstatSync(path.join(dir, name));
+      if ((!MANAGED_FILENAME_PATTERN.test(name) && name !== '.gitkeep') || !stat.isFile() || stat.nlink !== 1) {
+        throw new Error('PITCH_UPLOAD_DIR contains unmanaged entries. Use a dedicated upload directory.');
+      }
+    }
+  }
   return dir;
 }
 
@@ -51,6 +64,19 @@ function resolveManagedUploadPath(imageUrl) {
   return candidate;
 }
 
+function servePitchImage(req, res) {
+  const file = resolveManagedUploadPath(PUBLIC_UPLOAD_PREFIX + req.params.filename);
+  if (!file) return res.sendStatus(404);
+  try {
+    verifyDirectory(getPitchUploadDir());
+    const stat = fs.lstatSync(file);
+    if (!stat.isFile() || stat.nlink !== 1) return res.sendStatus(404);
+  } catch {
+    return res.sendStatus(404);
+  }
+  return res.sendFile(file);
+}
+
 function removeManagedFileAtPath(targetPath, reason) {
   if (!targetPath) return false;
 
@@ -76,8 +102,9 @@ function removeManagedFileAtPath(targetPath, reason) {
   }
 
   try {
+    verifyDirectory(uploadDir);
     const stat = fs.lstatSync(targetPath);
-    if (stat.isSymbolicLink() || !stat.isFile()) {
+    if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink !== 1) {
       logError('[UPLOAD] Tu choi xoa symlink hoac khong phai file thuong', {
         name: 'UploadCleanupError',
         code: 'NON_REGULAR_FILE',
@@ -99,22 +126,44 @@ function removeManagedFileAtPath(targetPath, reason) {
   }
 }
 
-const storage = multer.diskStorage({
-  destination: (req, file, callback) => {
-    try {
-      callback(null, ensurePitchUploadDir());
-    } catch (error) {
-      callback(error);
-    }
-  },
-  filename: (req, file, callback) => {
+// Multer cannot remove a partial file when the storage callback returns an error.
+// Keep ownership here until the stream closes. Never unlink a failed exclusive open.
+const storage = {
+  _handleFile(req, file, callback) {
     const extension = ALLOWED_IMAGE_TYPES.get(file.mimetype);
-    if (!extension) {
-      return callback(new AppError('Ảnh sân chỉ chấp nhận JPG, PNG hoặc WebP.', 422, 'INVALID_IMAGE_TYPE'));
+    if (!extension) return callback(new AppError('Ảnh sân chỉ chấp nhận JPG, PNG hoặc WebP.', 422, 'INVALID_IMAGE_TYPE'));
+    const filename = `${Date.now()}-${crypto.randomUUID()}${extension}`;
+    let destination, target, output;
+    try {
+      destination = ensurePitchUploadDir(false);
+      target = path.join(destination, filename);
+      output = fs.createWriteStream(target, { flags: 'wx', mode: 0o600 });
+    } catch (error) {
+      return callback(error);
     }
-    return callback(null, `${Date.now()}-${crypto.randomUUID()}${extension}`);
+    let created = false;
+    output.once('open', () => { created = true; });
+    const abort = () => output.destroy(new Error('Upload interrupted'));
+    req.once('aborted', abort);
+    pipeline(file.stream, output, error => {
+      req.off('aborted', abort);
+      function complete() {
+        if (error || req.aborted) {
+          if (created) removeManagedFileAtPath(target, 'interrupted_write');
+          return callback(error || new Error('Upload interrupted'));
+        }
+        return callback(null, { destination, filename, path: target, size: output.bytesWritten });
+      }
+      if (output.closed) complete();
+      else output.once('close', complete);
+    });
+    if (req.aborted) abort();
   },
-});
+  _removeFile(req, file, callback) {
+    removeUploadedFile(file, 'multipart_failure');
+    callback(null);
+  },
+};
 
 function imageFileFilter(req, file, callback) {
   if (!ALLOWED_IMAGE_TYPES.has(file.mimetype)) {
@@ -148,8 +197,9 @@ function hasValidImageSignature(file) {
   const buffer = Buffer.alloc(12);
   let bytesRead = 0;
   try {
+    verifyDirectory(uploadDir);
     const stat = fs.lstatSync(file.path);
-    if (stat.isSymbolicLink() || !stat.isFile()) {
+    if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink !== 1) {
       return false;
     }
     descriptor = fs.openSync(file.path, 'r');
@@ -205,6 +255,26 @@ function removePublicPitchImage(imageUrl, reason = 'replaced') {
   return removeManagedFileAtPath(targetPath, reason);
 }
 
+async function persistPitchUpload(req, res, persist) {
+  if (res.destroyed || req.aborted) {
+    removeUploadedFile(req.file, 'client_disconnected');
+    req.file = null;
+    return null;
+  }
+  req._uploadPersisting = true;
+  try {
+    const result = await persist();
+    req._uploadCommitted = true;
+    return result;
+  } catch (error) {
+    removeUploadedFile(req.file, 'persistence_failed');
+    req.file = null;
+    throw error;
+  } finally {
+    req._uploadPersisting = false;
+  }
+}
+
 function cleanupUncommittedUpload(req, res, next) {
   res.once('close', () => {
     if (!req._uploadCommitted && !req._uploadPersisting && req.file) {
@@ -216,6 +286,8 @@ function cleanupUncommittedUpload(req, res, next) {
 }
 
 module.exports = {
+  persistPitchUpload,
+  servePitchImage,
   cleanupUncommittedUpload,
   ensurePitchUploadDir,
   getPitchUploadDir,
@@ -225,6 +297,7 @@ module.exports = {
   MAX_IMAGE_SIZE,
   validatePitchImageSignature,
   _private: {
+    storage,
     hasValidImageSignature,
     imageFileFilter,
     isInsideDir,

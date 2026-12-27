@@ -76,12 +76,14 @@ Do not invoke suites with psql directly. These safeguards prevent accidental
 targeting and assume trusted SQL. They do not protect standalone schema or
 example SQL outside this runner.
 
-The legacy booking suite replaces functions and triggers inside its transaction.
-The HTTP suite exercises the unmodified application against a separate seed
-database. Known defects are explicit characterization expectations. A2 expects
-a duplicate key after KH99. A3 expects two independent SQL writers to accept
-the same slot before rollback. Neither probe commits. Revisit these expectations
-when database fixes are approved. Unexpected outcomes fail the run.
+The SQL suites exercise real definitions. A2 expects successful allocation
+beyond KH99, protection against incompatible sequences and no rewind.
+A3 expects exactly one active booking per pitch, date and slot under concurrent
+writes. Cancellation releases a slot. NULL still occupies it. The edge suite
+checks the fresh definitions and migration 004, plus negative catalog cases.
+Production provisioning uses another isolated database. A6 checks owner
+authorization, CSRF, validation and replacement. Unit tests inject interrupted
+writes and check the strict 5 MiB boundary at minus one, zero and plus one byte.
 
 Normal exit and test failures remove the temporary copy and the exact labelled
 container. After a forced interruption inspect Docker for the printed football.run

@@ -5,3 +5,26 @@ public/uploads/*
 !public/uploads/.gitkeep
 .DS_Store
 coverage/
+
+# Local environment overrides
+.env.*
+!.env.example
+!.env.*.example
+
+# Local tools and test output
+/.vscode/*.local.json
+/.idea/workspace.xml
+Thumbs.db
+Desktop.ini
+*.swp
+/test-results/
+/playwright-report/
+/.nyc_output/
+/logs/*.log
+/*.log
+
+# Local PostgreSQL storage and backups
+/pgdata/
+/backups/*.dump
+/backups/*.sql.gz
+/*.pgdump
