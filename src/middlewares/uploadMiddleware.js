@@ -127,7 +127,8 @@ function imageFileFilter(req, file, callback) {
 const pitchImageUpload = multer({
   storage,
   limits: {
-    fileSize: MAX_IMAGE_SIZE,
+    // Multer 2.3+ treats fileSize as inclusive. Preserve the existing rejection at 5 MiB.
+    fileSize: MAX_IMAGE_SIZE - 1,
     files: 1,
   },
   fileFilter: imageFileFilter,

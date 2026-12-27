@@ -200,6 +200,16 @@ async function main() {
     assert.deepEqual(listFiles(), []);
     console.log('PASS A6 oversized file rejected with zero files left');
 
+    const atLimit = await req(owner, '/chu-san/san-bong', {
+      body: buildPitchForm(validFields, {
+        name: 'limit.png', type: 'image/png',
+        content: Buffer.concat([VALID_PNG, Buffer.alloc(MAX_IMAGE_SIZE - VALID_PNG.length)]),
+      }),
+    });
+    assert.equal(atLimit.status, 422);
+    assert.deepEqual(listFiles(), []);
+    console.log('PASS A6 exactly 5 MiB rejected with zero files left');
+
     // 6. Invalid form validation after valid file upload cleans up the uploaded file
     const badForm = await req(owner, '/chu-san/san-bong', {
       body: buildPitchForm({ ...validFields, price: '-500' }, {
