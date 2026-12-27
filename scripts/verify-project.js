@@ -4,23 +4,10 @@ const path = require('path');
 let ejs = null;
 try { ejs = require('ejs'); } catch (error) { ejs = null; }
 
-const root = process.cwd();
+const { root, absolute, read, walk, validateProject } = require('./project-validation');
 const failures = [];
 function fail(message) { failures.push(message); }
-function absolute(relativePath) { return path.join(root, relativePath); }
-function assertFile(relativePath) {
-  const file = absolute(relativePath);
-  if (!fs.existsSync(file)) fail(`Thiếu file bắt buộc: ${relativePath}`);
-  return file;
-}
-function walk(directory, extension) {
-  if (!fs.existsSync(directory)) return [];
-  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const fullPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) return walk(fullPath, extension);
-    return entry.name.endsWith(extension) ? [fullPath] : [];
-  });
-}
+
 function compileEjsFallback(source) {
   const openings = (source.match(/<%/g) || []).length;
   const closings = (source.match(/%>/g) || []).length;
@@ -28,32 +15,21 @@ function compileEjsFallback(source) {
 }
 
 const requiredFiles = [
-  'package-lock.json', 'CHANGELOG.md', 'README.md', 'docs/README.md', 'docs/UIUX.md', 'public/css/ui-v1.css', 'public/css/ui-v3.css',
   'src/app.js', 'src/server.js',
   'src/middlewares/authMiddleware.js', 'src/middlewares/csrfMiddleware.js',
-  'src/middlewares/securityMiddleware.js', 'src/middlewares/uploadMiddleware.js',
-  'src/routes/authWebRoutes.js', 'src/routes/bookingWebRoutes.js', 'src/routes/ownerWebRoutes.js',
+  'src/middlewares/uploadMiddleware.js', 'src/routes/authWebRoutes.js',
+  'src/routes/bookingWebRoutes.js', 'src/routes/ownerWebRoutes.js',
   'src/routes/paymentWebRoutes.js', 'src/routes/adminWebRoutes.js',
-  'src/controllers/authController.js', 'src/controllers/bookingController.js', 'src/controllers/ownerController.js',
-  'src/controllers/paymentController.js', 'src/controllers/adminController.js',
-  'src/services/authService.js', 'src/services/bookingService.js', 'src/services/ownerService.js',
+  'src/controllers/authController.js', 'src/controllers/bookingController.js',
+  'src/controllers/ownerController.js', 'src/controllers/paymentController.js',
+  'src/controllers/adminController.js', 'src/services/authService.js',
+  'src/services/bookingService.js', 'src/services/ownerService.js',
   'src/services/paymentService.js', 'src/services/adminService.js',
-  'src/repositories/authRepository.js', 'src/repositories/bookingRepository.js', 'src/repositories/ownerRepository.js',
-  'src/repositories/paymentRepository.js', 'src/repositories/adminRepository.js',
-  'scripts/audit-project.js', 'scripts/check-database.js',
-  'docs/API.md', 'docs/Database.md', 'docs/UserGuide.md', 'docs/Deployment.md', 'docs/TestPlan.md', 'docs/Security.md',
-  'diagrams/ERD.png', 'diagrams/UseCase.png', 'diagrams/Architecture.png', 'diagrams/SequenceBooking.png',
+  'src/repositories/authRepository.js', 'src/repositories/bookingRepository.js',
+  'src/repositories/ownerRepository.js', 'src/repositories/paymentRepository.js',
+  'src/repositories/adminRepository.js', 'scripts/audit-project.js',
 ];
-requiredFiles.forEach(assertFile);
-
-const packageJson = JSON.parse(fs.readFileSync(assertFile('package.json'), 'utf8'));
-const { version } = packageJson;
-const lock = JSON.parse(fs.readFileSync(absolute('package-lock.json'), 'utf8'));
-require('./validate-version')(version, lock, fail);
-
-
-const layoutSource = fs.readFileSync(assertFile('views/layouts/main.ejs'), 'utf8');
-if (!layoutSource.includes('/css/ui-v1.css')) fail('Layout chưa load lớp UI/UX v1.0.');
+const { version, dependencies } = validateProject(requiredFiles, fail);
 
 const jsFiles = walk(absolute('src'), '.js').concat(walk(absolute('scripts'), '.js'));
 for (const jsFile of jsFiles) {
@@ -80,7 +56,7 @@ for (const viewFile of viewFiles) {
   }
 }
 
-const runtimeDependencies = Object.keys(packageJson.dependencies || {});
+const runtimeDependencies = Object.keys(dependencies || {});
 const canLoadRuntime = runtimeDependencies.every((dependency) => {
   try { require.resolve(dependency); return true; } catch (error) { return false; }
 });
@@ -106,7 +82,7 @@ const noSkeletonFiles = [
   'src/controllers/adminController.js', 'src/services/adminService.js', 'src/repositories/adminRepository.js',
 ];
 for (const relativePath of noSkeletonFiles) {
-  const source = fs.readFileSync(absolute(relativePath), 'utf8');
+  const source = read(relativePath);
   if (/TODO:\s*(Xu ly|Dat tat ca)/i.test(source)) fail(`Module còn TODO khung: ${relativePath}`);
 }
 

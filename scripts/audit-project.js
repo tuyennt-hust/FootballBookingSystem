@@ -1,68 +1,25 @@
 const fs = require('fs');
 const path = require('path');
 
-const root = process.cwd();
+const { root, absolute, read, walk, validateProject } = require('./project-validation');
 const failures = [];
 const warnings = [];
 
 function rel(file) { return path.relative(root, file).replaceAll(path.sep, '/'); }
 function fail(message) { failures.push(message); }
 function warn(message) { warnings.push(message); }
-function read(relativePath) { return fs.readFileSync(path.join(root, relativePath), 'utf8'); }
-function exists(relativePath) { return fs.existsSync(path.join(root, relativePath)); }
 
-function walk(directory, extensions = null) {
-  if (!fs.existsSync(directory)) return [];
-  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const fullPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) return walk(fullPath, extensions);
-    if (!extensions) return [fullPath];
-    return extensions.some((extension) => entry.name.endsWith(extension)) ? [fullPath] : [];
-  });
-}
-
-const requiredFinalFiles = [
-  'package-lock.json',
-  'public/css/ui-v3.css',
-  'CHANGELOG.md',
-  'README.md',
-  'docs/API.md',
-  'docs/Database.md',
-  'docs/UserGuide.md',
-  'docs/Deployment.md',
-  'docs/TestPlan.md',
-  'docs/Security.md',
-  'docs/UIUX.md',
-  'docs/README.md',
-  'docs/screenshots/README.md',
-  'public/css/ui-v1.css',
-  'diagrams/ERD.png',
-  'diagrams/UseCase.png',
-  'diagrams/Architecture.png',
-  'diagrams/SequenceBooking.png',
-  'diagrams/source/ERD.dot',
-  'diagrams/source/UseCase.dot',
-  'diagrams/source/Architecture.dot',
-  'diagrams/source/SequenceBooking.dot',
-  'scripts/check-database.js',
-  'src/middlewares/securityMiddleware.js',
-  'tests/database/final_smoke_test.sql',
-  'tests/unit/security.test.js',
-  'tests/unit/auth.test.js',
+const requiredFiles = [
+  'docs/screenshots/README.md', 'diagrams/source/ERD.dot',
+  'diagrams/source/UseCase.dot', 'diagrams/source/Architecture.dot',
+  'diagrams/source/SequenceBooking.dot', 'tests/database/final_smoke_test.sql',
+  'tests/unit/security.test.js', 'tests/unit/auth.test.js',
   'tests/unit/pitch.test.js',
 ];
-requiredFinalFiles.forEach((file) => { if (!exists(file)) fail(`Thiếu file final: ${file}`); });
-
-const packageJson = JSON.parse(read('package.json'));
-const { version } = packageJson;
-require('./validate-version')(version, JSON.parse(read('package-lock.json')), fail);
+const { version, scripts } = validateProject(requiredFiles, fail);
 for (const scriptName of ['verify', 'audit', 'test', 'check', 'db:check']) {
-  if (!packageJson.scripts?.[scriptName]) fail(`package.json thiếu script ${scriptName}`);
+  if (!scripts?.[scriptName]) fail(`package.json thiếu script ${scriptName}`);
 }
-
-
-const layoutSource = read('views/layouts/main.ejs');
-if (!layoutSource.includes('/css/ui-v1.css')) fail('Layout chưa load ui-v1.css.');
 
 const appSource = read('src/app.js');
 for (const expected of [
@@ -85,7 +42,7 @@ for (const header of [
   if (!securitySource.includes(header)) fail(`securityMiddleware thiếu header ${header}`);
 }
 
-const views = walk(path.join(root, 'views'), ['.ejs']);
+const views = walk(absolute('views'), '.ejs');
 for (const file of views) {
   const source = fs.readFileSync(file, 'utf8');
   if (/\son[a-z]+\s*=/i.test(source)) {
@@ -102,18 +59,18 @@ for (const file of views) {
   }
 }
 
-const repositoryFiles = walk(path.join(root, 'src/repositories'), ['.js']);
-for (const file of repositoryFiles) {
-  const source = fs.readFileSync(file, 'utf8');
-  if (/req\.(body|query|params)/.test(source)) {
-    fail(`Repository truy cập request trực tiếp: ${rel(file)}`);
-  }
-  if (/\b(TODO|FIXME)\b/i.test(source)) warn(`Còn TODO/FIXME trong ${rel(file)}`);
-}
-
-const allSource = walk(path.join(root, 'src'), ['.js']);
+const allSource = walk(absolute('src'), '.js');
+const repositoryDir = absolute('src/repositories') + path.sep;
+let repositoryCount = 0;
 for (const file of allSource) {
   const source = fs.readFileSync(file, 'utf8');
+  if (file.startsWith(repositoryDir)) {
+    repositoryCount++;
+    if (/req\.(body|query|params)/.test(source)) {
+      fail(`Repository truy cập request trực tiếp: ${rel(file)}`);
+    }
+    if (/\b(TODO|FIXME)\b/i.test(source)) warn(`Còn TODO/FIXME trong ${rel(file)}`);
+  }
   if (/console\.log\([^\n]*(password|mat_khau|session\.user)/i.test(source)) {
     fail(`Có nguy cơ log dữ liệu nhạy cảm trong ${rel(file)}`);
   }
@@ -153,6 +110,6 @@ if (failures.length) {
 }
 
 console.log(`[AUDIT] FootballBookingSystem v${version}`);
-console.log(`[AUDIT] Đã kiểm tra ${views.length} view EJS, ${repositoryFiles.length} repository và ${allSource.length} file nguồn.`);
+console.log(`[AUDIT] Đã kiểm tra ${views.length} view EJS, ${repositoryCount} repository và ${allSource.length} file nguồn.`);
 console.log('[AUDIT] CSRF form, security headers, secret hygiene, kiến trúc tầng và artifact portfolio: đạt.');
 
