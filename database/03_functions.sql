@@ -3,7 +3,7 @@
 -- Business functions cho FootballBookingSystem
 -- Chay sau:
 --   01_schema.sql
---   02_seed.sql
+--   01_slots.sql (02_seed.sql only for demo/regression)
 -- =====================================================
 
 -- Ho tro kiem tra mat khau bcrypt trong fn_dang_nhap

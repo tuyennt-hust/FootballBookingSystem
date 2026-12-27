@@ -69,12 +69,15 @@ if (!Number.isInteger(config.database.port)
 
 
 if (config.nodeEnv === 'production') {
+  for (const name of ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER']) {
+    readRequired(name);
+  }
   if (config.session.secret === 'football-booking-development-secret-change-me'
-    || config.session.secret.length < 32) {
+    || config.session.secret.trim().length < 32) {
     throw new Error('SESSION_SECRET production phai co it nhat 32 ky tu va khong dung gia tri mac dinh');
   }
 
-  if (!config.database.password) {
+  if (!config.database.password.trim()) {
     throw new Error('DB_PASSWORD khong duoc de trong khi chay production');
   }
 }

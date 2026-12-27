@@ -6,13 +6,14 @@ PostgreSQL database: `dat_san_bong`.
 
 ```text
 01_schema.sql
-→ 02_seed.sql
+→ 01_slots.sql
+→ 02_seed.sql (chỉ demo và hồi quy)
 → 03_functions.sql
 → 04_triggers.sql
 → 05_views.sql
 ```
 
-Không chạy `06_queries.sql` và `07_big_data.sql` trong quá trình khởi tạo thông thường vì hai file này dùng cho truy vấn minh họa/kiểm thử.
+Production dùng [quy trình riêng](Deployment.md), không nạp `02_seed.sql`. Không chạy `06_queries.sql` và `07_big_data.sql` khi khởi tạo vì hai file này thay đổi dữ liệu.
 
 ## 1. Các bảng chính
 

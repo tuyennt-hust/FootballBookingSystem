@@ -2,22 +2,33 @@
 
 Thư mục chứa toàn bộ mã PostgreSQL của FootballBookingSystem.
 
-## Khởi tạo database mới
+## Khởi tạo demo cục bộ
+
+**Production:** dùng [quy trình riêng](../docs/Deployment.md). Demo tạo tài khoản quản trị có thông tin đăng nhập công khai. Chỉ dùng trên máy phát triển riêng.
+
+Chọn một cách khởi tạo từ thư mục gốc:
+
+- Compose: tạo cấu hình từ `.env.example` nếu chưa có, đặt DB_PASSWORD và SESSION_SECRET riêng, chạy `docker compose --profile demo up -d`. Cổng mặc định 5432 chỉ mở trên loopback. Nếu đổi DEMO_PG_PORT, đổi DB_PORT tương ứng.
+- Thủ công: tạo database trống mới trên PostgreSQL cục bộ. Kiểm tra host, cổng và database bằng `\conninfo` trong psql. Chạy lần lượt các lệnh dưới đây và dừng ngay nếu có lỗi.
 
 ```powershell
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/01_schema.sql
+psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/01_slots.sql
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/02_seed.sql
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/03_functions.sql
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/04_triggers.sql
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/05_views.sql
 ```
 
+Sau khi khởi tạo, đối chiếu cấu hình Node rồi chạy `npm run db:check` và `npm run dev`. Muốn làm mới demo, dừng project bằng `docker compose --profile demo down`, chọn tên project chưa dùng với `docker compose -p football_demo_new --profile demo up -d` hoặc tạo database trống mới nếu dùng psql. Giữ cùng tùy chọn -p khi thao tác tiếp. Không xóa volume cũ hoặc chạy lại seed.
+
 ## Vai trò file
 
 | File | Nội dung |
 |---|---|
 | `01_schema.sql` | Bảng, PK/FK, CHECK, index |
-| `02_seed.sql` | Dữ liệu mẫu |
+| `01_slots.sql` | Bảy ca giờ và cờ giờ cao điểm cho mọi cài đặt mới |
+| `02_seed.sql` | Chỉ demo và hồi quy, trước khi cài hàm |
 | `03_functions.sql` | Business functions + `pgcrypto` |
 | `04_triggers.sql` | Trigger function + trigger |
 | `05_views.sql` | View vận hành/báo cáo |
@@ -28,7 +39,9 @@ Không chạy `06_queries.sql`/`07_big_data.sql` khi chỉ muốn khởi tạo w
 
 ## Migration
 
-Project nâng cấp từ trước Phần 6 chạy một lần:
+Chỉ áp dụng migration cần thiết sau khi sao lưu và đọc [quy trình nâng cấp](../docs/Deployment.md#upgrade). Các lệnh dưới minh họa trên bản sao cục bộ. Dừng nếu sequence không tương thích hoặc có lịch trùng.
+
+Chỉ khi chưa có cột ảnh sân:
 
 ```powershell
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/migrations/001_add_pitch_image_url.sql

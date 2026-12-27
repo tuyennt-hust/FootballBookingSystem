@@ -1,83 +1,119 @@
-# Deployment Guide
+# Triển khai FootballBookingSystem
 
-## Yêu cầu
+## Chọn đúng môi trường
 
-- Node.js 20+ (khuyến nghị LTS).
-- PostgreSQL 15+.
-- HTTPS khi chạy production.
+- **Demo cục bộ** có tài khoản quản trị công khai. Dùng [hướng dẫn demo](../database/README.md) trên máy riêng. Compose chỉ chạy PostgreSQL, phải chọn profile `demo`. Gọi đích danh service `postgres` cũng có thể bật profile. Không dùng Compose, volume hoặc tệp môi trường demo cho production.
+- **Hồi quy** dùng Node 24, npm, Git và Docker Linux. Tại thư mục gốc, chạy `npm run regression -- 16` và `npm run regression -- 17`. Thêm `--browser` sau số phiên bản nếu có Chrome. Runner tự cài dependency, tạo PostgreSQL tạm và dùng fixture demo riêng. Không trỏ đến database đang dùng.
+- **Production** dùng PostgreSQL riêng. Nếu database đã có bất kỳ dữ liệu nào, xem [nâng cấp](#upgrade). Không chạy seed demo, truy vấn ví dụ hoặc fixture hiệu năng.
 
-## 1. Cài dependency
+## Chuẩn bị production
 
-```bash
-npm ci
-```
+Dùng Node 24, npm và PostgreSQL 16 hoặc 17. Chạy từ thư mục gốc của bản phát hành tin cậy. Cài `npm ci` và chạy `npm run check` trong môi trường build. `npm run audit` kiểm tra nội bộ, còn `npm audit --omit=dev` kiểm tra dependency production.
 
-Nếu chưa có `package-lock.json`, chạy `npm install` một lần và commit lockfile sau khi xác nhận dependency.
+Cấp biến môi trường từ kho bí mật của hệ thống. Không dùng cấu hình demo. Không ghi mật khẩu vào lệnh, log hoặc Git.
 
-## 2. Cấu hình environment
+| Biến | Yêu cầu |
+|---|---|
+| NODE_ENV | `production` cho cả CLI và máy chủ |
+| DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD | Đặt rõ từng giá trị. Dùng kết nối riêng được bảo vệ và tài khoản dành cho ứng dụng |
+| SESSION_SECRET | Chuỗi ngẫu nhiên riêng tối thiểu 32 ký tự, giữ ổn định giữa các lần khởi động |
+| PORT, SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS | Tùy chọn theo cấu hình dịch vụ |
 
-Sao chép `.env.example` thành `.env` và sửa:
+Ứng dụng đọc thêm `.env` trong thư mục làm việc nếu có. Không để lại tệp môi trường của máy phát triển. Giữ thư mục ảnh sân riêng, có quyền ghi và có bản sao lưu. Không đặt tệp riêng tư trong thư mục phục vụ ảnh.
 
-```env
-NODE_ENV=production
-PORT=3000
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=dat_san_bong
-DB_USER=football_app
-DB_PASSWORD=<mat-khau-manh>
-SESSION_SECRET=<chuoi-ngau-nhien-toi-thieu-32-ky-tu>
-SESSION_COOKIE_NAME=football.sid
-SESSION_MAX_AGE_MS=28800000
-```
+## Cài mới trên database trống
 
-Không commit `.env`.
-
-## 3. Database
-
-Database mới:
+1. DBA tạo database UTF-8 riêng từ template0 với schema public trống. Dùng role triển khai có quyền tạo đối tượng và cài extension pgcrypto. Không cần chạy web bằng superuser. Cô lập database, không cho tiến trình khác ghi trong lúc cài.
+2. Dùng psql với cấu hình kết nối được cấp riêng. psql sử dụng PGHOST, PGPORT, PGDATABASE và PGUSER, không tự đọc biến DB_* của Node. Kiểm tra `\conninfo`, `SELECT current_database(), current_user, current_schema();`, đối chiếu máy chủ và quyền sở hữu với cấu hình Node. Yêu cầu schema mặc định public. Thay `TEN_DB_DA_XAC_NHAN` trong các lệnh bằng đúng tên vừa kiểm tra.
+3. Chạy một lần:
 
 ```bash
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/01_schema.sql
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/02_seed.sql
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/03_functions.sql
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/04_triggers.sql
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/05_views.sql
+node scripts/provision.js init TEN_DB_DA_XAC_NHAN
 ```
 
-Nếu đi từ bản project cũ chưa có ảnh sân, chạy migration:
+CLI đối chiếu database và role thực, khóa giao dịch khởi tạo và từ chối nếu đã có bảng, sequence, kiểu hoặc routine trong public hay schema người dùng khác. Thứ tự trong một giao dịch là `01_schema.sql`, `01_slots.sql`, `03_functions.sql`, `04_triggers.sql`, `05_views.sql`. Không chạy riêng các tệp này trên hệ thống đang hoạt động vì chúng có thể thay thế hàm, trigger và view. Không chạy lại migration 001–003 trên database mới.
 
-```bash
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/migrations/001_add_pitch_image_url.sql
+Trước khi tạo tài khoản, kiểm tra kết quả lần lượt là 7, 0, 0, 0, 0:
+
+```sql
+SELECT (SELECT count(*) FROM khung_gio), (SELECT count(*) FROM tai_khoan),
+       (SELECT count(*) FROM san_bong), (SELECT count(*) FROM dat_san),
+       (SELECT count(*) FROM thanh_toan);
 ```
 
-## 4. Pre-deploy checks
+Bảy ca giờ kèm cờ cao điểm là cấu hình vận hành ban đầu. Xác nhận lịch và giá với đơn vị vận hành trước khi mở đặt sân. Không có chủ sân, khu vực, dịch vụ hay giao dịch mẫu.
+
+Nếu CLI từ chối, dừng và kiểm tra máy chủ, quyền, schema và trạng thái cài đặt. Nếu mất kết nối khi commit, kiểm tra dữ liệu trước khi thử lại. Không xóa bảng, reset volume hay bỏ qua kiểm tra để tiếp tục.
+
+## Tạo quản trị viên và đưa sân vào hoạt động
+
+Chỉ người vận hành có quyền ghi database mới được chạy CLI cục bộ. Không có đăng ký quản trị công khai.
 
 ```bash
-npm run check
+node scripts/provision.js admin TEN_DB_DA_XAC_NHAN
+```
+
+Nhập lần lượt tên đăng nhập, mật khẩu và xác nhận. Dữ liệu nhập ở terminal được ẩn. Tên đăng nhập dài 4–50 ký tự ASCII gồm chữ, số, dấu chấm hoặc gạch dưới, chuẩn hóa chữ thường. Dùng mật khẩu ngẫu nhiên riêng từ trình quản lý mật khẩu, ít nhất 16 ký tự và tối đa 72 byte UTF-8. Không truyền tài khoản hoặc mật khẩu qua tham số. Nếu tự động hóa, cấp từng dòng qua stdin riêng từ kho bí mật, không dùng tệp tạm hay lệnh echo có giá trị thật.
+
+CLI dùng bcrypt của ứng dụng, chỉ tạo tài khoản mới. Nếu đã có quản trị viên, kể cả bị khóa, hoặc trùng tên không phân biệt hoa thường, CLI thoát lỗi. Không đổi quyền, mở khóa hay đặt lại mật khẩu người dùng cũ. Khi mất quyền quản trị, dùng quy trình khôi phục đã được phê duyệt.
+
+Để mở đặt sân, quản trị viên tạo khu vực thực. Với mỗi chủ sân đã xác minh, chạy:
+
+```bash
+node scripts/provision.js owner TEN_DB_DA_XAC_NHAN
+```
+
+Nhập tên đăng nhập, tên hiển thị chủ sân (tối đa 100 ký tự), mật khẩu riêng và xác nhận. CLI ghi tài khoản và hồ sơ chủ sân trong cùng giao dịch. Chủ sân đăng nhập để tạo sân thật, chọn khu vực và giá thuê. Khách hàng tự đăng ký. Danh mục dịch vụ là tùy chọn. Không nhập dữ liệu demo để lấp danh mục trống.
+
+## Upgrade
+
+**Database đã tồn tại:** không dùng init, script tạo mới hoặc seed. Dừng luồng ghi và các worker, sao lưu database, quyền, sequence và ảnh tải lên. Kiểm thử phục hồi trên database riêng trước khi thay đổi. Ghi nhận số bản ghi, tổng hóa đơn và định nghĩa đối tượng. Kiểm tra tài khoản demo, đặc biệt tài khoản đặc quyền, và cô lập dữ liệu không rõ nguồn gốc trước khi mở truy cập.
+
+Kiểm tra từng mục trên bản sao đã phục hồi rồi kiểm tra lại trên đúng đích trong cửa sổ bảo trì. Các câu sau chỉ đọc metadata hoặc số lượng:
+
+```sql
+SELECT data_type, character_maximum_length FROM information_schema.columns
+WHERE table_schema='public' AND table_name='san_bong' AND column_name='image_url';
+
+SELECT to_regclass('public.seq_khach_hang_id'),
+       to_regprocedure('public.fn_sync_khach_hang_seq()'),
+       to_regprocedure('public.fn_dang_ky_khach_hang(varchar,varchar,varchar,varchar)');
+SELECT data_type, start_value, min_value, max_value, increment_by, cache_size, cycle
+FROM pg_sequences WHERE schemaname='public' AND sequencename='seq_khach_hang_id';
+
+SELECT count(*) AS conflicting_slots FROM (
+  SELECT ma_san, ngay_dat, ma_khung_gio FROM public.dat_san
+  WHERE trang_thai_dat IS DISTINCT FROM 'Da huy'
+  GROUP BY ma_san, ngay_dat, ma_khung_gio HAVING count(*) > 1
+) AS conflicts;
+SELECT indexdef FROM pg_indexes WHERE schemaname='public'
+  AND indexname='uq_dat_san_active_slot';
+```
+
+Chỉ chạy **từng lệnh cần thiết** theo thứ tự tăng dần. Dừng ngay khi có lỗi. Dùng psql với search_path mặc định đã kiểm tra và quyền DDL của chủ sở hữu.
+
+| Migration | Điều kiện và lệnh | Xác minh, giới hạn chạy lại |
+|---|---|---|
+| 001 | Có san_bong nhưng thiếu image_url. `psql -X -v ON_ERROR_STOP=1 -f database/migrations/001_add_pitch_image_url.sql` | Kiểm tra varchar(300), số sân và ảnh cũ. IF NOT EXISTS không sửa kiểu sai, chạy lại có thể thay comment. |
+| 002 | Có tai_khoan, khach_hang và pgcrypto, cần thay bộ cấp mã cũ hoặc thiếu sequence/hàm đồng bộ. `psql -X -v ON_ERROR_STOP=1 -f database/migrations/002_customer_id_sequence.sql` | Kiểm tra thuộc tính sequence, định nghĩa hai hàm và mã hiện có. Script thay hàm và đồng bộ lại, không tự sửa sequence sai. |
+| 003 | Có dat_san, chưa có chỉ mục hợp lệ và không có nhóm trùng. `psql -X -v ON_ERROR_STOP=1 -f database/migrations/003_active_booking_unique_index.sql` | Xác minh unique btree trên ba cột theo thứ tự truy vấn với đúng predicate. Có khóa chặn ghi. Bản tương đương được giữ, chỉ mục sai có thể khiến migration dừng. |
+
+- **002:** nếu sequence đã tồn tại, yêu cầu bigint, start/min/increment/cache đều bằng 1, max 999999999999999 và NO CYCLE. Nếu tên đã bị dùng bởi loại đối tượng khác, cấu hình không khớp, hậu tố KH hoặc TK_KH vượt giới hạn hoặc bộ cấp mã đã cạn, dừng để DBA xử lý. Không tự reset sequence. Sau import hợp lệ, khi ngừng ghi, chạy `SELECT fn_sync_khach_hang_seq();` nếu đã có hàm mới. Kiểm tra mốc cấp phát trên bản sao. Thao tác sequence có thể không được hoàn tác cùng giao dịch.
+- **003:** nếu còn trùng, kể cả trạng thái NULL, dừng để chủ dữ liệu đối soát. Không tự xóa hoặc đổi trạng thái. Không gỡ ràng buộc đang bảo vệ dữ liệu để chạy lại migration.
+- Nếu gặp sai lệch, giữ hệ thống ngừng ghi, xác định migration nào đã commit. Khôi phục bản sao đã kiểm thử cùng ảnh và phiên bản ứng dụng tương ứng khi cần. Đối chiếu sequence trước khi mở lại. Không dùng cài mới để phục hồi.
+- Giữ tương thích mật khẩu cũ. Kiểm kê bằng số lượng đã được phép, không xuất giá trị. Thực hiện chuyển đổi có kiểm soát hoặc yêu cầu đặt lại trước khi loại bỏ cơ chế tương thích. Không vô hiệu hóa hàng loạt tài khoản cũ.
+
+## Kiểm tra trước khi mở dịch vụ
+
+Dùng role ứng dụng có quyền kết nối, sử dụng schema, thao tác dữ liệu, sequence và hàm cần thiết. Kho phiên tạo web_session khi cần nên phải cấp quyền tạo bảng tương ứng hoặc chuẩn bị riêng. Đảm bảo search_path phân giải đúng bảng public.
+
+```bash
 npm run db:check
-```
-
-Không deploy nếu một trong hai lệnh thất bại.
-
-## 5. Chạy ứng dụng
-
-```bash
 npm start
 ```
 
-Đặt Node.js sau Nginx/Caddy/Apache hoặc reverse proxy tương đương và terminate TLS ở proxy.
+Nếu kiểm tra thất bại, không mở lưu lượng. Đặt ứng dụng sau một reverse proxy tin cậy kết thúc TLS, ghi đè header chuyển tiếp và chặn truy cập trực tiếp vào cổng Node. Kiểm tra HTTPS, `/api/health`, đăng nhập, quyền quản trị, đăng xuất và các số liệu trước/sau. Khởi động thông thường không chạy SQL khởi tạo.
 
-## Docker PostgreSQL cho môi trường local
+## Volume Docker demo
 
-```bash
-docker compose up -d
-```
-
-`docker-compose.yml` trong project chỉ dựng PostgreSQL; ứng dụng Node.js vẫn chạy bằng `npm run dev`/`npm start`.
-
-## Dữ liệu cần backup
-
-- PostgreSQL database.
-- `public/uploads/pitches/` nếu dùng ảnh sân thật.
-- `.env` nên được lưu bằng secret manager hoặc nơi an toàn, không đặt trong source control.
+Entrypoint PostgreSQL chỉ xử lý các tệp init khi thư mục dữ liệu trống. Khởi động lại với volume cũ không cập nhật mật khẩu database, không chạy migration và không nạp lại seed. Nếu cài demo bị ngắt giữa chừng, xem trạng thái volume trước khi chọn database mới. Không dùng volume cũ làm production. Xem hướng dẫn [làm mới demo](../database/README.md).

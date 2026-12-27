@@ -1,18 +1,6 @@
 -- 01_schema.sql
 
--- Xoa bang neu da ton tai
-DROP TABLE IF EXISTS chi_tiet_dich_vu CASCADE;
-DROP TABLE IF EXISTS thanh_toan CASCADE;
-DROP TABLE IF EXISTS dat_san CASCADE;
-DROP TABLE IF EXISTS san_bong CASCADE;
-DROP TABLE IF EXISTS dich_vu CASCADE;
-DROP TABLE IF EXISTS khung_gio CASCADE;
-DROP TABLE IF EXISTS khu_vuc CASCADE;
-DROP TABLE IF EXISTS khach_hang CASCADE;
-DROP TABLE IF EXISTS chu_san CASCADE;
-DROP TABLE IF EXISTS tai_khoan CASCADE;
-DROP SEQUENCE IF EXISTS seq_khach_hang_id;
-
+-- Fresh database only. Existing tables must never be reset here.
 -- 1. BANG TAI_KHOAN
 CREATE TABLE tai_khoan (
     ma_tai_khoan VARCHAR(20) PRIMARY KEY,

@@ -214,7 +214,9 @@ FootballBookingSystem/
 └── README.md
 ```
 
-## Getting Started
+## Getting Started (local demo only)
+
+**Production operators:** follow [Deployment](docs/Deployment.md) instead. The local demo creates public sample accounts, including an active administrator. Keep it private. Regression uses separate disposable databases.
 
 ### Prerequisites
 
@@ -230,39 +232,32 @@ cd FootballBookingSystem
 npm ci
 ```
 
-### 2. Create the database
+### 2. Configure a local environment
 
-```bash
-psql -U postgres -c "CREATE DATABASE dat_san_bong;"
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/01_schema.sql
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/02_seed.sql
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/03_functions.sql
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/04_triggers.sql
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/05_views.sql
-```
-
-`06_queries.sql` and `07_big_data.sql` are not required for normal application startup.
-
-### 3. Configure environment variables
+Copy only if the file does not already exist. Set `DB_PASSWORD` and `SESSION_SECRET` to private local values before starting Compose. Keep this environment separate from production.
 
 Windows PowerShell:
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Linux/macOS:
 
 ```bash
-cp .env.example .env
+test -e .env || cp .env.example .env
 ```
 
-Update at least:
+### 3. Choose the local demo explicitly
 
-```env
-DB_PASSWORD=your_postgresql_password
-SESSION_SECRET=replace_with_a_long_random_secret
+With Docker Compose, use a new demo-only project and a free loopback port 5432.
+
+```bash
+docker compose --profile demo up -d
+npm run db:check
 ```
+
+Wait for initialization before checking. Existing volumes retain data and their original database password. For manual setup and a fresh demo reset see [database/README.md](database/README.md). Never reuse a demo volume for production.
 
 ### 4. Start the application
 

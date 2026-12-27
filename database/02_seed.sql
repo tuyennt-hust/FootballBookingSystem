@@ -1,23 +1,16 @@
 -- =====================================================
 -- 02_seed.sql
 -- Du lieu mau tu sinh cho he thong quan ly dat san bong
--- PostgreSQL - chay sau 01_schema.sql
--- =====================================================
-
+-- DEMO ONLY. Run after 01_schema.sql and 01_slots.sql on a new local database.
 BEGIN;
-
-TRUNCATE TABLE
-    chi_tiet_dich_vu,
-    thanh_toan,
-    dat_san,
-    san_bong,
-    dich_vu,
-    khung_gio,
-    khu_vuc,
-    khach_hang,
-    chu_san,
-    tai_khoan
-RESTART IDENTITY CASCADE;
+DO $$
+BEGIN
+    IF EXISTS (SELECT FROM tai_khoan) OR EXISTS (SELECT FROM khu_vuc)
+       OR EXISTS (SELECT FROM dich_vu) OR to_regprocedure('fn_sync_khach_hang_seq()') IS NOT NULL THEN
+        RAISE EXCEPTION 'Demo fixtures require a fresh database before function installation';
+    END IF;
+END;
+$$;
 
 -- 1. Tai khoan
 INSERT INTO tai_khoan(ma_tai_khoan, ten_dang_nhap, mat_khau, vai_tro, trang_thai) VALUES
@@ -99,16 +92,6 @@ INSERT INTO khu_vuc(ma_khu_vuc, ten_khu_vuc, quan_huyen) VALUES
 ('KV06', 'Dong Da', 'Dong Da'),
 ('KV07', 'Ha Dong', 'Ha Dong'),
 ('KV08', 'Long Bien', 'Long Bien');
-
--- 5. Khung gio
-INSERT INTO khung_gio(ma_khung_gio, gio_bat_dau, gio_ket_thuc, la_gio_diem) VALUES
-('KG01', '06:00', '08:00', FALSE),
-('KG02', '08:00', '10:00', FALSE),
-('KG03', '10:00', '12:00', FALSE),
-('KG04', '14:00', '16:00', FALSE),
-('KG05', '16:00', '18:00', TRUE),
-('KG06', '18:00', '20:00', TRUE),
-('KG07', '20:00', '22:00', TRUE);
 
 -- 6. Dich vu
 INSERT INTO dich_vu(ma_dich_vu, ten_dv, don_gia) VALUES

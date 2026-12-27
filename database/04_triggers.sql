@@ -3,7 +3,7 @@
 -- Trigger functions va triggers cho FootballBookingSystem
 -- Chay sau:
 --   01_schema.sql
---   02_seed.sql
+--   01_slots.sql (02_seed.sql only for demo/regression)
 --   03_functions.sql
 -- =====================================================
 
