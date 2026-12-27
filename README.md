@@ -7,7 +7,7 @@ A role-based football pitch booking and management platform built with **Node.js
 The project covers the complete booking flow for customers, pitch owners, and administrators: pitch discovery, availability checking, booking, services, invoicing, payment simulation, owner operations, and system-wide administration.
 
 > Current application version: see [package.json](package.json) or run `npm pkg get version`.
-> Automated tests: **51 / 51 passed**
+> Local checks: `npm run check`
 
 ## Highlights
 
@@ -164,7 +164,7 @@ See [`docs/Security.md`](docs/Security.md) for details.
 
 ## Testing and Quality Checks
 
-The current project passes **51 / 51 automated tests**. GitHub Actions also runs the project checks and a PostgreSQL database smoke check on pushes and pull requests to `main`.
+On pushes and pull requests to `main`, GitHub Actions runs isolated regressions on Node.js 24 with PostgreSQL 17 and 16. Each job runs a clean `npm ci`, project checks, database checks, SQL suites and HTTP tests.
 
 Useful commands:
 
@@ -178,11 +178,11 @@ npm run db:check
 
 - `npm test` runs unit tests.
 - `npm run verify` validates project structure, internal imports, and EJS syntax.
-- `npm run audit` checks security and architecture invariants.
-- `npm run check` runs verify + audit + unit tests.
+- `npm run audit` checks project security and architecture rules. Use `npm audit` separately for dependency vulnerabilities.
+- `npm run check` runs shared checks once, then verification, project audit and unit tests. These commands need no running database.
 - `npm run db:check` performs checks against the configured PostgreSQL database.
 
-See [`docs/TestPlan.md`](docs/TestPlan.md) for the test strategy.
+For full integration tests, run `npm run regression -- 17` or `npm run regression -- 16` with Git and Linux Docker. Append `--browser` for installed Chrome. See [tests/README.md](tests/README.md) for isolation details and [docs/TestPlan.md](docs/TestPlan.md) for the test strategy.
 
 ## Project Structure
 
@@ -227,7 +227,7 @@ FootballBookingSystem/
 ```bash
 git clone https://github.com/tuyennt-hust/FootballBookingSystem.git
 cd FootballBookingSystem
-npm install
+npm ci
 ```
 
 ### 2. Create the database
@@ -269,6 +269,8 @@ SESSION_SECRET=replace_with_a_long_random_secret
 ```bash
 npm run dev
 ```
+
+Use `npm start` to run without the development file watcher.
 
 Open:
 

@@ -28,11 +28,14 @@ const sharedFiles = [
   'src/middlewares/securityMiddleware.js',
 ];
 
-function validateProject(requiredFiles, fail) {
-  for (const file of [...sharedFiles, ...requiredFiles]) {
+function validateFiles(files, fail) {
+  for (const file of files) {
     if (!fs.existsSync(absolute(file))) fail(`Thiếu file bắt buộc: ${file}`);
   }
+}
 
+function validateProject(requiredFiles, fail) {
+  validateFiles([...sharedFiles, ...requiredFiles], fail);
   const packageJson = JSON.parse(read('package.json'));
   validateVersion(packageJson.version, JSON.parse(read('package-lock.json')), fail);
   if (!read('views/layouts/main.ejs').includes('/css/ui-v1.css')) {
@@ -41,4 +44,13 @@ function validateProject(requiredFiles, fail) {
   return packageJson;
 }
 
-module.exports = { root, absolute, read, walk, validateProject };
+function runChecks(...checks) {
+  const failures = [];
+  const manifest = validateProject([], message => failures.push(message));
+  for (const check of checks) {
+    if (!check(manifest, failures)) return false;
+  }
+  return failures.length === 0;
+}
+
+module.exports = { root, absolute, read, walk, validateFiles, validateProject, runChecks };
