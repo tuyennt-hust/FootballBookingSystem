@@ -112,6 +112,8 @@ function run() {
   sql(db,'CREATE DATABASE '+user+'_guards');
   sql(user+'_guards',init);
   child('scripts/regression/a2.js');
+  child('scripts/regression/pagination.js', 'demo');
+  child('scripts/regression/pagination.js', 'large');
   child('scripts/regression/a3.js');
   child('scripts/regression/a5.js');
   child('scripts/regression/a6.js');

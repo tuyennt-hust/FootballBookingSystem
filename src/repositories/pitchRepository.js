@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { bind, pageRows } = require('./pagination');
 
 const BASE_PUBLIC_SELECT = `
   SELECT
@@ -70,38 +71,26 @@ module.exports = {
     const filterParams = [];
 
     if (keyword) {
-      filterParams.push(`%${keyword}%`);
+      const search = bind(filterParams, `%${keyword}%`);
       conditions.push(`(
-        sb.ten_san ILIKE $${filterParams.length}
-        OR COALESCE(sb.dia_chi, '') ILIKE $${filterParams.length}
-        OR kv.ten_khu_vuc ILIKE $${filterParams.length}
-        OR kv.quan_huyen ILIKE $${filterParams.length}
+        sb.ten_san ILIKE ${search}
+        OR COALESCE(sb.dia_chi, '') ILIKE ${search}
+        OR kv.ten_khu_vuc ILIKE ${search}
+        OR kv.quan_huyen ILIKE ${search}
       )`);
     }
 
-    if (areaId) {
-      filterParams.push(areaId);
-      conditions.push(`sb.ma_khu_vuc = $${filterParams.length}`);
-    }
-
-    if (pitchType) {
-      filterParams.push(pitchType);
-      conditions.push(`sb.loai_san = $${filterParams.length}`);
-    }
+    if (areaId) conditions.push(`sb.ma_khu_vuc = ${bind(filterParams, areaId)}`);
+    if (pitchType) conditions.push(`sb.loai_san = ${bind(filterParams, pitchType)}`);
 
     const whereSql = conditions.join(' AND ');
-    const dataParams = [...filterParams, limit, offset];
-    const limitParam = `$${filterParams.length + 1}`;
-    const offsetParam = `$${filterParams.length + 2}`;
-
+    // sortSql comes from the fixed SORT_OPTIONS mapping in pitchService.
     const [dataResult, countResult] = await Promise.all([
-      db.query(
+      pageRows(
         `${BASE_PUBLIC_SELECT}
          WHERE ${whereSql}
-         ORDER BY ${sortSql}
-         LIMIT ${limitParam}
-         OFFSET ${offsetParam}`,
-        dataParams,
+         ORDER BY ${sortSql}`,
+        filterParams, limit, offset,
       ),
       db.query(
         `SELECT COUNT(*)::INTEGER AS total

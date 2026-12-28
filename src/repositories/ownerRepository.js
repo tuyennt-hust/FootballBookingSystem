@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { bind, readPage } = require('./pagination');
 
 const OWNER_PITCH_SELECT = `
   SELECT
@@ -327,42 +328,23 @@ module.exports = {
     const params = [ownerId];
     const conditions = ['sb.ma_chu_san = $1'];
 
-    if (status) {
-      params.push(status);
-      conditions.push(`ds.trang_thai_dat = $${params.length}`);
-    }
-
-    if (pitchId) {
-      params.push(pitchId);
-      conditions.push(`ds.ma_san = $${params.length}`);
-    }
+    if (status) conditions.push(`ds.trang_thai_dat = ${bind(params, status)}`);
+    if (pitchId) conditions.push(`ds.ma_san = ${bind(params, pitchId)}`);
 
     const whereSql = conditions.join(' AND ');
-    const countResult = await db.query(
+    return readPage(
       `SELECT COUNT(*)::INTEGER AS total
        FROM dat_san ds
        JOIN san_bong sb ON sb.ma_san = ds.ma_san
        WHERE ${whereSql}`,
-      params,
-    );
-
-    const dataParams = [...params, limit, offset];
-    const dataResult = await db.query(
       `${OWNER_BOOKING_SELECT}
        WHERE ${whereSql}
        ORDER BY
          CASE WHEN ds.trang_thai_dat = 'Cho xac nhan' THEN 0 ELSE 1 END,
          ds.ngay_dat DESC,
-         kg.gio_bat_dau DESC
-       LIMIT $${params.length + 1}
-       OFFSET $${params.length + 2}`,
-      dataParams,
+         kg.gio_bat_dau DESC`,
+      params, limit, offset,
     );
-
-    return {
-      rows: dataResult.rows,
-      total: Number(countResult.rows[0].total),
-    };
   },
 
   findOwnerBookingById,

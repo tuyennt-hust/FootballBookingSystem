@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { bind, readPage } = require('./pagination');
 
 const BOOKING_DETAIL_SELECT = `
   SELECT
@@ -102,36 +103,19 @@ module.exports = {
     const params = [customerId];
     const conditions = ['ds.ma_khach_hang = $1'];
 
-    if (status) {
-      params.push(status);
-      conditions.push(`ds.trang_thai_dat = $${params.length}`);
-    }
+    if (status) conditions.push(`ds.trang_thai_dat = ${bind(params, status)}`);
 
     const whereSql = conditions.join(' AND ');
-    const countResult = await db.query(
+    return readPage(
       `SELECT COUNT(*)::INTEGER AS total
        FROM dat_san ds
        WHERE ${whereSql}`,
-      params,
-    );
-
-    const dataParams = [...params, limit, offset];
-    const limitPosition = params.length + 1;
-    const offsetPosition = params.length + 2;
-    const dataResult = await db.query(
       `${BOOKING_DETAIL_SELECT}
        WHERE ${whereSql}
        ${BOOKING_GROUP_BY}
-       ORDER BY ds.ngay_dat DESC, kg.gio_bat_dau DESC, ds.ma_dat_san DESC
-       LIMIT $${limitPosition}
-       OFFSET $${offsetPosition}`,
-      dataParams,
+       ORDER BY ds.ngay_dat DESC, kg.gio_bat_dau DESC, ds.ma_dat_san DESC`,
+      params, limit, offset,
     );
-
-    return {
-      rows: dataResult.rows,
-      total: Number(countResult.rows[0].total),
-    };
   },
 
   findCustomerBookingById,

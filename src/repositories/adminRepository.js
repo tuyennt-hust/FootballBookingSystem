@@ -1,14 +1,33 @@
 const db = require('../config/database');
+const { bind, readPage } = require('./pagination');
+
+const ACCOUNT_FROM = `
+  FROM tai_khoan tk
+  LEFT JOIN khach_hang kh ON kh.ma_tai_khoan = tk.ma_tai_khoan
+  LEFT JOIN chu_san cs ON cs.ma_tai_khoan = tk.ma_tai_khoan
+`;
 
 const ACCOUNT_SELECT = `
   SELECT tk.ma_tai_khoan, tk.ten_dang_nhap, tk.vai_tro, tk.trang_thai,
          COALESCE(kh.ho_va_ten, cs.ho_va_ten, 'Quản trị viên') AS ho_va_ten,
          COALESCE(kh.sdt, cs.sdt) AS sdt,
          kh.ma_khach_hang, cs.ma_chu_san
-  FROM tai_khoan tk
-  LEFT JOIN khach_hang kh ON kh.ma_tai_khoan = tk.ma_tai_khoan
-  LEFT JOIN chu_san cs ON cs.ma_tai_khoan = tk.ma_tai_khoan
+  ${ACCOUNT_FROM}
 `;
+
+const BOOKING_SELECT = `
+  SELECT v.*, cs.ho_va_ten AS ten_chu_san
+  FROM v_lich_dat_san_chi_tiet v
+  JOIN san_bong sb ON sb.ma_san = v.ma_san
+  JOIN chu_san cs ON cs.ma_chu_san = sb.ma_chu_san
+`;
+const BOOKING_ORDER = 'ORDER BY v.ngay_dat DESC, v.gio_bat_dau DESC';
+
+const INVOICE_SELECT = `
+  SELECT v.*
+  FROM v_chi_tiet_hoa_don v
+`;
+const INVOICE_ORDER = 'ORDER BY v.ngay_dat DESC, v.ma_thanh_toan DESC';
 
 async function getDashboard() {
   const [stats, accountRoles, recentBookings, recentPayments] = await Promise.all([
@@ -25,18 +44,10 @@ async function getDashboard() {
     `),
     db.query(`SELECT vai_tro, COUNT(*)::INTEGER AS so_luong FROM tai_khoan GROUP BY vai_tro ORDER BY vai_tro`),
     db.query(`
-      SELECT v.*, cs.ho_va_ten AS ten_chu_san
-      FROM v_lich_dat_san_chi_tiet v
-      JOIN san_bong sb ON sb.ma_san = v.ma_san
-      JOIN chu_san cs ON cs.ma_chu_san = sb.ma_chu_san
-      ORDER BY v.ngay_dat DESC, v.gio_bat_dau DESC
-      LIMIT 6
+      ${BOOKING_SELECT} ${BOOKING_ORDER} LIMIT 6
     `),
     db.query(`
-      SELECT v.*
-      FROM v_chi_tiet_hoa_don v
-      ORDER BY v.ngay_dat DESC, v.ma_thanh_toan DESC
-      LIMIT 6
+      ${INVOICE_SELECT} ${INVOICE_ORDER} LIMIT 6
     `),
   ]);
 
@@ -48,28 +59,30 @@ async function getDashboard() {
   };
 }
 
+function whereClause(conditions) {
+  return conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+}
+
 async function findAccounts({ q, role, status, limit, offset }) {
   const params = [];
   const conditions = [];
   if (q) {
-    params.push(`%${q}%`);
-    conditions.push(`(tk.ten_dang_nhap ILIKE $${params.length} OR COALESCE(kh.ho_va_ten, cs.ho_va_ten, 'Quản trị viên') ILIKE $${params.length} OR tk.ma_tai_khoan ILIKE $${params.length})`);
+    const search = bind(params, `%${q}%`);
+    conditions.push(`(tk.ten_dang_nhap ILIKE ${search}
+      OR COALESCE(kh.ho_va_ten, cs.ho_va_ten, 'Quản trị viên') ILIKE ${search}
+      OR tk.ma_tai_khoan ILIKE ${search})`);
   }
-  if (role) {
-    params.push(role);
-    conditions.push(`tk.vai_tro = $${params.length}`);
-  }
-  if (status) {
-    params.push(status);
-    conditions.push(`tk.trang_thai = $${params.length}`);
-  }
-  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-  const count = await db.query(`SELECT COUNT(*)::INTEGER AS total FROM tai_khoan tk LEFT JOIN khach_hang kh ON kh.ma_tai_khoan=tk.ma_tai_khoan LEFT JOIN chu_san cs ON cs.ma_tai_khoan=tk.ma_tai_khoan ${where}`, params);
-  const dataParams = [...params, limit, offset];
-  const rows = await db.query(`${ACCOUNT_SELECT} ${where} ORDER BY CASE tk.vai_tro WHEN 'Admin' THEN 0 WHEN 'Chu san' THEN 1 ELSE 2 END, tk.ma_tai_khoan LIMIT $${params.length + 1} OFFSET $${params.length + 2}`, dataParams);
-  return { rows: rows.rows, total: Number(count.rows[0].total) };
-}
+  if (role) conditions.push(`tk.vai_tro = ${bind(params, role)}`);
+  if (status) conditions.push(`tk.trang_thai = ${bind(params, status)}`);
 
+  const where = whereClause(conditions);
+  return readPage(
+    `SELECT COUNT(*)::INTEGER AS total ${ACCOUNT_FROM} ${where}`,
+    `${ACCOUNT_SELECT} ${where}
+     ORDER BY CASE tk.vai_tro WHEN 'Admin' THEN 0 WHEN 'Chu san' THEN 1 ELSE 2 END, tk.ma_tai_khoan`,
+    params, limit, offset,
+  );
+}
 
 async function findAccountById(accountId) {
   const result = await db.query(`${ACCOUNT_SELECT} WHERE tk.ma_tai_khoan=$1 LIMIT 1`, [accountId]);
@@ -141,36 +154,55 @@ async function deleteArea(areaId) {
 }
 
 async function findPitches({ q, status, type, limit, offset }) {
-  const params=[]; const conditions=[];
-  if (q) { params.push(`%${q}%`); conditions.push(`(sb.ma_san ILIKE $${params.length} OR sb.ten_san ILIKE $${params.length} OR cs.ho_va_ten ILIKE $${params.length})`); }
-  if (status) { params.push(status); conditions.push(`sb.trang_thai=$${params.length}`); }
-  if (type) { params.push(type); conditions.push(`sb.loai_san=$${params.length}`); }
-  const where=conditions.length?`WHERE ${conditions.join(' AND ')}`:'';
-  const count=await db.query(`SELECT COUNT(*)::INTEGER AS total FROM san_bong sb JOIN chu_san cs ON cs.ma_chu_san=sb.ma_chu_san ${where}`,params);
-  const dataParams=[...params,limit,offset];
-  const rows=await db.query(`SELECT sb.*, cs.ho_va_ten AS ten_chu_san, kv.ten_khu_vuc, kv.quan_huyen, (SELECT COUNT(*)::INTEGER FROM dat_san ds WHERE ds.ma_san=sb.ma_san) AS so_luot_dat FROM san_bong sb JOIN chu_san cs ON cs.ma_chu_san=sb.ma_chu_san JOIN khu_vuc kv ON kv.ma_khu_vuc=sb.ma_khu_vuc ${where} ORDER BY sb.ma_san LIMIT $${params.length+1} OFFSET $${params.length+2}`,dataParams);
-  return {rows:rows.rows,total:Number(count.rows[0].total)};
+  const params = [];
+  const conditions = [];
+  if (q) {
+    const search = bind(params, `%${q}%`);
+    conditions.push(`(sb.ma_san ILIKE ${search} OR sb.ten_san ILIKE ${search} OR cs.ho_va_ten ILIKE ${search})`);
+  }
+  if (status) conditions.push(`sb.trang_thai = ${bind(params, status)}`);
+  if (type) conditions.push(`sb.loai_san = ${bind(params, type)}`);
+
+  const from = 'FROM san_bong sb JOIN chu_san cs ON cs.ma_chu_san = sb.ma_chu_san';
+  const where = whereClause(conditions);
+  return readPage(
+    `SELECT COUNT(*)::INTEGER AS total ${from} ${where}`,
+    `SELECT sb.*, cs.ho_va_ten AS ten_chu_san, kv.ten_khu_vuc, kv.quan_huyen,
+            (SELECT COUNT(*)::INTEGER FROM dat_san ds WHERE ds.ma_san = sb.ma_san) AS so_luot_dat
+     ${from}
+     JOIN khu_vuc kv ON kv.ma_khu_vuc = sb.ma_khu_vuc
+     ${where}
+     ORDER BY sb.ma_san`,
+    params, limit, offset,
+  );
 }
 
 async function findBookings({ q, bookingStatus, paymentStatus, limit, offset }) {
-  const params=[]; const conditions=[];
-  if(q){params.push(`%${q}%`);conditions.push(`(v.ma_dat_san ILIKE $${params.length} OR v.ten_khach_hang ILIKE $${params.length} OR v.ten_san ILIKE $${params.length})`);}
-  if(bookingStatus){params.push(bookingStatus);conditions.push(`v.trang_thai_dat=$${params.length}`);}
-  if(paymentStatus){params.push(paymentStatus);conditions.push(`v.trang_thai_thanh_toan=$${params.length}`);}
-  const where=conditions.length?`WHERE ${conditions.join(' AND ')}`:'';
-  const count=await db.query(`SELECT COUNT(*)::INTEGER AS total FROM v_lich_dat_san_chi_tiet v ${where}`,params);
-  const dataParams=[...params,limit,offset];
-  const rows=await db.query(`SELECT v.*, cs.ho_va_ten AS ten_chu_san FROM v_lich_dat_san_chi_tiet v JOIN san_bong sb ON sb.ma_san=v.ma_san JOIN chu_san cs ON cs.ma_chu_san=sb.ma_chu_san ${where} ORDER BY v.ngay_dat DESC,v.gio_bat_dau DESC LIMIT $${params.length+1} OFFSET $${params.length+2}`,dataParams);
-  return {rows:rows.rows,total:Number(count.rows[0].total)};
+  const params = [];
+  const conditions = [];
+  if (q) {
+    const search = bind(params, `%${q}%`);
+    conditions.push(`(v.ma_dat_san ILIKE ${search} OR v.ten_khach_hang ILIKE ${search} OR v.ten_san ILIKE ${search})`);
+  }
+  if (bookingStatus) conditions.push(`v.trang_thai_dat = ${bind(params, bookingStatus)}`);
+  if (paymentStatus) conditions.push(`v.trang_thai_thanh_toan = ${bind(params, paymentStatus)}`);
+
+  const where = whereClause(conditions);
+  return readPage(
+    `SELECT COUNT(*)::INTEGER AS total FROM v_lich_dat_san_chi_tiet v ${where}`,
+    `${BOOKING_SELECT} ${where} ${BOOKING_ORDER}`,
+    params, limit, offset,
+  );
 }
 
 async function findInvoices({ status, limit, offset }) {
-  const params=[]; let where='';
-  if(status){params.push(status);where=`WHERE v.trang_thai_thanh_toan=$1`;}
-  const count=await db.query(`SELECT COUNT(*)::INTEGER AS total FROM v_chi_tiet_hoa_don v ${where}`,params);
-  const dataParams=[...params,limit,offset];
-  const rows=await db.query(`SELECT v.* FROM v_chi_tiet_hoa_don v ${where} ORDER BY v.ngay_dat DESC,v.ma_thanh_toan DESC LIMIT $${params.length+1} OFFSET $${params.length+2}`,dataParams);
-  return {rows:rows.rows,total:Number(count.rows[0].total)};
+  const params = [];
+  const where = status ? `WHERE v.trang_thai_thanh_toan = ${bind(params, status)}` : '';
+  return readPage(
+    `SELECT COUNT(*)::INTEGER AS total FROM v_chi_tiet_hoa_don v ${where}`,
+    `${INVOICE_SELECT} ${where} ${INVOICE_ORDER}`,
+    params, limit, offset,
+  );
 }
 
 async function getStatistics() {
