@@ -63,9 +63,9 @@ test('concurrent scopes retain independent count and list parameters', async t =
 test('public sorting uses trusted service choices and normalizes page and search input', async t => {
   const calls = recordQueries(t);
   for (const [sort, order] of [
-    ['price_asc', 'sb.gia_thue ASC, sb.ten_san ASC'],
-    ['price_desc', 'sb.gia_thue DESC, sb.ten_san ASC'],
-    ['name_asc', 'sb.ten_san ASC'],
+    ['price_asc', 'sb.gia_thue ASC, sb.ten_san ASC, sb.ma_san ASC'],
+    ['price_desc', 'sb.gia_thue DESC, sb.ten_san ASC, sb.ma_san ASC'],
+    ['name_asc', 'sb.ten_san ASC, sb.ma_san ASC'],
     ['constructor', 'sb.ma_san ASC'],
     ['unknown', 'sb.ma_san ASC'],
   ]) {

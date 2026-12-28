@@ -94,9 +94,7 @@ async function updatePasswordHash(accountId, passwordHash, { onlyLegacy = false 
 }
 
 async function withActiveAccountLock(accountId, callback) {
-  const client = await db.pool.connect();
-  try {
-    await client.query('BEGIN');
+  return db.withTransaction(async (client) => {
     const result = await client.query(
       `${ACCOUNT_SELECT}
        WHERE tk.ma_tai_khoan = $1
@@ -104,15 +102,8 @@ async function withActiveAccountLock(accountId, callback) {
       [accountId],
     );
     const account = result.rows[0] || null;
-    const outcome = await callback(account);
-    await client.query('COMMIT');
-    return outcome;
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw error;
-  } finally {
-    client.release();
-  }
+    return callback(account);
+  });
 }
 
 module.exports = {

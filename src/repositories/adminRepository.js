@@ -190,7 +190,7 @@ async function findBookings({ q, bookingStatus, paymentStatus, limit, offset }) 
   const where = whereClause(conditions);
   return readPage(
     `SELECT COUNT(*)::INTEGER AS total FROM v_lich_dat_san_chi_tiet v ${where}`,
-    `${BOOKING_SELECT} ${where} ${BOOKING_ORDER}`,
+    `${BOOKING_SELECT} ${where} ${BOOKING_ORDER}, v.ma_dat_san DESC`,
     params, limit, offset,
   );
 }

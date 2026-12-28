@@ -258,10 +258,7 @@ module.exports = {
   },
 
   async updatePitchStatus({ pitchId, ownerId, status }) {
-    const client = await db.pool.connect();
-
-    try {
-      await client.query('BEGIN');
+    return db.withTransaction(async (client) => {
       const lockResult = await client.query(
         `SELECT ma_san, trang_thai
          FROM san_bong
@@ -277,9 +274,7 @@ module.exports = {
       }
 
       if (lockResult.rows[0].trang_thai === status) {
-        const unchangedPitch = await findOwnerPitchById(pitchId, ownerId, client);
-        await client.query('COMMIT');
-        return unchangedPitch;
+        return findOwnerPitchById(pitchId, ownerId, client);
       }
 
       if (status !== 'Hoat dong') {
@@ -313,15 +308,8 @@ module.exports = {
         );
       }
 
-      const pitch = await findOwnerPitchById(pitchId, ownerId, client);
-      await client.query('COMMIT');
-      return pitch;
-    } catch (error) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw error;
-    } finally {
-      client.release();
-    }
+      return findOwnerPitchById(pitchId, ownerId, client);
+    });
   },
 
   async findOwnerBookings({ ownerId, status, pitchId, limit, offset }) {
@@ -342,7 +330,8 @@ module.exports = {
        ORDER BY
          CASE WHEN ds.trang_thai_dat = 'Cho xac nhan' THEN 0 ELSE 1 END,
          ds.ngay_dat DESC,
-         kg.gio_bat_dau DESC`,
+         kg.gio_bat_dau DESC,
+         ds.ma_dat_san DESC`,
       params, limit, offset,
     );
   },

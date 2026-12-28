@@ -67,6 +67,21 @@ async function exercise() {
   assert(scoped.rows.every(row => row.ma_san === sample.ma_san));
   const foreign = await owner.findOwnerBookings({ ...options, ownerId: 'NONE', pitchId: sample.ma_san });
   assert.deepEqual(foreign, { rows: [], total: 0 });
+  if (large) {
+    const ownerId = sample.ma_chu_san;
+    const expected = await db.query(`
+      SELECT ds.ma_dat_san
+      FROM dat_san ds JOIN san_bong sb USING (ma_san) JOIN khung_gio kg USING (ma_khung_gio)
+      WHERE sb.ma_chu_san = $1
+      ORDER BY CASE WHEN ds.trang_thai_dat = 'Cho xac nhan' THEN 0 ELSE 1 END,
+               ds.ngay_dat DESC, kg.gio_bat_dau DESC, ds.ma_dat_san DESC`, [ownerId]);
+    for (let offset = 0; offset <= expected.rowCount; offset += 10) {
+      const page = await owner.findOwnerBookings({ ownerId, limit: 10, offset });
+      assert.equal(page.total, expected.rowCount);
+      assert.deepEqual(page.rows.map(row => row.ma_dat_san),
+        expected.rows.slice(offset, offset + 10).map(row => row.ma_dat_san));
+    }
+  }
   const slots = await pitch.findAvailability(sample.ma_san, sample.day);
   assert.equal(slots.find(slot => slot.ma_khung_gio === sample.ma_khung_gio).con_trong, false);
 

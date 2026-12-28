@@ -1,7 +1,71 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../../src/config/database');
+const auth = require('../../src/repositories/authRepository');
+const owner = require('../../src/repositories/ownerRepository');
 const { getHealth } = require('../../src/controllers/healthController');
+
+test('account share lock covers the awaited callback even for a missing account', async t => {
+  const client = fakeClient();
+  t.mock.method(db.pool, 'connect', async () => client);
+  const query = client.query.bind(client);
+  client.query = async (sql, params) => {
+    if (!sql.includes('FOR SHARE OF tk')) return query(sql);
+    assert.deepEqual(params, ['TK1']);
+    client.calls.push('lock');
+    return { rows: [] };
+  };
+  const result = await auth.withActiveAccountLock('TK1', async account => {
+    assert.equal(account, null);
+    await new Promise(resolve => setImmediate(resolve));
+    client.calls.push('callback');
+    return 42;
+  });
+  assert.equal(result, 42);
+  assert.deepEqual(client.calls, ['BEGIN', 'lock', 'callback', 'COMMIT', 'release']);
+});
+
+const pitch = { pitchId: 'S01', ownerId: 'CS01', status: 'Hoat dong' };
+for (const unchanged of [true, false]) {
+  test('pitch status reloads before commit, unchanged=' + unchanged, async t => {
+    const client = fakeClient();
+    t.mock.method(db.pool, 'connect', async () => client);
+    const query = client.query.bind(client);
+    client.query = async (sql, params) => {
+      if (!params) return query(sql);
+      if (sql.includes('UPDATE san_bong')) {
+        assert.deepEqual(params, [pitch.status, pitch.pitchId, pitch.ownerId]);
+        return client.calls.push('update');
+      }
+      assert.deepEqual(params, [pitch.pitchId, pitch.ownerId]);
+      if (sql.includes('FOR UPDATE')) {
+        client.calls.push('lock');
+        return { rowCount: 1, rows: [{ trang_thai: unchanged ? pitch.status : 'Bao tri' }] };
+      }
+      client.calls.push('reload');
+      return { rows: [pitch] };
+    };
+    assert.equal(await owner.updatePitchStatus(pitch), pitch);
+    assert.deepEqual(client.calls, ['BEGIN', 'lock', ...(unchanged ? [] : ['update']), 'reload', 'COMMIT', 'release']);
+  });
+}
+
+for (const account of [true, false]) {
+  test('failed rollback discards client and preserves ' + (account ? 'callback error' : 'ownership error'), async t => {
+    const client = fakeClient({ ROLLBACK: new Error('rollback'), release: new Error('release') });
+    t.mock.method(console, 'error', () => {});
+    t.mock.method(db.pool, 'connect', async () => client);
+    const query = client.query.bind(client);
+    client.query = async sql => sql.includes('FOR ') ? { rows: [], rowCount: 0 } : query(sql);
+    const failure = new Error('callback');
+    if (account) {
+      await assert.rejects(auth.withActiveAccountLock('TK1', async () => { throw failure; }), e => e === failure);
+    } else {
+      await assert.rejects(owner.updatePitchStatus(pitch), { code: 'OWNER_PITCH_NOT_FOUND' });
+    }
+    assert.deepEqual(client.calls, ['BEGIN', 'ROLLBACK', 'discard']);
+  });
+}
 
 function fakeClient(failures = {}) {
   const calls = [];

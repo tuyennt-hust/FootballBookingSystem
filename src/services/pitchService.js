@@ -12,9 +12,9 @@ const {
 const { getPitchImage, PITCH_TYPES } = require('../utils/pitch');
 const SORT_OPTIONS = {
   default: 'sb.ma_san ASC',
-  price_asc: 'sb.gia_thue ASC, sb.ten_san ASC',
-  price_desc: 'sb.gia_thue DESC, sb.ten_san ASC',
-  name_asc: 'sb.ten_san ASC',
+  price_asc: 'sb.gia_thue ASC, sb.ten_san ASC, sb.ma_san ASC',
+  price_desc: 'sb.gia_thue DESC, sb.ten_san ASC, sb.ma_san ASC',
+  name_asc: 'sb.ten_san ASC, sb.ma_san ASC',
 };
 const PAGE_SIZE = 9;
 const BOOKING_WINDOW_DAYS = 30;
