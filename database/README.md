@@ -49,6 +49,8 @@ Chỉ chạy 06 và 07 bằng psql trên **hai bản sao demo riêng có thể b
 
 ## Migration
 
+Trước khi nâng cấp, [sao lưu và thử phục hồi trên đích riêng](../docs/Deployment.md#sao-lưu-và-phục-hồi). Giữ nguyên nguồn và ảnh sân cho đến khi đối soát xong.
+
 Chỉ áp dụng migration cần thiết sau khi sao lưu và đọc [quy trình nâng cấp](../docs/Deployment.md#upgrade). Các lệnh dưới minh họa trên bản sao cục bộ. Dừng nếu sequence không tương thích hoặc có lịch trùng.
 
 Chỉ khi chưa có cột ảnh sân:

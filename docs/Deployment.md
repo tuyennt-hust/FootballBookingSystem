@@ -65,6 +65,41 @@ node scripts/provision.js owner TEN_DB_DA_XAC_NHAN
 
 Nhập tên đăng nhập, tên hiển thị chủ sân (tối đa 100 ký tự), mật khẩu riêng và xác nhận. CLI ghi tài khoản và hồ sơ chủ sân trong cùng giao dịch. Chủ sân đăng nhập để tạo sân thật, chọn khu vực và giá thuê. Khách hàng tự đăng ký. Danh mục dịch vụ là tùy chọn. Không nhập dữ liệu demo để lấp danh mục trống.
 
+## Sao lưu và phục hồi
+
+Dừng ghi cả database và ảnh. Ghi nhận phiên bản ứng dụng, PostgreSQL, cấu hình database (encoding, locale, quyền, thiết lập riêng), extension và các role sở hữu hoặc nhận quyền. Lưu riêng cấu hình và bản sao thư mục `PITCH_UPLOAD_DIR` (mặc định `public/uploads/pitches`) cùng thời điểm. Bản dump chỉ chứa tham chiếu `san_bong.image_url`. Bảo vệ bản sao như dữ liệu gốc, mã hóa và giới hạn quyền đọc.
+
+Ví dụ dưới đây dùng Bash và công cụ PostgreSQL trong môi trường đã xác minh kết nối. Đặt `PGHOST`, `PGPORT`, `PGUSER` và cơ chế xác thực an toàn trước khi chạy. Thay tên nguồn, dùng đường dẫn mới trong thư mục riêng. Chạy từng khối trong script riêng và kiểm tra mã thoát. Dùng pg_dump cùng major với nguồn.
+
+```bash
+set -eu
+umask 077
+test ! -e source.dump
+pg_dump -Fc -T public.web_session -U "$PGUSER" -d source_db -f source.dump
+pg_restore -l source.dump
+stat -c %s source.dump
+sha256sum source.dump
+```
+
+Lưu số byte và SHA-256 ở nơi tin cậy. Kiểm tra danh sách có dữ liệu bảng và trạng thái sequence. Nếu bất kỳ lệnh nào lỗi, cách ly tệp chưa hoàn tất. Đọc được danh mục chưa chứng minh có thể phục hồi.
+
+Xác minh lại kết nối tới cụm đích cô lập, phiên bản, dung lượng, mã băm và nguồn gốc bản sao. Dùng pg_restore của đích. Chuẩn bị role tương ứng, quyền tạo đối tượng và gói pgcrypto. Dump một database không tạo role toàn cụm. Ví dụ giả định cùng chủ sở hữu và thiết lập template0 phù hợp. Chọn tên đích chưa tồn tại, cấm ứng dụng kết nối trong lúc nạp.
+
+```bash
+set -eu
+psql -X -v ON_ERROR_STOP=1 -U "$PGUSER" -d postgres -c 'CREATE DATABASE recovery_test TEMPLATE template0;'
+pg_restore -U "$PGUSER" -d recovery_test --exit-on-error --single-transaction source.dump
+```
+
+Nếu lỗi, dừng chuyển đổi, giữ nguồn và kiểm tra quyền, extension, phiên bản, dung lượng và nhật ký đã lọc. Database mới có thể vẫn tồn tại. Dùng đích trống mới khi thử lại. Không chạy init, seed hoặc ghi đè nguồn.
+
+1. Đối chiếu schema, chủ sở hữu, quyền, hàm, trigger, view, chỉ mục và ràng buộc. PostgreSQL có thể chuyển ép kiểu cả mảng sang ép từng phần tử trong CHECK. So từng giá trị và kiểu trước khi kết luận tương đương.
+2. Đối chiếu từng bảng theo khóa, số dòng, khóa ngoại, tổng hóa đơn và chi tiết, slot trùng và mốc sequence như mục Upgrade. Với bản cũ, hoàn thành migration cần thiết trên bản sao. Cấu hình ứng dụng trỏ đúng đích và chạy `npm run db:check`.
+3. Khôi phục ảnh riêng, đối chiếu tên và quyền đọc. Bảng phiên `web_session` được loại khỏi dump, ứng dụng cần quyền tạo lại và người dùng cần đăng nhập lại. Chỉ thử ghi trên bản sao dùng một lần sau đối chiếu. Thử đăng ký, đăng nhập, đặt trùng, xác nhận và thanh toán.
+4. Chỉ mở ghi sau nghiệm thu. Nếu chưa phát sinh ghi mới, có thể quay lại nguồn cùng phiên bản ứng dụng và bộ ảnh tương ứng. Nếu đã phát sinh ghi, dừng ghi và đối soát phần chênh trước khi chuyển lại để tránh mất đơn.
+
+Thử nghiệm cục bộ bao gồm 16 → 16, 17 → 17 và 16 → 17. Chưa kiểm chứng hạ phiên bản, khôi phục theo thời điểm, thời gian gián đoạn hoặc mức mất dữ liệu chấp nhận được trên production.
+
 ## Upgrade
 
 **Database đã tồn tại:** không dùng init, script tạo mới hoặc seed. Dừng luồng ghi và các worker, sao lưu database, quyền, sequence và ảnh tải lên. Kiểm thử phục hồi trên database riêng trước khi thay đổi. Ghi nhận số bản ghi, tổng hóa đơn và định nghĩa đối tượng. Kiểm tra tài khoản demo, đặc biệt tài khoản đặc quyền, và cô lập dữ liệu không rõ nguồn gốc trước khi mở truy cập.
