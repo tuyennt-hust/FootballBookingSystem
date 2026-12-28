@@ -1,3 +1,5 @@
+const { normalizePage } = require('./pagination');
+const { normalizeText } = require('./serviceInput');
 const AppError = require('./AppError');
 const { PITCH_TYPES } = require('./pitch');
 
@@ -10,21 +12,12 @@ function requireOwner(currentUser) {
   return currentUser;
 }
 
-function normalizeText(value, maxLength) {
-  return String(value || '').trim().replace(/\s+/g, ' ').slice(0, maxLength);
-}
-
 function normalizePitchId(value) {
   const pitchId = normalizeText(value, 20).toUpperCase();
   if (!/^S[A-Z0-9_-]{1,19}$/.test(pitchId)) {
     throw new AppError('Mã sân không hợp lệ.', 400, 'INVALID_PITCH_ID');
   }
   return pitchId;
-}
-
-function normalizePage(value) {
-  const page = Number.parseInt(value, 10);
-  return Number.isInteger(page) && page > 0 ? page : 1;
 }
 
 function validatePitchInput(payload) {

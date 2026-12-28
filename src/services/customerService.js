@@ -1,8 +1,9 @@
+const { isCustomer } = require('../utils/serviceInput');
 const customerRepository = require('../repositories/customerRepository');
 const AppError = require('../utils/AppError');
 
 function requireCustomer(user) {
-  if (!user || user.role !== 'Khach hang' || !user.customerId) {
+  if (!isCustomer(user)) {
     throw new AppError('Chức năng này chỉ dành cho khách hàng.', 403, 'CUSTOMER_REQUIRED');
   }
   return user;

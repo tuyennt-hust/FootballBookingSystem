@@ -1,3 +1,4 @@
+const { normalizePage, pageBounds, pageMetadata } = require('../utils/pagination');
 const pitchRepository = require('../repositories/pitchRepository');
 const AppError = require('../utils/AppError');
 const {
@@ -23,11 +24,6 @@ const LAST_SLOT_START_MINUTES = 20 * 60;
 function normalizeText(value, maxLength = 100) {
   if (typeof value !== 'string') return '';
   return value.trim().slice(0, maxLength);
-}
-
-function normalizePage(value) {
-  const page = Number.parseInt(value, 10);
-  return Number.isInteger(page) && page > 0 ? page : 1;
 }
 
 function normalizePitchId(value) {
@@ -174,7 +170,6 @@ module.exports = {
     const requestedSort = normalizeText(query.sort, 20) || 'default';
     const sort = Object.prototype.hasOwnProperty.call(SORT_OPTIONS, requestedSort) ? requestedSort : 'default';
     const page = normalizePage(query.page);
-    const offset = (page - 1) * PAGE_SIZE;
 
     const [pitchResult, areas] = await Promise.all([
       pitchRepository.findPublicPitches({
@@ -182,17 +177,16 @@ module.exports = {
         areaId,
         pitchType,
         sortSql: SORT_OPTIONS[sort],
-        limit: PAGE_SIZE,
-        offset,
+        ...pageBounds(page, PAGE_SIZE),
       }),
       pitchRepository.findAreas(),
     ]);
 
     const totalItems = pitchResult.total;
-    const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+    const pagination = pageMetadata(page, PAGE_SIZE, totalItems);
 
-    if (page > totalPages && totalItems > 0) {
-      return this.getPublicPitchList({ ...query, page: totalPages });
+    if (page > pagination.totalPages && totalItems > 0) {
+      return this.getPublicPitchList({ ...query, page: pagination.totalPages });
     }
 
     return {
@@ -200,12 +194,7 @@ module.exports = {
       areas,
       pitchTypes: PITCH_TYPES,
       filters: { keyword, areaId, pitchType, sort },
-      pagination: {
-        page,
-        pageSize: PAGE_SIZE,
-        totalItems,
-        totalPages,
-      },
+      pagination,
     };
   },
 

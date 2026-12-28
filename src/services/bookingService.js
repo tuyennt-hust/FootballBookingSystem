@@ -1,3 +1,5 @@
+const { normalizePage, pageBounds, pageMetadata } = require('../utils/pagination');
+const { isCustomer } = require('../utils/serviceInput');
 const bookingRepository = require('../repositories/bookingRepository');
 const pitchService = require('./pitchService');
 const AppError = require('../utils/AppError');
@@ -5,6 +7,7 @@ const { formatDateLabel } = require('../utils/dateTime');
 const { getPitchImage } = require('../utils/pitch');
 const {
   bookingStatusMeta,
+  bookingStatusTabs,
   getCancellationState,
   getStatusFilterValue,
   normalizeBookingId,
@@ -16,16 +19,11 @@ const {
 const PAGE_SIZE = 8;
 
 function requireCustomer(currentUser) {
-  if (!currentUser || currentUser.role !== 'Khach hang' || !currentUser.customerId) {
+  if (!isCustomer(currentUser)) {
     throw new AppError('Chỉ tài khoản khách hàng mới có thể sử dụng chức năng đặt sân.', 403, 'CUSTOMER_REQUIRED');
   }
 
   return currentUser;
-}
-
-function normalizePage(value) {
-  const page = Number.parseInt(value, 10);
-  return Number.isInteger(page) && page > 0 ? page : 1;
 }
 
 function mapBooking(record, now = new Date()) {
@@ -155,35 +153,23 @@ module.exports = {
     const statusKey = normalizeStatusFilter(query.status);
     const status = getStatusFilterValue(statusKey);
     const page = normalizePage(query.page);
-    const offset = (page - 1) * PAGE_SIZE;
 
     const result = await bookingRepository.findCustomerBookings({
       customerId: user.customerId,
       status,
-      limit: PAGE_SIZE,
-      offset,
+      ...pageBounds(page, PAGE_SIZE),
     });
 
-    const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
-    if (page > totalPages && result.total > 0) {
-      return this.getBookingHistory({ ...query, page: totalPages }, currentUser);
+    const pagination = pageMetadata(page, PAGE_SIZE, result.total);
+    if (page > pagination.totalPages && result.total > 0) {
+      return this.getBookingHistory({ ...query, page: pagination.totalPages }, currentUser);
     }
 
     return {
       bookings: result.rows.map((row) => mapBooking(row)),
       filters: { status: statusKey },
-      statusTabs: [
-        { key: 'all', label: 'Tất cả' },
-        { key: 'pending', label: 'Chờ xác nhận' },
-        { key: 'confirmed', label: 'Đã xác nhận' },
-        { key: 'cancelled', label: 'Đã hủy' },
-      ],
-      pagination: {
-        page,
-        pageSize: PAGE_SIZE,
-        totalItems: result.total,
-        totalPages,
-      },
+      statusTabs: bookingStatusTabs(),
+      pagination,
     };
   },
 

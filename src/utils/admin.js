@@ -1,18 +1,15 @@
 const AppError = require('./AppError');
+const { PITCH_STATUSES } = require('./pitch');
+const { normalizePage } = require('./pagination');
+const { normalizeText: cleanText } = require('./serviceInput');
 
 const ACCOUNT_ROLES = ['Khach hang', 'Chu san', 'Admin'];
 const ACCOUNT_STATUSES = ['Hoat dong', 'Bi khoa'];
-const PITCH_STATUSES = ['Hoat dong', 'Bao tri', 'Ngung hoat dong'];
 const BOOKING_STATUSES = ['Cho xac nhan', 'Da xac nhan', 'Da huy'];
 const PAYMENT_STATUSES = ['Chua thanh toan', 'Da thanh toan'];
 
 function normalizeText(value, maxLength = 120) {
-  return String(value || '').trim().replace(/\s+/g, ' ').slice(0, maxLength);
-}
-
-function normalizePage(value) {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+  return cleanText(value, maxLength);
 }
 
 function normalizeChoice(value, choices, fallback = '') {

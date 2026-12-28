@@ -1,8 +1,10 @@
+const { normalizePage, pageBounds, pageMetadata } = require('../utils/pagination');
 const ownerRepository = require('../repositories/ownerRepository');
 const AppError = require('../utils/AppError');
 const { formatDateLabel } = require('../utils/dateTime');
 const {
   bookingStatusMeta,
+  bookingStatusTabs,
   getStatusFilterValue,
   normalizeBookingId,
   normalizeStatusFilter,
@@ -17,7 +19,6 @@ const {
 } = require('../utils/pitch');
 
 const {
-  normalizePage,
   normalizePitchId,
   normalizeText,
   requireOwner,
@@ -203,22 +204,20 @@ module.exports = {
     const status = getStatusFilterValue(statusKey);
     const pitchId = query.pitch ? normalizePitchId(query.pitch) : '';
     const page = normalizePage(query.page);
-    const offset = (page - 1) * PAGE_SIZE;
 
     const [result, pitchRecords] = await Promise.all([
       ownerRepository.findOwnerBookings({
         ownerId: owner.ownerId,
         status,
         pitchId,
-        limit: PAGE_SIZE,
-        offset,
+        ...pageBounds(page, PAGE_SIZE),
       }),
       ownerRepository.findOwnerPitches(owner.ownerId),
     ]);
 
-    const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
-    if (page > totalPages && result.total > 0) {
-      return this.getBookingList({ ...query, page: totalPages }, currentUser);
+    const pagination = pageMetadata(page, PAGE_SIZE, result.total);
+    if (page > pagination.totalPages && result.total > 0) {
+      return this.getBookingList({ ...query, page: pagination.totalPages }, currentUser);
     }
 
     return {
@@ -226,18 +225,8 @@ module.exports = {
       bookings: result.rows.map(mapBooking),
       pitches: pitchRecords.map(mapPitch),
       filters: { status: statusKey, pitch: pitchId },
-      statusTabs: [
-        { key: 'all', label: 'Tất cả' },
-        { key: 'pending', label: 'Chờ xác nhận' },
-        { key: 'confirmed', label: 'Đã xác nhận' },
-        { key: 'cancelled', label: 'Đã hủy' },
-      ],
-      pagination: {
-        page,
-        pageSize: PAGE_SIZE,
-        totalItems: result.total,
-        totalPages,
-      },
+      statusTabs: bookingStatusTabs(),
+      pagination,
     };
   },
 

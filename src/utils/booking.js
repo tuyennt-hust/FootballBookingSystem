@@ -121,7 +121,17 @@ function getCancellationState(booking, now = new Date()) {
   };
 }
 
+function bookingStatusTabs() {
+  return [
+    { key: 'all', label: 'Tất cả' },
+    { key: 'pending', label: 'Chờ xác nhận' },
+    { key: 'confirmed', label: 'Đã xác nhận' },
+    { key: 'cancelled', label: 'Đã hủy' },
+  ];
+}
+
 module.exports = {
+  bookingStatusTabs,
   bookingStatusMeta,
   getCancellationState,
   getStatusFilterValue,

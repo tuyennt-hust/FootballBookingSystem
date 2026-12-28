@@ -1,10 +1,11 @@
+const { isCustomer } = require('./serviceInput');
 const AppError = require('./AppError');
 const { normalizeBookingId } = require('./booking');
 
 const MAX_SERVICE_QUANTITY = 20;
 
 function requireCustomer(currentUser) {
-  if (!currentUser || currentUser.role !== 'Khach hang' || !currentUser.customerId) {
+  if (!isCustomer(currentUser)) {
     throw new AppError('Chỉ tài khoản khách hàng mới có thể sử dụng chức năng thanh toán.', 403, 'CUSTOMER_REQUIRED');
   }
   return currentUser;
