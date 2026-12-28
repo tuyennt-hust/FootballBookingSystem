@@ -188,7 +188,8 @@ For full integration tests, run `npm run regression -- 17` or `npm run regressio
 
 ```text
 FootballBookingSystem/
-├── database/                 # Schema, slots, functions, triggers and views
+├── database/
+│   ├── init/                 # Schema, slots, functions, triggers and views
 │   ├── examples/              # SQL examples for disposable demo copies
 │   ├── fixtures/              # Demo seed and optional performance data
 │   └── migrations/            # Upgrades for existing databases

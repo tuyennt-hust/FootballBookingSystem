@@ -5,12 +5,12 @@ PostgreSQL database: `dat_san_bong`.
 ## Thứ tự khởi tạo
 
 ```text
-01_schema.sql
-→ 01_slots.sql
+init/01_schema.sql
+→ init/01_slots.sql
 → fixtures/02_seed.sql (chỉ demo và hồi quy)
-→ 03_functions.sql
-→ 04_triggers.sql
-→ 05_views.sql
+→ init/03_functions.sql
+→ init/04_triggers.sql
+→ init/05_views.sql
 ```
 
 Production dùng [quy trình riêng](Deployment.md), không nạp `fixtures/02_seed.sql`. Chỉ chạy `examples/06_queries.sql` và `fixtures/07_big_data.sql` trên các [bản sao demo riêng](../database/README.md) vì hai file này thay đổi dữ liệu.
@@ -30,7 +30,7 @@ Production dùng [quy trình riêng](Deployment.md), không nạp `fixtures/02_s
 | `thanh_toan` | Hóa đơn 1-1 với đơn đặt sân |
 | `chi_tiet_dich_vu` | Bảng nối N-N giữa đơn và dịch vụ |
 
-`web_session` không nằm trong `01_schema.sql`; bảng này do `connect-pg-simple` tự tạo khi web chạy.
+`web_session` không nằm trong `init/01_schema.sql`; bảng này do `connect-pg-simple` tự tạo khi web chạy.
 
 ## 2. Quan hệ
 
@@ -48,7 +48,7 @@ Xem `diagrams/ERD.png`.
 
 ## 3. Business functions
 
-Các function quan trọng trong `03_functions.sql`:
+Các function quan trọng trong `init/03_functions.sql`:
 
 ### Tài khoản
 
@@ -80,7 +80,7 @@ Node.js không tự viết lại các quy tắc tính tiền đã có trong data
 
 ## 4. Triggers
 
-`04_triggers.sql` chứa 5 trigger chính:
+`init/04_triggers.sql` chứa 5 trigger chính:
 
 | Trigger | Thời điểm | Mục đích |
 |---|---|---|
@@ -143,7 +143,7 @@ Các migration hiện tại:
 
 Sau khi import thủ công hoặc nạp fixture chứa mã `KH<n>` / `TK_KH<n>`, chạy `SELECT fn_sync_khach_hang_seq();` để đẩy sequence lên ít nhất bằng hậu tố số lớn nhất hiện có (không bao giờ tua lui giá trị đã cấp).
 
-Database tạo mới bằng `01_schema.sql` → `05_views.sql` đã chứa sẵn các đối tượng này.
+Database tạo mới bằng `init/01_schema.sql` → `init/05_views.sql` đã chứa sẵn các đối tượng này.
 
 ## 9. Kiểm tra bất biến cuối
 

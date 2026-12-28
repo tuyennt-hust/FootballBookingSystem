@@ -1,5 +1,5 @@
 const { randomBytes } = require('node:crypto');
-const fs = require('node:fs');
+const { readInitScripts, InitFileError } = require('./database-init');
 const path = require('node:path');
 const readline = require('node:readline');
 const config = require('../src/config/env');
@@ -18,8 +18,8 @@ async function initialize(client) {
       AS empty`);
   if (!target.empty) throw new Error('NOT_EMPTY');
 
-  for (const file of ['01_schema', '01_slots', '03_functions', '04_triggers', '05_views']) {
-    await client.query(fs.readFileSync(path.join(__dirname, '../database', file + '.sql'), 'utf8'));
+  for (const sql of readInitScripts(path.resolve(__dirname, '..'))) {
+    await client.query(sql);
   }
 }
 
@@ -104,6 +104,7 @@ provision().catch(error => {
     INVALID_INPUT: 'Invalid or incomplete account input.',
   };
   const reason = ['INVALID_USERNAME', 'INVALID_PASSWORD'].includes(error.code) ? 'INVALID_INPUT' : error.message;
-  console.error(messages[reason] || 'Provisioning failed. Check inputs, connectivity and database permissions.');
+  console.error(error instanceof InitFileError ? error.message :
+    messages[reason] || 'Provisioning failed. Check inputs, connectivity and database permissions.');
   process.exitCode = 1;
 }).finally(() => db.close());

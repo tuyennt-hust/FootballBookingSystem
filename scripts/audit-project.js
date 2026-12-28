@@ -86,17 +86,17 @@ function audit(manifest, failures) {
   const envExample = read('.env.example');
   if (!envExample.includes('SESSION_SECRET=')) fail('.env.example thiếu SESSION_SECRET.');
 
-  const schema = read('database/01_schema.sql');
+  const schema = read('database/init/01_schema.sql');
   for (const table of ['tai_khoan', 'khach_hang', 'chu_san', 'khu_vuc', 'khung_gio', 'dich_vu', 'san_bong', 'dat_san', 'thanh_toan', 'chi_tiet_dich_vu']) {
     if (!new RegExp(`CREATE TABLE\\s+${table}\\b`, 'i').test(schema)) fail(`Schema thiếu bảng ${table}`);
   }
 
-  const functions = read('database/03_functions.sql');
+  const functions = read('database/init/03_functions.sql');
   for (const fn of ['fn_dang_ky_khach_hang', 'fn_dat_san_bong', 'fn_huy_don_dat_san', 'fn_xac_nhan_don_dat_san', 'fn_them_dich_vu_cho_don', 'fn_thanh_toan_hoa_don']) {
     if (!functions.includes(`FUNCTION ${fn}`)) fail(`Functions thiếu ${fn}`);
   }
 
-  const triggers = read('database/04_triggers.sql');
+  const triggers = read('database/init/04_triggers.sql');
   for (const trigger of ['tg_kiem_tra_trung_lich', 'tg_tinh_tien_san', 'tg_tao_hoa_don', 'tg_tinh_tien_chi_tiet_dich_vu', 'tg_cap_nhat_tien_dich_vu']) {
     if (!triggers.includes(`TRIGGER ${trigger}`)) fail(`Triggers thiếu ${trigger}`);
   }

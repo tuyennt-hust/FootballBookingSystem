@@ -3,6 +3,19 @@ services:
     image: postgres:17
     profiles: [demo]
     restart: unless-stopped
+    # Docker Desktop can present a missing bind source as a directory.
+    # Check before initdb so a failed first boot cannot leave a partial database.
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        for file in /docker-entrypoint-initdb.d/*.sql; do
+          if [ ! -f "$$file" ] || [ ! -r "$$file" ]; then
+            echo "Missing or unreadable demo initialization file: $$file" >&2
+            exit 1
+          fi
+        done
+        exec docker-entrypoint.sh postgres
     environment:
       POSTGRES_DB: dat_san_bong
       POSTGRES_USER: postgres
@@ -11,12 +24,42 @@ services:
       - "127.0.0.1:${DEMO_PG_PORT:-5432}:5432"
     volumes:
       - football_booking_data:/var/lib/postgresql/data
-      - ./database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
-      - ./database/01_slots.sql:/docker-entrypoint-initdb.d/01_slots.sql:ro
-      - ./database/fixtures/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
-      - ./database/03_functions.sql:/docker-entrypoint-initdb.d/03_functions.sql:ro
-      - ./database/04_triggers.sql:/docker-entrypoint-initdb.d/04_triggers.sql:ro
-      - ./database/05_views.sql:/docker-entrypoint-initdb.d/05_views.sql:ro
+      - type: bind
+        source: ./database/init/01_schema.sql
+        target: /docker-entrypoint-initdb.d/01_schema.sql
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./database/init/01_slots.sql
+        target: /docker-entrypoint-initdb.d/01_slots.sql
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./database/fixtures/02_seed.sql
+        target: /docker-entrypoint-initdb.d/02_seed.sql
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./database/init/03_functions.sql
+        target: /docker-entrypoint-initdb.d/03_functions.sql
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./database/init/04_triggers.sql
+        target: /docker-entrypoint-initdb.d/04_triggers.sql
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./database/init/05_views.sql
+        target: /docker-entrypoint-initdb.d/05_views.sql
+        read_only: true
+        bind:
+          create_host_path: false
 
 volumes:
   football_booking_data:

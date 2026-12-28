@@ -31,7 +31,7 @@ Cấp biến môi trường từ kho bí mật của hệ thống. Không dùng 
 node scripts/provision.js init TEN_DB_DA_XAC_NHAN
 ```
 
-CLI đối chiếu database và role thực, khóa giao dịch khởi tạo và từ chối nếu đã có bảng, sequence, kiểu hoặc routine trong public hay schema người dùng khác. Thứ tự trong một giao dịch là `01_schema.sql`, `01_slots.sql`, `03_functions.sql`, `04_triggers.sql`, `05_views.sql`. Không chạy riêng các tệp này trên hệ thống đang hoạt động vì chúng có thể thay thế hàm, trigger và view. Không chạy lại migration 001–004 trên database mới.
+CLI đối chiếu database và role thực, khóa giao dịch khởi tạo và từ chối nếu đã có bảng, sequence, kiểu hoặc routine trong public hay schema người dùng khác. Thứ tự trong một giao dịch là `init/01_schema.sql`, `init/01_slots.sql`, `init/03_functions.sql`, `init/04_triggers.sql`, `init/05_views.sql`. Không chạy riêng các tệp này trên hệ thống đang hoạt động vì chúng có thể thay thế hàm, trigger và view. Không chạy lại migration 001–004 trên database mới.
 
 Trước khi tạo tài khoản, kiểm tra kết quả lần lượt là 7, 0, 0, 0, 0:
 

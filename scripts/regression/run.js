@@ -5,6 +5,7 @@ const os = require('node:os');
 const { randomBytes } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const assert = require('node:assert/strict');
+const { readInitScripts } = require('../database-init');
 
 const major = process.argv[2] || '17';
 assert(['16', '17'].includes(major));
@@ -66,8 +67,7 @@ function run() {
   console.log('Target',user,version);
   Object.assign(env,{DB_HOST:'127.0.0.1',DB_PORT:binding.HostPort,DB_USER:user,DB_NAME:db,
     DB_PASSWORD:password,SESSION_SECRET:randomBytes(32).toString('hex'),NODE_ENV:'test'});
-  const init = ['01_schema','01_slots','fixtures/02_seed','03_functions','04_triggers','05_views']
-    .map(n=>read('database/'+n+'.sql')).join('\n');
+  const init = readInitScripts(root, { demo: true }).join('\n');
   sql(db,init);
   npm('run','check');
   npm('run','db:check');
