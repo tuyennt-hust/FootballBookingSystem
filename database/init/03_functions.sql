@@ -605,22 +605,27 @@ CREATE OR REPLACE FUNCTION fn_huy_don_dat_san(
 RETURNS TEXT
 LANGUAGE plpgsql
 AS $$
+DECLARE
+    v_booking VARCHAR;
+    v_invoice VARCHAR;
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM dat_san
-        WHERE ma_dat_san = p_ma_dat_san
-    ) THEN
+    -- Lock the booking before the invoice, including calls outside Express.
+    SELECT trang_thai_dat INTO v_booking
+    FROM dat_san WHERE ma_dat_san = p_ma_dat_san FOR UPDATE;
+    IF NOT FOUND THEN
         RETURN 'Don dat san khong ton tai';
     END IF;
 
-    IF EXISTS (
-        SELECT 1
-        FROM thanh_toan
-        WHERE ma_dat_san = p_ma_dat_san
-          AND trang_thai_thanh_toan = 'Da thanh toan'
-    ) THEN
+    SELECT trang_thai_thanh_toan INTO v_invoice
+    FROM thanh_toan WHERE ma_dat_san = p_ma_dat_san FOR UPDATE;
+    IF NOT FOUND THEN
+        RETURN 'Hoa don khong ton tai';
+    END IF;
+    IF v_invoice = 'Da thanh toan' THEN
         RETURN 'Don da thanh toan, khong the huy';
+    END IF;
+    IF v_invoice IS DISTINCT FROM 'Chua thanh toan' THEN
+        RETURN 'Trang thai hoa don khong hop le';
     END IF;
 
     UPDATE dat_san
@@ -647,11 +652,8 @@ RETURNS TEXT
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM dat_san
-        WHERE ma_dat_san = p_ma_dat_san
-    ) THEN
+    PERFORM 1 FROM dat_san WHERE ma_dat_san = p_ma_dat_san FOR UPDATE;
+    IF NOT FOUND THEN
         RETURN 'Don dat san khong ton tai';
     END IF;
 
@@ -682,18 +684,38 @@ CREATE OR REPLACE FUNCTION fn_them_dich_vu_cho_don(
 RETURNS TEXT
 LANGUAGE plpgsql
 AS $$
+DECLARE
+    v_booking VARCHAR;
+    v_invoice VARCHAR;
 BEGIN
-    IF p_so_luong <= 0 THEN
+    IF p_so_luong IS NULL OR p_so_luong <= 0 THEN
         RETURN 'So luong dich vu phai lon hon 0';
     END IF;
 
-    IF NOT EXISTS (
-        SELECT 1
-        FROM dat_san
-        WHERE ma_dat_san = p_ma_dat_san
-          AND trang_thai_dat <> 'Da huy'
-    ) THEN
+    -- Lock the booking before the invoice, including calls outside Express.
+    SELECT trang_thai_dat INTO v_booking
+    FROM dat_san WHERE ma_dat_san = p_ma_dat_san FOR UPDATE;
+    IF NOT FOUND THEN
         RETURN 'Don dat san khong ton tai hoac da bi huy';
+    END IF;
+
+    IF v_booking = 'Da huy' THEN
+        RETURN 'Don dat san khong ton tai hoac da bi huy';
+    END IF;
+    IF v_booking IS DISTINCT FROM 'Da xac nhan' THEN
+        RETURN 'Don dat san chua duoc xac nhan';
+    END IF;
+
+    SELECT trang_thai_thanh_toan INTO v_invoice
+    FROM thanh_toan WHERE ma_dat_san = p_ma_dat_san FOR UPDATE;
+    IF NOT FOUND THEN
+        RETURN 'Hoa don khong ton tai';
+    END IF;
+    IF v_invoice = 'Da thanh toan' THEN
+        RETURN 'Hoa don da duoc thanh toan truoc do';
+    END IF;
+    IF v_invoice IS DISTINCT FROM 'Chua thanh toan' THEN
+        RETURN 'Trang thai hoa don khong hop le';
     END IF;
 
     IF NOT EXISTS (
@@ -734,31 +756,34 @@ CREATE OR REPLACE FUNCTION fn_thanh_toan_hoa_don(
 RETURNS TEXT
 LANGUAGE plpgsql
 AS $$
+DECLARE
+    v_booking VARCHAR;
+    v_invoice VARCHAR;
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM thanh_toan
-        WHERE ma_dat_san = p_ma_dat_san
-    ) THEN
-        RETURN 'Hoa don khong ton tai';
+    -- Lock the booking before the invoice, including calls outside Express.
+    SELECT trang_thai_dat INTO v_booking
+    FROM dat_san WHERE ma_dat_san = p_ma_dat_san FOR UPDATE;
+    IF NOT FOUND THEN
+        RETURN 'Don dat san khong ton tai';
     END IF;
 
-    IF EXISTS (
-        SELECT 1
-        FROM dat_san
-        WHERE ma_dat_san = p_ma_dat_san
-          AND trang_thai_dat = 'Da huy'
-    ) THEN
+    IF v_booking = 'Da huy' THEN
         RETURN 'Khong the thanh toan don da huy';
     END IF;
+    IF v_booking IS DISTINCT FROM 'Da xac nhan' THEN
+        RETURN 'Don dat san chua duoc xac nhan';
+    END IF;
 
-    IF EXISTS (
-        SELECT 1
-        FROM thanh_toan
-        WHERE ma_dat_san = p_ma_dat_san
-          AND trang_thai_thanh_toan = 'Da thanh toan'
-    ) THEN
+    SELECT trang_thai_thanh_toan INTO v_invoice
+    FROM thanh_toan WHERE ma_dat_san = p_ma_dat_san FOR UPDATE;
+    IF NOT FOUND THEN
+        RETURN 'Hoa don khong ton tai';
+    END IF;
+    IF v_invoice = 'Da thanh toan' THEN
         RETURN 'Hoa don da duoc thanh toan truoc do';
+    END IF;
+    IF v_invoice IS DISTINCT FROM 'Chua thanh toan' THEN
+        RETURN 'Trang thai hoa don khong hop le';
     END IF;
 
     UPDATE thanh_toan

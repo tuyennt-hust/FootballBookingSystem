@@ -334,6 +334,18 @@ async function testBigDataFixture(bigDb) {
       ) d
     `);
     assert.equal(dups.total, 0);
+    const { rows: [billing] } = await pool.query(`
+      SELECT (SELECT count(*) FROM dat_san)::int AS bookings,
+             (SELECT count(*) FROM thanh_toan)::int AS invoices,
+             (SELECT count(*) FROM chi_tiet_dich_vu)::int AS details,
+             count(*) FILTER (WHERE tt.ma_dat_san IS NULL OR
+               (trang_thai_thanh_toan='Da thanh toan' AND trang_thai_dat IS DISTINCT FROM 'Da xac nhan')
+               OR tong_tien IS DISTINCT FROM tong_tien_san + tong_tien_dich_vu
+               OR tong_tien_dich_vu IS DISTINCT FROM coalesce(d.amount,0))::int AS invalid
+      FROM dat_san LEFT JOIN thanh_toan tt USING(ma_dat_san)
+      LEFT JOIN (SELECT ma_dat_san, sum(thanh_tien) AS amount FROM chi_tiet_dich_vu
+                 GROUP BY ma_dat_san) d USING(ma_dat_san)`);
+    assert.deepEqual(billing, { bookings: 5120, invoices: 5120, details: 1710, invalid: 0 });
     console.log(`PASS A2 fixture 07_big_data.sql produced 100 distinct pitches (including S100) and 5000 bookings (${bookingStats.s100_bookings} on S100)`);
   } finally {
     await pool.end();
@@ -341,6 +353,14 @@ async function testBigDataFixture(bigDb) {
 }
 
 async function main() {
+  const guardsDb = `${DB_USER}_guards`;
+  const pool = makePool(guardsDb);
+  try {
+    await assertTarget(pool, guardsDb);
+    await require('./payment-guards')(pool);
+  } finally {
+    await pool.end();
+  }
   const migDb = `${DB_USER}_mig`;
   const bigDb = `${DB_USER}_big`;
   await testBoundariesAndSync(migDb);

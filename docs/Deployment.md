@@ -133,6 +133,23 @@ Chỉ chạy **từng lệnh cần thiết** theo thứ tự tăng dần. Dừng
 | 002 | Có tai_khoan, khach_hang và pgcrypto, cần thay bộ cấp mã cũ hoặc thiếu sequence/hàm đồng bộ. `psql -X -v ON_ERROR_STOP=1 -f database/migrations/002_customer_id_sequence.sql` | Kiểm tra thuộc tính sequence, định nghĩa hai hàm và mã hiện có. Script thay hàm và đồng bộ lại, không tự sửa sequence sai. |
 | 003 | Có dat_san, chưa có chỉ mục hợp lệ và không có nhóm trùng. `psql -X -v ON_ERROR_STOP=1 -f database/migrations/003_active_booking_unique_index.sql` | Xác minh unique btree trên ba cột theo thứ tự truy vấn với đúng predicate. Có khóa chặn ghi. Bản tương đương được giữ, chỉ mục sai có thể khiến migration dừng. |
 | 004 | Sau 003, nếu còn hàm đặt sân hoặc trigger cũ, chạy `psql -X -v ON_ERROR_STOP=1 -f database/migrations/004_booking_null_occupancy.sql` trước khi mở ghi. | Thay hai hàm trên public, giữ binding trigger và index. Thử trên bản sao với đơn NULL, hủy và đặt lại. |
+| 005 | Sau 004, dùng chủ sở hữu bốn hàm hiện hữu trên schema public tin cậy. Chạy `psql -X -v ON_ERROR_STOP=1 -f database/migrations/005_payment_service_guards.sql`. | Thay tại chỗ các hàm xác nhận, hủy, thêm dịch vụ và thanh toán trong một giao dịch. Cài mới đã có các định nghĩa này. |
+
+**Kiểm tra 005.** Trước và sau nâng cấp, đối chiếu kết quả truy vấn chỉ đọc dưới đây, số dòng, tổng tiền, chủ sở hữu và quyền thực thi. Dừng ghi và kiểm thử phục hồi như hướng dẫn trên. Không chạy seed trên database đang sử dụng.
+
+```sql
+SELECT ds.ma_dat_san, ds.trang_thai_dat, tt.ma_thanh_toan,
+       tt.trang_thai_thanh_toan, tt.tong_tien
+FROM public.dat_san ds LEFT JOIN public.thanh_toan tt USING (ma_dat_san)
+WHERE ds.trang_thai_dat IS NULL OR tt.trang_thai_thanh_toan IS NULL
+   OR (tt.trang_thai_thanh_toan = 'Da thanh toan'
+       AND ds.trang_thai_dat IS DISTINCT FROM 'Da xac nhan')
+ORDER BY ds.ma_dat_san;
+```
+
+005 không sửa lịch sử. Lưu kết quả trong phạm vi được phép và giao chủ dữ liệu đối soát từng ngoại lệ với chứng từ. Không tự xác nhận đơn hoặc đảo thanh toán. Trên bản sao, chạy `npm run db:check` và thử thêm dịch vụ, thanh toán trước và sau xác nhận, thanh toán lặp và hủy sau thanh toán. Đối chiếu định nghĩa hàm với `database/init/03_functions.sql`. Chỉ chạy lại 005 sau khi xác minh không có bản sửa mới hơn. Nếu lỗi, giữ ngừng ghi, kiểm tra giao dịch đã rollback. Nếu đã commit và cần quay lại, dùng bản phục hồi đã kiểm thử, đối soát các ghi phát sinh trước khi chuyển lại.
+
+Các hàm thêm dịch vụ và thanh toán yêu cầu đơn đã xác nhận và hóa đơn chưa thanh toán. Trạng thái NULL không đủ điều kiện. Các lời gọi trực tiếp phải kiểm tra chuỗi kết quả. Hàm khóa đơn trước hóa đơn cho tới cuối giao dịch. Quy tắc này không bảo vệ lệnh ghi trực tiếp vào bảng. Giới hạn quyền ghi và rà soát các tác vụ tích hợp trước khi mở lại dịch vụ.
 
 - **002:** nếu sequence đã tồn tại, yêu cầu bigint, start/min/increment/cache đều bằng 1, max 999999999999999 và NO CYCLE. Nếu tên đã bị dùng bởi loại đối tượng khác, cấu hình không khớp, hậu tố KH hoặc TK_KH vượt giới hạn hoặc bộ cấp mã đã cạn, dừng để DBA xử lý. Không tự reset sequence. Sau import hợp lệ, khi ngừng ghi, chạy `SELECT fn_sync_khach_hang_seq();` nếu đã có hàm mới. Kiểm tra mốc cấp phát trên bản sao. Thao tác sequence có thể không được hoàn tác cùng giao dịch.
 

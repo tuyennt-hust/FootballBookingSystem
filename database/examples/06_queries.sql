@@ -300,6 +300,7 @@ WHERE ma_dat_san = 'DS_Q21';
 
 
 -- Cau 22. Thanh toan hoa don
+SELECT fn_xac_nhan_don_dat_san('DS_Q21');
 SELECT fn_thanh_toan_hoa_don('DS_Q21');
 
 SELECT ma_thanh_toan, ma_dat_san, tong_tien, trang_thai_thanh_toan

@@ -166,6 +166,15 @@ BEGIN
     );
 
     SELECT fn_thanh_toan_hoa_don('DS_TEST21') INTO v_res;
+    IF v_res IS DISTINCT FROM 'Don dat san chua duoc xac nhan' THEN
+        RAISE EXCEPTION 'Pending payment must be rejected, got %', v_res;
+    END IF;
+    SELECT fn_xac_nhan_don_dat_san('DS_TEST21') INTO v_res;
+    IF v_res IS DISTINCT FROM 'Xac nhan don dat san thanh cong' THEN
+        RAISE EXCEPTION 'Expected confirmation, got %', v_res;
+    END IF;
+
+    SELECT fn_thanh_toan_hoa_don('DS_TEST21') INTO v_res;
     IF v_res <> 'Thanh toan hoa don thanh cong' THEN
         RAISE EXCEPTION 'Expected payment success for DS_TEST21, got %', v_res;
     END IF;

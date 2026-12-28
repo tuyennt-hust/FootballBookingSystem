@@ -1,0 +1,135 @@
+// Called only after the regression runner has verified its disposable target.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const actions = {
+  pay: ['fn_thanh_toan_hoa_don($1)', 'Thanh toan hoa don thanh cong'],
+  add: ["fn_them_dich_vu_cho_don($1,'DV01',1)", 'Them dich vu vao don thanh cong'],
+  cancel: ['fn_huy_don_dat_san($1)', 'Huy don dat san thanh cong'],
+};
+
+async function invoke(client, action, id) {
+  const { rows } = await client.query(`SELECT ${actions[action][0]} AS result`, [id]);
+  return rows[0].result;
+}
+
+async function snapshot(pool, id) {
+  const { rows } = await pool.query(`
+    SELECT to_jsonb(ds) AS booking, to_jsonb(tt) AS invoice,
+      (SELECT jsonb_agg(d ORDER BY ma_dich_vu) FROM chi_tiet_dich_vu d
+       WHERE d.ma_dat_san=ds.ma_dat_san) AS details
+    FROM dat_san ds LEFT JOIN thanh_toan tt USING(ma_dat_san)
+    WHERE ds.ma_dat_san=$1`, [id]);
+  return rows;
+}
+
+async function rejectBoth(pool, id, reason) {
+  const before = await snapshot(pool, id);
+  for (const action of ['pay', 'add']) {
+    const result = await invoke(pool, action, id);
+    assert.match(result, reason);
+    assert.deepEqual(await snapshot(pool, id), before);
+  }
+}
+
+async function create(pool, n, status = 'Da xac nhan') {
+  const id = 'GUARD' + n;
+  await pool.query(`
+    INSERT INTO dat_san(ma_dat_san,ngay_dat,trang_thai_dat,ma_san,ma_khach_hang,ma_khung_gio)
+    VALUES ($1, DATE '2099-03-01' + $2::int, $3, 'S01', 'KH01', 'KG01')`, [id, n, status]);
+  return id;
+}
+
+async function race(pool, n, first, second, expected, quantity, rollback = false) {
+  const id = await create(pool, n);
+  const holder = await pool.connect();
+  const waiter = await pool.connect();
+  let pending;
+  try {
+    await holder.query('BEGIN');
+    assert.equal(await invoke(holder, first, id), actions[first][1]);
+    await waiter.query('BEGIN');
+    await waiter.query("SET LOCAL lock_timeout = '12s'");
+    pending = invoke(waiter, second, id).catch(error => ({ error }));
+    const deadline = Date.now() + 8000;
+    let blocked = false;
+    while (!blocked && Date.now() < deadline) {
+      const { rows } = await holder.query('SELECT pg_backend_pid() = ANY(pg_blocking_pids($1)) AS blocked',
+        [waiter.processID]);
+      blocked = rows[0].blocked;
+    }
+    assert(blocked, `${second} must wait for ${first}`);
+    await holder.query(rollback ? 'ROLLBACK' : 'COMMIT');
+    const result = await pending;
+    if (result.error) throw result.error;
+    assert.equal(result, expected);
+    await waiter.query('COMMIT');
+    const [{ booking, invoice, details }] = await snapshot(pool, id);
+    const cancelled = expected === actions.cancel[1] || first === 'cancel';
+    const paid = (first === 'pay' && !rollback) || expected === actions.pay[1];
+    assert.equal(booking.trang_thai_dat, cancelled ? 'Da huy' : 'Da xac nhan');
+    assert.equal(invoice.trang_thai_thanh_toan, paid ? 'Da thanh toan' : 'Chua thanh toan');
+    assert.equal(details?.length ?? 0, quantity ? 1 : 0);
+    assert.equal(details?.[0].so_luong ?? 0, quantity);
+    const amount = quantity ? details[0].don_gia * quantity : 0;
+    if (quantity) assert.equal(details[0].thanh_tien, amount);
+    // Cancellation retains service history but zeroes the bill.
+    assert.equal(invoice.tong_tien_dich_vu, cancelled ? 0 : amount);
+    assert.equal(invoice.tong_tien, cancelled ? 0 : booking.tien_san + amount);
+    console.log('PASS guards', first, rollback ? 'rollback' : 'commit', 'then', second);
+  } finally {
+    await holder.query('ROLLBACK').catch(() => {});
+    await pending;
+    await waiter.query('ROLLBACK').catch(() => {});
+    holder.release();
+    waiter.release();
+  }
+}
+
+module.exports = async function paymentGuards(pool) {
+  const { rows: [demo] } = await pool.query(`
+    SELECT count(*)::int AS pairs,
+      count(*) FILTER (WHERE trang_thai_dat='Da xac nhan')::int AS confirmed,
+      count(*) FILTER (WHERE trang_thai_dat='Cho xac nhan')::int AS pending,
+      count(*) FILTER (WHERE trang_thai_thanh_toan='Da thanh toan')::int AS paid,
+      sum(tong_tien) FILTER (WHERE trang_thai_thanh_toan='Da thanh toan')::int AS revenue
+    FROM dat_san JOIN thanh_toan USING(ma_dat_san)`);
+  assert.deepEqual(demo, { pairs: 120, confirmed: 92, pending: 10, paid: 69, revenue: 47794000 });
+  const ids = [28,31,33,35,36,39,45,56,58,62,63,70,73,85,86,98].map(n => 'DS0' + n);
+  const { rows: [fixed] } = await pool.query(`
+    SELECT count(*)::int AS total, sum(tong_tien)::int AS amount
+    FROM dat_san JOIN thanh_toan USING(ma_dat_san)
+    WHERE ma_dat_san=ANY($1) AND trang_thai_dat='Da xac nhan'
+      AND trang_thai_thanh_toan='Da thanh toan'`, [ids]);
+  assert.deepEqual(fixed, { total: 16, amount: 15117000 });
+
+  const definitions = `SELECT oid, proowner, proacl, pg_get_functiondef(oid) AS body
+    FROM pg_proc WHERE pronamespace='public'::regnamespace AND prokind='f' ORDER BY oid`;
+  const fresh = (await pool.query(definitions)).rows;
+  await pool.query(fs.readFileSync('database/migrations/005_payment_service_guards.sql', 'utf8'));
+  assert.deepEqual((await pool.query(definitions)).rows, fresh);
+
+  await rejectBoth(pool, 'MISSING', /khong ton tai/);
+  await rejectBoth(pool, await create(pool, 1, 'Cho xac nhan'), /chua duoc xac nhan/);
+  await rejectBoth(pool, await create(pool, 2, null), /chua duoc xac nhan/);
+  await rejectBoth(pool, await create(pool, 3, 'Da huy'), /da huy|da bi huy/);
+  const id = await create(pool, 4);
+  await pool.query('UPDATE thanh_toan SET trang_thai_thanh_toan=NULL WHERE ma_dat_san=$1', [id]);
+  await rejectBoth(pool, id, /khong hop le/);
+  await pool.query('DELETE FROM thanh_toan WHERE ma_dat_san=$1', [id]);
+  await rejectBoth(pool, id, /Hoa don khong ton tai/);
+  const paid = await create(pool, 5);
+  assert.equal(await invoke(pool, 'pay', paid), actions.pay[1]);
+  await rejectBoth(pool, paid, /da duoc thanh toan/);
+  console.log('PASS guards demo, migration parity, rejected writes unchanged');
+
+  await race(pool, 6, 'pay', 'pay', 'Hoa don da duoc thanh toan truoc do', 0);
+  await race(pool, 7, 'pay', 'cancel', 'Don da thanh toan, khong the huy', 0);
+  await race(pool, 8, 'cancel', 'pay', 'Khong the thanh toan don da huy', 0);
+  await race(pool, 9, 'pay', 'add', 'Hoa don da duoc thanh toan truoc do', 0);
+  await race(pool, 10, 'add', 'pay', actions.pay[1], 1);
+  await race(pool, 11, 'add', 'cancel', actions.cancel[1], 1);
+  await race(pool, 12, 'cancel', 'add', 'Don dat san khong ton tai hoac da bi huy', 0);
+  await race(pool, 13, 'add', 'add', actions.add[1], 2);
+  await race(pool, 14, 'pay', 'add', actions.add[1], 1, true);
+};

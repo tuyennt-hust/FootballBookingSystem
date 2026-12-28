@@ -54,15 +54,19 @@ async function findSelectedServices(bookingId, executor = db) {
 
 async function lockEditableInvoice(client, bookingId, customerId) {
   const result = await client.query(
-    `SELECT
+    `WITH booking AS (
+       SELECT ma_dat_san, trang_thai_dat
+       FROM dat_san
+       WHERE ma_dat_san = $1 AND ma_khach_hang = $2
+       FOR UPDATE
+     )
+     SELECT
        ds.ma_dat_san,
        ds.trang_thai_dat,
        tt.trang_thai_thanh_toan
-     FROM dat_san ds
+     FROM booking ds
      JOIN thanh_toan tt ON tt.ma_dat_san = ds.ma_dat_san
-     WHERE ds.ma_dat_san = $1
-       AND ds.ma_khach_hang = $2
-     FOR UPDATE OF ds, tt`,
+     FOR UPDATE OF tt`,
     [bookingId, customerId],
   );
 
@@ -86,6 +90,12 @@ async function lockEditableInvoice(client, bookingId, customerId) {
   if (invoice.trang_thai_thanh_toan === 'Da thanh toan') {
     const error = new Error('Hóa đơn đã thanh toán nên không thể thay đổi.');
     error.code = 'INVOICE_ALREADY_PAID';
+    throw error;
+  }
+
+  if (invoice.trang_thai_thanh_toan !== 'Chua thanh toan') {
+    const error = new Error('Trạng thái hóa đơn không hợp lệ.');
+    error.code = 'INVOICE_INVALID_STATE';
     throw error;
   }
 

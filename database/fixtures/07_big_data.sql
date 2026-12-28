@@ -159,6 +159,9 @@ BEGIN
             v_ngay_dat
         )
         INTO v_ket_qua;
+        IF v_ket_qua IS DISTINCT FROM 'Dat san thanh cong' THEN
+            RAISE EXCEPTION 'Booking % failed: %', v_ma_dat_san, v_ket_qua;
+        END IF;
     END LOOP;
 END;
 $$;
@@ -174,13 +177,6 @@ UPDATE dat_san
 SET trang_thai_dat = 'Da huy'
 WHERE ma_dat_san LIKE 'DS_BIG_%'
   AND CAST(SUBSTRING(ma_dat_san FROM 8) AS INT) % 10 = 9;
-
-UPDATE thanh_toan tt
-SET trang_thai_thanh_toan = 'Da thanh toan'
-FROM dat_san ds
-WHERE tt.ma_dat_san = ds.ma_dat_san
-  AND ds.ma_dat_san LIKE 'DS_BIG_%'
-  AND ds.trang_thai_dat = 'Da xac nhan';
 
 UPDATE thanh_toan tt
 SET tong_tien_san = 0,
@@ -202,8 +198,11 @@ DECLARE
     v_ket_qua TEXT;
 BEGIN
     FOR i IN 1..5000 LOOP
-        IF i % 3 = 0 THEN
-            v_ma_dat_san := 'DS_BIG_' || LPAD(i::TEXT, 5, '0');
+        -- Exclude cancellations. Move pending samples (7/8) to confirmed
+        -- rows (5/6) outside the multiples of three, keeping item and quantity.
+        IF i % 3 = 0 AND i % 10 <> 9 THEN
+            v_ma_dat_san := 'DS_BIG_' || LPAD(
+                (CASE WHEN i % 10 IN (7, 8) THEN i - 2 ELSE i END)::TEXT, 5, '0');
             v_ma_dich_vu := 'DV' || LPAD(((i % 10) + 1)::TEXT, 2, '0');
             v_so_luong := (i % 5) + 1;
 
@@ -213,6 +212,9 @@ BEGIN
                 v_so_luong
             )
             INTO v_ket_qua;
+            IF v_ket_qua IS DISTINCT FROM 'Them dich vu vao don thanh cong' THEN
+                RAISE EXCEPTION 'Service for % failed: %', v_ma_dat_san, v_ket_qua;
+            END IF;
         END IF;
     END LOOP;
 END;

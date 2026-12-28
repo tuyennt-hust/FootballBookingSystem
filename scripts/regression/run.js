@@ -31,7 +31,7 @@ function identify() {
 
 function sql(database, command) {
   identify();
-  assert([db, user+'_edge', user+'_mig', user+'_big', ...Array.from({length:6}, (_,i)=>user+'_s'+i)].includes(database));
+  assert([db, user+'_edge', user+'_mig', user+'_big', user+'_guards', ...Array.from({length:6}, (_,i)=>user+'_s'+i)].includes(database));
   return docker(['exec','-i',id,'psql','-XAtq','-v','ON_ERROR_STOP=1','-U',user,'-d',database],
     "SELECT 1 / ((current_user = '"+user+"' AND current_database() = '"+database+
     "' AND current_setting('cluster_name') = '"+user+"')::int);\n"+command);
@@ -109,6 +109,8 @@ function run() {
   sql(user+'_mig',init);
   sql(db,'CREATE DATABASE '+user+'_big');
   sql(user+'_big',init);
+  sql(db,'CREATE DATABASE '+user+'_guards');
+  sql(user+'_guards',init);
   child('scripts/regression/a2.js');
   child('scripts/regression/a3.js');
   child('scripts/regression/a5.js');
