@@ -96,10 +96,7 @@ async function nextBookingId(executor) {
 }
 
 module.exports = {
-  async healthCheck() {
-    const result = await db.query('SELECT NOW() AS server_time');
-    return result.rows[0];
-  },
+  healthCheck: db.healthCheck,
 
   async findCustomerBookings({ customerId, status, limit, offset }) {
     const params = [customerId];
@@ -140,11 +137,7 @@ module.exports = {
   findCustomerBookingById,
 
   async createBooking({ customerId, pitchId, slotId, bookingDate }) {
-    const client = await db.pool.connect();
-
-    try {
-      await client.query('BEGIN');
-
+    return db.withTransaction(async (client) => {
       const slotLockKey = `booking-slot:${pitchId}:${bookingDate}:${slotId}`;
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [slotLockKey]);
       await client.query("SELECT pg_advisory_xact_lock(hashtext('booking-id-generation'))");
@@ -164,21 +157,12 @@ module.exports = {
       }
 
       const booking = await findCustomerBookingById(bookingId, customerId, client);
-      await client.query('COMMIT');
       return booking;
-    } catch (error) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw error;
-    } finally {
-      client.release();
-    }
+    });
   },
 
   async cancelBooking({ bookingId, customerId }) {
-    const client = await db.pool.connect();
-
-    try {
-      await client.query('BEGIN');
+    return db.withTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`booking:${bookingId}`]);
 
       const ownerResult = await client.query(
@@ -210,13 +194,7 @@ module.exports = {
       }
 
       const booking = await findCustomerBookingById(bookingId, customerId, client);
-      await client.query('COMMIT');
       return booking;
-    } catch (error) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw error;
-    } finally {
-      client.release();
-    }
+    });
   },
 };

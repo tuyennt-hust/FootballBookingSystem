@@ -54,11 +54,7 @@ async function usernameExists(username) {
 }
 
 async function registerCustomer({ username, passwordHash, fullName, phone }) {
-  const client = await db.pool.connect();
-
-  try {
-    await client.query('BEGIN');
-
+  return db.withTransaction(async (client) => {
     const functionResult = await client.query(
       'SELECT fn_dang_ky_khach_hang($1, $2, $3, $4) AS result',
       [username, passwordHash, fullName, phone],
@@ -72,15 +68,8 @@ async function registerCustomer({ username, passwordHash, fullName, phone }) {
     }
 
     const account = await findAccountByUsername(username, client);
-    await client.query('COMMIT');
-
     return account;
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw error;
-  } finally {
-    client.release();
-  }
+  });
 }
 
 async function updatePasswordHash(accountId, passwordHash, { onlyLegacy = false } = {}) {
@@ -126,15 +115,10 @@ async function withActiveAccountLock(accountId, callback) {
   }
 }
 
-async function healthCheck() {
-  const result = await db.query('SELECT NOW() AS server_time');
-  return result.rows[0];
-}
-
 module.exports = {
   findAccountById,
   findAccountByUsername,
-  healthCheck,
+  healthCheck: db.healthCheck,
   registerCustomer,
   updatePasswordHash,
   usernameExists,

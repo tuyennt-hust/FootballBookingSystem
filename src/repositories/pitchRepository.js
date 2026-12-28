@@ -21,10 +21,7 @@ const BASE_PUBLIC_SELECT = `
 `;
 
 module.exports = {
-  async healthCheck() {
-    const result = await db.query('SELECT NOW() AS server_time');
-    return result.rows[0];
-  },
+  healthCheck: db.healthCheck,
 
   async findFeatured(limit = 6) {
     const result = await db.query(

@@ -10,11 +10,6 @@ const ACCOUNT_SELECT = `
   LEFT JOIN chu_san cs ON cs.ma_tai_khoan = tk.ma_tai_khoan
 `;
 
-async function healthCheck() {
-  const result = await db.query('SELECT NOW() AS server_time');
-  return result.rows[0];
-}
-
 async function getDashboard() {
   const [stats, accountRoles, recentBookings, recentPayments] = await Promise.all([
     db.query(`
@@ -82,9 +77,7 @@ async function findAccountById(accountId) {
 }
 
 async function updateAccountStatus({ accountId, status }) {
-  const client = await db.pool.connect();
-  try {
-    await client.query('BEGIN');
+  return db.withTransaction(async (client) => {
     const current = await client.query(`${ACCOUNT_SELECT} WHERE tk.ma_tai_khoan=$1 FOR UPDATE OF tk`, [accountId]);
     if (!current.rowCount) {
       const error = new Error('Không tìm thấy tài khoản.');
@@ -99,14 +92,8 @@ async function updateAccountStatus({ accountId, status }) {
       }
     }
     const updated = await client.query(`${ACCOUNT_SELECT} WHERE tk.ma_tai_khoan=$1`, [accountId]);
-    await client.query('COMMIT');
     return updated.rows[0];
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw error;
-  } finally {
-    client.release();
-  }
+  });
 }
 
 async function findAreas() {
@@ -124,19 +111,13 @@ async function findAreas() {
 }
 
 async function createArea({ name, district }) {
-  const client = await db.pool.connect();
-  try {
-    await client.query('BEGIN');
+  return db.withTransaction(async (client) => {
     await client.query("SELECT pg_advisory_xact_lock(hashtext('area-id-generation'))");
     const next = await client.query(`SELECT COALESCE(MAX(NULLIF(regexp_replace(ma_khu_vuc, '\\D', '', 'g'), '')::INTEGER),0)+1 AS n FROM khu_vuc`);
     const areaId = `KV${String(next.rows[0].n).padStart(2, '0')}`;
     const result = await client.query('INSERT INTO khu_vuc(ma_khu_vuc, ten_khu_vuc, quan_huyen) VALUES($1,$2,$3) RETURNING *', [areaId, name, district]);
-    await client.query('COMMIT');
     return result.rows[0];
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw error;
-  } finally { client.release(); }
+  });
 }
 
 async function updateArea({ areaId, name, district }) {
@@ -145,9 +126,7 @@ async function updateArea({ areaId, name, district }) {
 }
 
 async function deleteArea(areaId) {
-  const client = await db.pool.connect();
-  try {
-    await client.query('BEGIN');
+  return db.withTransaction(async (client) => {
     const locked = await client.query('SELECT * FROM khu_vuc WHERE ma_khu_vuc=$1 FOR UPDATE', [areaId]);
     if (!locked.rowCount) {
       const error = new Error('Không tìm thấy khu vực.'); error.code = 'AREA_NOT_FOUND'; throw error;
@@ -157,12 +136,8 @@ async function deleteArea(areaId) {
       const error = new Error('Khu vực đang có sân bóng nên không thể xóa.'); error.code = 'AREA_IN_USE'; throw error;
     }
     await client.query('DELETE FROM khu_vuc WHERE ma_khu_vuc=$1', [areaId]);
-    await client.query('COMMIT');
     return locked.rows[0];
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw error;
-  } finally { client.release(); }
+  });
 }
 
 async function findPitches({ q, status, type, limit, offset }) {
@@ -211,4 +186,4 @@ async function getStatistics() {
   return { topCustomers:topCustomers.rows, customerSegments:customerSegments.rows, monthly:monthly.rows, areas:areas.rows, pitches:pitches.rows, services:services.rows, cancellation:cancellation.rows[0] || {} };
 }
 
-module.exports={healthCheck,getDashboard,findAccounts,findAccountById,updateAccountStatus,findAreas,createArea,updateArea,deleteArea,findPitches,findBookings,findInvoices,getStatistics};
+module.exports={healthCheck: db.healthCheck,getDashboard,findAccounts,findAccountById,updateAccountStatus,findAreas,createArea,updateArea,deleteArea,findPitches,findBookings,findInvoices,getStatistics};

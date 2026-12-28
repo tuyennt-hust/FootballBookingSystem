@@ -103,10 +103,7 @@ async function lockEditableInvoice(client, bookingId, customerId) {
 }
 
 module.exports = {
-  async healthCheck() {
-    const result = await db.query('SELECT NOW() AS server_time');
-    return result.rows[0];
-  },
+  healthCheck: db.healthCheck,
 
   async findServiceCatalog() {
     const result = await db.query(
@@ -129,9 +126,7 @@ module.exports = {
   },
 
   async addService({ bookingId, customerId, serviceId, quantity }) {
-    const client = await db.pool.connect();
-    try {
-      await client.query('BEGIN');
+    return db.withTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`invoice:${bookingId}`]);
       await lockEditableInvoice(client, bookingId, customerId);
 
@@ -151,20 +146,12 @@ module.exports = {
         invoice: await findInvoice(bookingId, customerId, client),
         services: await findSelectedServices(bookingId, client),
       };
-      await client.query('COMMIT');
       return bundle;
-    } catch (error) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw error;
-    } finally {
-      client.release();
-    }
+    });
   },
 
   async removeService({ bookingId, customerId, serviceId }) {
-    const client = await db.pool.connect();
-    try {
-      await client.query('BEGIN');
+    return db.withTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`invoice:${bookingId}`]);
       await lockEditableInvoice(client, bookingId, customerId);
 
@@ -184,20 +171,12 @@ module.exports = {
         invoice: await findInvoice(bookingId, customerId, client),
         services: await findSelectedServices(bookingId, client),
       };
-      await client.query('COMMIT');
       return bundle;
-    } catch (error) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw error;
-    } finally {
-      client.release();
-    }
+    });
   },
 
   async payInvoice({ bookingId, customerId }) {
-    const client = await db.pool.connect();
-    try {
-      await client.query('BEGIN');
+    return db.withTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`invoice:${bookingId}`]);
       await lockEditableInvoice(client, bookingId, customerId);
 
@@ -217,13 +196,7 @@ module.exports = {
         invoice: await findInvoice(bookingId, customerId, client),
         services: await findSelectedServices(bookingId, client),
       };
-      await client.query('COMMIT');
       return bundle;
-    } catch (error) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw error;
-    } finally {
-      client.release();
-    }
+    });
   },
 };

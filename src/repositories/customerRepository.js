@@ -1,10 +1,5 @@
 const db = require('../config/database');
 
-async function healthCheck() {
-  const result = await db.query('SELECT NOW() AS server_time');
-  return result.rows[0];
-}
-
 async function getSummary(customerId) {
   const result = await db.query(`
     SELECT
@@ -21,4 +16,4 @@ async function getSummary(customerId) {
   return result.rows[0];
 }
 
-module.exports = { healthCheck, getSummary };
+module.exports = { healthCheck: db.healthCheck, getSummary };

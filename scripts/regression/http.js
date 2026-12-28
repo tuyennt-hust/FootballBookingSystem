@@ -136,7 +136,24 @@ async function characterize(slot) {
 async function exercise() {
   const health = await fetch(origin+'/api/health');
   assert.equal(health.status, 200);
-  assert.equal((await health.json()).data.application.version, require('../../package.json').version);
+  const payload = await health.json();
+  assert.equal(payload.success, true);
+  assert.equal(payload.data.application.version, require('../../package.json').version);
+  assert.equal(payload.data.database.connected, true);
+  assert.equal(payload.data.database.name, DB_NAME);
+  assert.equal(payload.data.database.user, DB_USER);
+  assert(Number.isFinite(Date.parse(payload.data.database.serverTime)));
+
+  // A real failed statement must roll back earlier work on the same connection.
+  const totals = "SELECT tong_tien, tong_tien_san, tong_tien_dich_vu FROM thanh_toan WHERE ma_dat_san = 'DS001'";
+  const before = await db.query(totals);
+  await assert.rejects(db.withTransaction(async client => {
+    const update = await client.query("UPDATE thanh_toan SET tong_tien = tong_tien + 1 WHERE ma_dat_san = 'DS001'");
+    assert.equal(update.rowCount, 1);
+    await client.query('SELECT 1/0');
+  }), { code: '22012' });
+  assert.deepEqual((await db.query(totals)).rows, before.rows);
+  console.log('PASS transaction rollback preserves invoice totals');
   const hash = await require('bcryptjs').hash(password,10);
   await db.query('UPDATE tai_khoan SET mat_khau=$1',[hash]);
   const {rows:[fixture]} = await db.query(`
@@ -157,6 +174,14 @@ async function exercise() {
   const other = await login(fixture.customers[1]);
   const owner = await login(fixture.owner);
   const admin = await login(fixture.admin);
+  for (const [route, session] of [
+    ['auth', {}], ['bookings', {}], ['customers', {}], ['payments', {}],
+    ['pitches', {}], ['owners', owner], ['admin', admin],
+  ]) {
+    const data = await request(session, '/api/' + route + '/status', 200);
+    assert.deepEqual(Object.keys(data), ['server_time']);
+    assert(Number.isFinite(Date.parse(data.server_time)));
+  }
   const post = (s,url,status,body={})=>request(s,url,status,{...body,_csrf:s.token});
   await request(customer,'/api/owners/dashboard',403);
   await request(owner,'/api/bookings',403);
@@ -167,6 +192,7 @@ async function exercise() {
   await request(other,'/api/bookings/'+first,404);
   await post(other,'/api/bookings/'+first+'/cancel',404);
   await post(customer,'/api/bookings/'+first+'/cancel',200);
+  await post(customer,'/api/payments/'+first+'/pay',409);
   const second = await book();
   assert.notEqual(first,second);
   const pay = '/api/payments/'+second+'/pay';
@@ -174,6 +200,7 @@ async function exercise() {
   await post(customer,pay,409);
   await post(owner,'/api/owners/bookings/'+second+'/confirm',200);
   await post(customer,pay,200);
+  await post(customer,'/api/payments/'+second+'/services',409,{serviceId:'DV01',quantity:1});
   await post(customer,pay,409);
   await post(customer,'/api/bookings/'+second+'/cancel',409);
   const paid = await db.query('SELECT trang_thai_thanh_toan FROM thanh_toan WHERE ma_dat_san=$1',[second]);

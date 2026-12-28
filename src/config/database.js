@@ -38,6 +38,40 @@ async function query(text, params = []) {
   return pool.query(text, params);
 }
 
+// Own a top-level transaction. Work must use this client, never the pool.
+async function withTransaction(work) {
+  const client = await pool.connect();
+  let committed = false;
+  let discard = false;
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    committed = true;
+    return result;
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (rollbackError) {
+      discard = true;
+      logError('[DATABASE] Rollback failed, discarding client', rollbackError);
+    }
+    throw error;
+  } finally {
+    try {
+      client.release(discard);
+    } catch (releaseError) {
+      if (committed) throw releaseError;
+      logError('[DATABASE] Release failed after transaction error', releaseError);
+    }
+  }
+}
+
+async function healthCheck() {
+  const result = await query('SELECT NOW() AS server_time');
+  return result.rows[0];
+}
+
 async function testConnection() {
   const result = await pool.query(`
     SELECT
@@ -58,6 +92,8 @@ module.exports = {
   pool,
   sessionPool,
   query,
+  withTransaction,
+  healthCheck,
   testConnection,
   close,
 };

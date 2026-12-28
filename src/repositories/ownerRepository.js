@@ -114,10 +114,7 @@ async function findOwnerBookingById(bookingId, ownerId, executor = db) {
 }
 
 module.exports = {
-  async healthCheck() {
-    const result = await db.query('SELECT NOW() AS server_time');
-    return result.rows[0];
-  },
+  healthCheck: db.healthCheck,
 
   async getDashboard(ownerId) {
     const [statsResult, recentBookingsResult, pitchStatusResult] = await Promise.all([
@@ -196,10 +193,7 @@ module.exports = {
   findOwnerPitchById,
 
   async createPitch({ ownerId, name, address, pitchType, price, areaId, imageUrl }) {
-    const client = await db.pool.connect();
-
-    try {
-      await client.query('BEGIN');
+    return db.withTransaction(async (client) => {
       await client.query("SELECT pg_advisory_xact_lock(hashtext('pitch-id-generation'))");
 
       const pitchId = await nextPitchId(client);
@@ -224,21 +218,12 @@ module.exports = {
       }
 
       const pitch = await findOwnerPitchById(pitchId, ownerId, client);
-      await client.query('COMMIT');
       return pitch;
-    } catch (error) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw error;
-    } finally {
-      client.release();
-    }
+    });
   },
 
   async updatePitch({ pitchId, ownerId, name, address, pitchType, price, areaId, imageUrl }) {
-    const client = await db.pool.connect();
-
-    try {
-      await client.query('BEGIN');
+    return db.withTransaction(async (client) => {
       const lockResult = await client.query(
         `SELECT ma_san, image_url
          FROM san_bong
@@ -267,14 +252,8 @@ module.exports = {
       `, [name, address, pitchType, price, areaId, imageUrl, pitchId, ownerId]);
 
       const pitch = await findOwnerPitchById(pitchId, ownerId, client);
-      await client.query('COMMIT');
       return { pitch, previousImageUrl };
-    } catch (error) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw error;
-    } finally {
-      client.release();
-    }
+    });
   },
 
   async updatePitchStatus({ pitchId, ownerId, status }) {
@@ -389,10 +368,7 @@ module.exports = {
   findOwnerBookingById,
 
   async confirmBooking({ bookingId, ownerId }) {
-    const client = await db.pool.connect();
-
-    try {
-      await client.query('BEGIN');
+    return db.withTransaction(async (client) => {
       const lockResult = await client.query(`
         SELECT ds.ma_dat_san, ds.trang_thai_dat,
                (ds.ngay_dat + kg.gio_bat_dau) AS bat_dau_luc
@@ -436,13 +412,7 @@ module.exports = {
       }
 
       const confirmed = await findOwnerBookingById(bookingId, ownerId, client);
-      await client.query('COMMIT');
       return confirmed;
-    } catch (error) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw error;
-    } finally {
-      client.release();
-    }
+    });
   },
 };
