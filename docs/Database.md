@@ -7,13 +7,13 @@ PostgreSQL database: `dat_san_bong`.
 ```text
 01_schema.sql
 → 01_slots.sql
-→ 02_seed.sql (chỉ demo và hồi quy)
+→ fixtures/02_seed.sql (chỉ demo và hồi quy)
 → 03_functions.sql
 → 04_triggers.sql
 → 05_views.sql
 ```
 
-Production dùng [quy trình riêng](Deployment.md), không nạp `02_seed.sql`. Không chạy `06_queries.sql` và `07_big_data.sql` khi khởi tạo vì hai file này thay đổi dữ liệu.
+Production dùng [quy trình riêng](Deployment.md), không nạp `fixtures/02_seed.sql`. Chỉ chạy `examples/06_queries.sql` và `fixtures/07_big_data.sql` trên các [bản sao demo riêng](../database/README.md) vì hai file này thay đổi dữ liệu.
 
 ## 1. Các bảng chính
 

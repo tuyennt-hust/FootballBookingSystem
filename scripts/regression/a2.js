@@ -295,7 +295,7 @@ async function testBigDataFixture(bigDb) {
   const pool = makePool(bigDb);
   try {
     await assertTarget(pool, bigDb);
-    const rawSql = fs.readFileSync('database/07_big_data.sql', 'utf8');
+    const rawSql = fs.readFileSync('database/fixtures/07_big_data.sql', 'utf8');
     // Strip psql meta-commands (\timing on) for node-postgres execution
     const bigDataSql = rawSql.replace(/^\\.*$/gm, '');
     await pool.query(bigDataSql);

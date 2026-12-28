@@ -66,7 +66,7 @@ function run() {
   console.log('Target',user,version);
   Object.assign(env,{DB_HOST:'127.0.0.1',DB_PORT:binding.HostPort,DB_USER:user,DB_NAME:db,
     DB_PASSWORD:password,SESSION_SECRET:randomBytes(32).toString('hex'),NODE_ENV:'test'});
-  const init = ['01_schema','01_slots','02_seed','03_functions','04_triggers','05_views']
+  const init = ['01_schema','01_slots','fixtures/02_seed','03_functions','04_triggers','05_views']
     .map(n=>read('database/'+n+'.sql')).join('\n');
   sql(db,init);
   npm('run','check');

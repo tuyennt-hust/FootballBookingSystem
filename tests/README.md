@@ -68,7 +68,10 @@ Each invocation starts a fresh labelled container with a random loopback port,
 tmpfs storage and generated role, cluster and database names. SQL goes through
 docker exec by full container ID after label and image verification. The same
 psql connection checks role, database and cluster before initialization.
-Every suite gets a separate database initialized from 01 through 05. The suites
+Every suite gets a separate database initialized from 01 through 05, including
+`database/fixtures/02_seed.sql` after the slots and before the functions.
+A2 runs `database/fixtures/07_big_data.sql` on a separate copy. The runner
+does not load `database/examples/06_queries.sql`. The suites
 require a per-session marker in addition to the cluster, role and database
 checks. Both missing-marker and wrong-database cases are exercised. Every suite
 rolls back and the runner compares booking, invoice and service row counts.

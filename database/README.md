@@ -14,7 +14,7 @@ Chọn một cách khởi tạo từ thư mục gốc:
 ```powershell
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/01_schema.sql
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/01_slots.sql
-psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/02_seed.sql
+psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/fixtures/02_seed.sql
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/03_functions.sql
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/04_triggers.sql
 psql -U postgres -d dat_san_bong -v ON_ERROR_STOP=1 -f database/05_views.sql
@@ -28,14 +28,16 @@ Sau khi khởi tạo, đối chiếu cấu hình Node rồi chạy `npm run db:c
 |---|---|
 | `01_schema.sql` | Bảng, PK/FK, CHECK, index |
 | `01_slots.sql` | Bảy ca giờ và cờ giờ cao điểm cho mọi cài đặt mới |
-| `02_seed.sql` | Chỉ demo và hồi quy, trước khi cài hàm |
+| `fixtures/02_seed.sql` | Tạo tài khoản và giao dịch mẫu sau 7 khung giờ, trước khi cài hàm và trigger |
 | `03_functions.sql` | Business functions + `pgcrypto` |
 | `04_triggers.sql` | Trigger function + trigger |
 | `05_views.sql` | View vận hành/báo cáo |
-| `06_queries.sql` | 30+ truy vấn minh họa; có thao tác thay đổi dữ liệu |
-| `07_big_data.sql` | Sinh dữ liệu lớn và kiểm thử hiệu năng |
+| `examples/06_queries.sql` | Minh họa truy vấn, thêm, sửa, xóa dữ liệu và xóa rồi tạo lại view `v_doanh_thu_theo_ngay_tung_san` |
+| `fixtures/07_big_data.sql` | Kiểm thử hiệu năng, tạo index nếu thiếu, xóa và cập nhật dữ liệu, nâng tổng số sân lên 100 và thêm 5.000 đơn |
 
-Không chạy `06_queries.sql`/`07_big_data.sql` khi chỉ muốn khởi tạo web.
+Compose chỉ gắn từng file cần thiết. File `fixtures/02_seed.sql` được gắn với tên `02_seed.sql` trong container để chạy giữa `01_slots.sql` và `03_functions.sql` trên volume mới. Volume đã khởi tạo không chạy lại các file này.
+
+Chỉ chạy 06 và 07 bằng psql trên **hai bản sao demo riêng có thể bỏ**, sau khi hoàn tất sáu bước trên đến `05_views.sql`. Kiểm tra đích bằng `\conninfo` và bật `ON_ERROR_STOP`. Không dùng lại dữ liệu sau khi chạy để đối chiếu bản cài mới. Không nạp cả thư mục fixtures vào Docker. Production dùng quy trình riêng, không chạy 02, 06 hay 07.
 
 ## Migration
 

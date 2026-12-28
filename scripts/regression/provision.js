@@ -80,7 +80,7 @@ async function main() {
   assert.equal(checked.status, 0, checked.stderr);
   const client = await db.pool.connect();
   try {
-    await assert.rejects(client.query(fs.readFileSync('database/02_seed.sql', 'utf8')),
+    await assert.rejects(client.query(fs.readFileSync('database/fixtures/02_seed.sql', 'utf8')),
       /Demo fixtures require a fresh database/);
   } finally {
     await client.query('ROLLBACK');

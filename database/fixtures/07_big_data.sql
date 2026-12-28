@@ -11,7 +11,7 @@
 --   05_views.sql
 --
 -- Lenh chay:
--- psql -U postgres -d dat_san_bong -f database\07_big_data.sql
+-- psql -U postgres -d dat_san_bong -f database/fixtures/07_big_data.sql
 -- =====================================================
 
 \timing on
