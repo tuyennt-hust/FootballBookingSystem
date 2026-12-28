@@ -1,3 +1,4 @@
+const { jsonHandler, moduleStatus } = require('../utils/httpHandlers');
 const multer = require('multer');
 const ownerService = require('../services/ownerService');
 const {
@@ -48,14 +49,7 @@ async function renderPitchFormError(req, res, error, mode) {
 }
 
 module.exports = {
-  async status(req, res, next) {
-    try {
-      const data = await ownerService.getStatus();
-      return res.json({ success: true, module: 'owner', data });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  status: moduleStatus('owner', ownerService),
 
   async dashboardPage(req, res, next) {
     try {
@@ -225,39 +219,11 @@ module.exports = {
     }
   },
 
-  async apiDashboard(req, res, next) {
-    try {
-      const data = await ownerService.getDashboard(req.session.user);
-      return res.json({ success: true, data });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  apiDashboard: jsonHandler(req => ownerService.getDashboard(req.session.user)),
 
-  async apiPitches(req, res, next) {
-    try {
-      const data = await ownerService.getPitchList(req.session.user);
-      return res.json({ success: true, data });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  apiPitches: jsonHandler(req => ownerService.getPitchList(req.session.user)),
 
-  async apiBookings(req, res, next) {
-    try {
-      const data = await ownerService.getBookingList(req.query, req.session.user);
-      return res.json({ success: true, data });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  apiBookings: jsonHandler(req => ownerService.getBookingList(req.query, req.session.user)),
 
-  async apiConfirmBooking(req, res, next) {
-    try {
-      const booking = await ownerService.confirmBooking(req.params.bookingId, req.session.user);
-      return res.json({ success: true, data: booking });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  apiConfirmBooking: jsonHandler(req => ownerService.confirmBooking(req.params.bookingId, req.session.user)),
 };

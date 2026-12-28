@@ -1,3 +1,4 @@
+const { jsonHandler, moduleStatus } = require('../utils/httpHandlers');
 const bookingService = require('../services/bookingService');
 const { saveSession, setFlash } = require('../utils/session');
 
@@ -8,14 +9,7 @@ function selectedPitchPath(input) {
 }
 
 module.exports = {
-  async status(req, res, next) {
-    try {
-      const data = await bookingService.getStatus();
-      res.json({ success: true, module: 'booking', data });
-    } catch (error) {
-      next(error);
-    }
-  },
+  status: moduleStatus('booking', bookingService),
 
   async preparePage(req, res, next) {
     try {
@@ -88,39 +82,11 @@ module.exports = {
     }
   },
 
-  async apiList(req, res, next) {
-    try {
-      const data = await bookingService.getBookingHistory(req.query, req.session.user);
-      return res.json({ success: true, data });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  apiList: jsonHandler(req => bookingService.getBookingHistory(req.query, req.session.user)),
 
-  async apiCreate(req, res, next) {
-    try {
-      const booking = await bookingService.createBooking(req.body, req.session.user);
-      return res.status(201).json({ success: true, data: booking });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  apiCreate: jsonHandler(req => bookingService.createBooking(req.body, req.session.user), 201),
 
-  async apiDetail(req, res, next) {
-    try {
-      const booking = await bookingService.getBookingDetail(req.params.bookingId, req.session.user);
-      return res.json({ success: true, data: booking });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  apiDetail: jsonHandler(req => bookingService.getBookingDetail(req.params.bookingId, req.session.user)),
 
-  async apiCancel(req, res, next) {
-    try {
-      const booking = await bookingService.cancelBooking(req.params.bookingId, req.session.user);
-      return res.json({ success: true, data: booking });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  apiCancel: jsonHandler(req => bookingService.cancelBooking(req.params.bookingId, req.session.user)),
 };

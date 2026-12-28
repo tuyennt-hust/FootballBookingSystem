@@ -1,3 +1,4 @@
+const { jsonHandler, moduleStatus } = require('../utils/httpHandlers');
 const paymentService = require('../services/paymentService');
 const { saveSession, setFlash } = require('../utils/session');
 
@@ -12,14 +13,7 @@ async function flashAndRedirect(req, res, message, type = 'success') {
 }
 
 module.exports = {
-  async status(req, res, next) {
-    try {
-      const data = await paymentService.getStatus();
-      return res.json({ success: true, module: 'payment', data });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  status: moduleStatus('payment', paymentService),
 
   async invoicePage(req, res, next) {
     try {
@@ -74,42 +68,20 @@ module.exports = {
     }
   },
 
-  async apiInvoice(req, res, next) {
-    try {
-      const data = await paymentService.getInvoiceData(req.params.bookingId, req.session.user);
-      return res.json({ success: true, data });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  apiInvoice: jsonHandler(req => paymentService.getInvoiceData(req.params.bookingId, req.session.user)),
 
-  async apiAddService(req, res, next) {
-    try {
-      await paymentService.addService(req.params.bookingId, req.body, req.session.user);
-      const data = await paymentService.getInvoiceData(req.params.bookingId, req.session.user);
-      return res.json({ success: true, data });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  apiAddService: jsonHandler(async req => {
+    await paymentService.addService(req.params.bookingId, req.body, req.session.user);
+    return paymentService.getInvoiceData(req.params.bookingId, req.session.user);
+  }),
 
-  async apiRemoveService(req, res, next) {
-    try {
-      await paymentService.removeService(req.params.bookingId, req.params.serviceId, req.session.user);
-      const data = await paymentService.getInvoiceData(req.params.bookingId, req.session.user);
-      return res.json({ success: true, data });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  apiRemoveService: jsonHandler(async req => {
+    await paymentService.removeService(req.params.bookingId, req.params.serviceId, req.session.user);
+    return paymentService.getInvoiceData(req.params.bookingId, req.session.user);
+  }),
 
-  async apiPay(req, res, next) {
-    try {
-      await paymentService.pay(req.params.bookingId, req.session.user);
-      const data = await paymentService.getInvoiceData(req.params.bookingId, req.session.user);
-      return res.json({ success: true, data });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  apiPay: jsonHandler(async req => {
+    await paymentService.pay(req.params.bookingId, req.session.user);
+    return paymentService.getInvoiceData(req.params.bookingId, req.session.user);
+  }),
 };

@@ -1,14 +1,8 @@
+const { jsonHandler, moduleStatus } = require('../utils/httpHandlers');
 const pitchService = require('../services/pitchService');
 
 module.exports = {
-  async status(req, res, next) {
-    try {
-      const data = await pitchService.getStatus();
-      res.json({ success: true, module: 'pitch', data });
-    } catch (error) {
-      next(error);
-    }
-  },
+  status: moduleStatus('pitch', pitchService),
 
   async listPage(req, res, next) {
     try {
@@ -36,12 +30,5 @@ module.exports = {
     }
   },
 
-  async availability(req, res, next) {
-    try {
-      const data = await pitchService.getPublicAvailability(req.params.pitchId, req.query);
-      res.json({ success: true, data });
-    } catch (error) {
-      next(error);
-    }
-  },
+  availability: jsonHandler(req => pitchService.getPublicAvailability(req.params.pitchId, req.query)),
 };

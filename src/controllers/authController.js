@@ -1,3 +1,4 @@
+const { moduleStatus } = require('../utils/httpHandlers');
 const config = require('../config/env');
 const authService = require('../services/authService');
 const { _private: { createToken: createCsrfToken } } = require('../middlewares/csrfMiddleware');
@@ -159,14 +160,7 @@ module.exports = {
     }
   },
 
-  async status(req, res, next) {
-    try {
-      const data = await authService.getStatus();
-      return res.json({ success: true, module: 'auth', data });
-    } catch (error) {
-      return next(error);
-    }
-  },
+  status: moduleStatus('auth', authService),
 
   me(req, res) {
     return res.json({ success: true, data: req.session.user });

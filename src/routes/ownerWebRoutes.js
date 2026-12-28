@@ -34,28 +34,22 @@ function verifyMultipartCsrf(req, res, next) {
   });
 }
 
+// Register cleanup before parsing. Multipart CSRF needs the parsed form fields.
+const pitchUpload = [
+  cleanupUncommittedUpload,
+  handlePitchUpload,
+  verifyMultipartCsrf,
+  validatePitchImageSignature,
+];
+
 router.use('/chu-san', requireRole('Chu san'));
 
 router.get('/chu-san', ownerController.dashboardPage);
 router.get('/chu-san/san-bong', ownerController.pitchListPage);
 router.get('/chu-san/san-bong/them', ownerController.newPitchPage);
-router.post(
-  '/chu-san/san-bong',
-  cleanupUncommittedUpload,
-  handlePitchUpload,
-  verifyMultipartCsrf,
-  validatePitchImageSignature,
-  ownerController.createPitch,
-);
+router.post('/chu-san/san-bong', ...pitchUpload, ownerController.createPitch);
 router.get('/chu-san/san-bong/:pitchId/chinh-sua', ownerController.editPitchPage);
-router.post(
-  '/chu-san/san-bong/:pitchId/chinh-sua',
-  cleanupUncommittedUpload,
-  handlePitchUpload,
-  verifyMultipartCsrf,
-  validatePitchImageSignature,
-  ownerController.updatePitch,
-);
+router.post('/chu-san/san-bong/:pitchId/chinh-sua', ...pitchUpload, ownerController.updatePitch);
 router.post('/chu-san/san-bong/:pitchId/trang-thai', ownerController.updatePitchStatus);
 
 router.get('/chu-san/don-dat-san', ownerController.bookingListPage);
