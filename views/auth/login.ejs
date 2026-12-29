@@ -1,74 +1,30 @@
-<section class="auth-section auth-section-login">
-  <div class="container auth-grid auth-grid-enhanced">
-    <div class="auth-panel auth-panel-login">
-      <div class="auth-heading">
-        <span class="section-kicker">Chào mừng trở lại</span>
-        <h1>Đăng nhập tài khoản</h1>
-        <p>Đăng nhập để tiếp tục quản lý lịch đặt, hóa đơn và các chức năng phù hợp với vai trò tài khoản của bạn.</p>
-      </div>
-
+<section class="fb-auth" data-ui="d3">
+  <div class="fb-auth-layout">
+    <div class="fb-auth-panel">
+      <h1>Đăng nhập</h1>
+      <p class="fb-auth-intro">Quản lý lịch đặt sân của bạn.</p>
       <% if (formNotice) { %>
-        <div class="alert alert-info auth-alert" role="status">
-          <span class="alert-icon" aria-hidden="true">i</span>
-          <span><%= formNotice %></span>
-        </div>
+        <p role="status"><%= formNotice %></p>
       <% } %>
-
       <% if (formError) { %>
-        <div class="alert alert-error auth-alert" role="alert">
-          <span class="alert-icon" aria-hidden="true">!</span>
-          <span><%= formError %></span>
-        </div>
+        <p id="login-error" role="alert"><%= formError %></p>
       <% } %>
-
-      <form class="auth-form" action="/dang-nhap" method="post" novalidate>
+      <form action="/dang-nhap" method="post" novalidate>
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="next" value="<%= formData.next || '' %>">
-
-        <div class="form-field">
+        <div>
           <label for="username">Tên đăng nhập</label>
-          <input
-            id="username"
-            name="username"
-            type="text"
-            value="<%= formData.username %>"
-            autocomplete="username"
-            maxlength="50"
-            required
-            autofocus
-          >
+          <input class="fb-input" id="username" name="username" type="text" value="<%= formData.username %>"
+                 autocomplete="username" maxlength="50" required autofocus
+                 <% if (formError) { %>aria-describedby="login-error"<% } %>>
         </div>
-
-        <div class="form-field">
+        <div>
           <label for="password">Mật khẩu</label>
-          <%- include('_password-field', { field: 'password', autocomplete: 'current-password' }) %>
+          <%- include('_password-field', { field: 'password', autocomplete: 'current-password', invalid: false }) %>
         </div>
-
-        <button class="button button-primary button-block auth-submit" type="submit">
-          Đăng nhập
-        </button>
+        <button class="fb-btn" type="submit">Đăng nhập</button>
       </form>
-
-      <p class="auth-switch">
-        Chưa có tài khoản?
-        <a href="/dang-ky">Đăng ký khách hàng</a>
-      </p>
+      <p class="fb-auth-switch">Chưa có tài khoản? <a href="/dang-ky">Đăng ký</a></p>
     </div>
-
-    <aside class="auth-side auth-side-photo auth-side-login" aria-label="Thông điệp thương hiệu">
-      <div class="auth-side-media" aria-hidden="true">
-        <img src="/images/auth-login-stadium.webp" alt="" width="900" height="601">
-      </div>
-      <div class="auth-side-content">
-        <span class="auth-side-badge">Football Booking</span>
-        <h2>Sân đẹp, lịch rõ, mọi thao tác gói gọn trong một tài khoản.</h2>
-        <p>Kiểm tra lịch trống, theo dõi xác nhận và quản lý thanh toán trong cùng một trải nghiệm liền mạch.</p>
-        <ul>
-          <li><span>01</span> Theo dõi lịch đặt sân theo thời gian thực</li>
-          <li><span>02</span> Quản lý đơn và hóa đơn ngay trong tài khoản</li>
-          <li><span>03</span> Truy cập đúng tính năng dành cho vai trò của bạn</li>
-        </ul>
-      </div>
-    </aside>
   </div>
 </section>

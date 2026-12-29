@@ -1,96 +1,54 @@
-<section class="auth-section auth-section-register">
-  <div class="container auth-grid auth-grid-register auth-grid-enhanced">
-    <div class="auth-panel auth-panel-register">
-      <div class="auth-heading">
-        <span class="section-kicker">Tài khoản khách hàng</span>
-        <h1>Tạo tài khoản mới</h1>
-        <p>Tạo tài khoản để bắt đầu tìm sân, chọn lịch thi đấu phù hợp và theo dõi đơn đặt trong một không gian duy nhất.</p>
-      </div>
-
-      <% if (formError) { %>
-        <div class="alert alert-error auth-alert" role="alert">
-          <span class="alert-icon" aria-hidden="true">!</span>
-          <span><%= formError %></span>
-        </div>
+<%
+  const errorField = {
+    INVALID_FULL_NAME: 'fullName', INVALID_PHONE: 'phone',
+    INVALID_USERNAME: 'username', USERNAME_EXISTS: 'username',
+    INVALID_PASSWORD: 'password', PASSWORD_MISMATCH: 'confirmPassword',
+  }[locals.formErrorCode];
+  const fields = [
+    { name: 'fullName', label: 'Họ và tên', autocomplete: 'name', max: 100 },
+    { name: 'phone', label: 'Số điện thoại', autocomplete: 'tel', max: 11 },
+    { name: 'username', label: 'Tên đăng nhập', autocomplete: 'username', max: 50,
+      hint: '4–50 ký tự gồm chữ Latin không dấu, số, dấu chấm hoặc gạch dưới.' },
+    { name: 'password', label: 'Mật khẩu', hint: 'Ít nhất 6 ký tự.' },
+    { name: 'confirmPassword', label: 'Xác nhận mật khẩu' },
+  ];
+%>
+<section class="fb-auth" data-ui="d3">
+  <div class="fb-auth-layout">
+    <div class="fb-auth-panel">
+      <h1>Tạo tài khoản</h1>
+      <p class="fb-auth-intro">Đăng ký tài khoản khách hàng để đặt sân.</p>
+      <% if (formError && !errorField) { %>
+        <p role="alert"><%= formError %></p>
       <% } %>
-
-      <form class="auth-form" action="/dang-ky" method="post" novalidate>
+      <form action="/dang-ky" method="post" data-registration novalidate>
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <div class="form-field">
-          <label for="fullName">Họ và tên</label>
-          <input
-            id="fullName"
-            name="fullName"
-            type="text"
-            value="<%= formData.fullName %>"
-            autocomplete="name"
-            maxlength="100"
-            required
-            autofocus
-          >
-        </div>
-
-        <div class="form-field">
-          <label for="phone">Số điện thoại</label>
-          <input
-            id="phone"
-            name="phone"
-            type="tel"
-            value="<%= formData.phone %>"
-            autocomplete="tel"
-            inputmode="numeric"
-            maxlength="11"
-            required
-          >
-        </div>
-
-        <div class="form-field">
-          <label for="username">Tên đăng nhập</label>
-          <input
-            id="username"
-            name="username"
-            type="text"
-            value="<%= formData.username %>"
-            autocomplete="username"
-            minlength="4"
-            maxlength="50"
-            pattern="[A-Za-z0-9._]+"
-            required
-          >
-        </div>
-
-        <div class="auth-form-columns">
-          <div class="form-field">
-            <label for="password">Mật khẩu</label>
-            <%- include('_password-field', { field: 'password', autocomplete: 'new-password' }) %>
+        <% for (const { name, label, autocomplete, max, hint } of fields) {
+          const invalid = errorField === name;
+          // A mismatch clears both secrets. Restart at the first one.
+          const restart = name === 'password' && errorField === 'confirmPassword';
+          const describedBy = [hint && name + '-hint', (invalid || restart) && errorField + '-error'].filter(Boolean).join(' ');
+        %>
+          <div>
+            <label for="<%= name %>"><%= label %></label>
+            <% if (name === 'password' || name === 'confirmPassword') { %>
+              <%- include('_password-field', { field: name, autocomplete: 'new-password', invalid, describedBy, restart }) %>
+            <% } else { %>
+              <input class="fb-input" id="<%= name %>" name="<%= name %>" type="<%= name === 'phone' ? 'tel' : 'text' %>"
+                     value="<%= formData[name] %>" autocomplete="<%= autocomplete %>" maxlength="<%= max %>" required
+                     <% if (name === 'phone') { %>inputmode="numeric"<% } %>
+                     <% if (name === 'username') { %>minlength="4" pattern="[A-Za-z0-9._]+"<% } %>
+                     <% if (invalid || (!errorField && name === 'fullName')) { %>autofocus<% } %>
+                     <% if (invalid) { %>aria-invalid="true"<% } %>
+                     <% if (describedBy) { %>aria-describedby="<%= describedBy %>"<% } %>>
+            <% } %>
+            <% if (hint) { %><small id="<%= name %>-hint"><%= hint %></small><% } %>
+            <% if (invalid) { %><small id="<%= name %>-error" role="alert"><%= formError %></small><% } %>
           </div>
-
-          <div class="form-field">
-            <label for="confirmPassword">Xác nhận mật khẩu</label>
-            <%- include('_password-field', { field: 'confirmPassword', autocomplete: 'new-password' }) %>
-          </div>
-        </div>
-
-        <button class="button button-primary button-block auth-submit" type="submit">
-          Tạo tài khoản
-        </button>
+        <% } %>
+        <button class="fb-btn" type="submit">Đăng ký</button>
       </form>
-
-      <p class="auth-switch">
-        Đã có tài khoản?
-        <a href="/dang-nhap">Quay lại đăng nhập</a>
-      </p>
+      <p class="fb-auth-switch">Đã có tài khoản? <a href="/dang-nhap">Đăng nhập</a></p>
     </div>
-
-    <aside class="auth-side auth-side-photo auth-side-register" aria-label="Thông tin đăng ký">
-      <div class="auth-side-media" aria-hidden="true">
-        <img src="/images/auth-login-stadium.webp" alt="" width="900" height="601">
-      </div>
-      <div class="auth-side-content">
-        <span class="auth-side-badge">Tạo tài khoản miễn phí</span>
-        <h2>Bắt đầu hành trình đặt sân với một tài khoản gọn gàng và bảo mật.</h2>
-        <p>Tài khoản mới sẽ được tạo với vai trò <strong>Khách hàng</strong> để bạn có thể đặt sân, chọn thêm dịch vụ và theo dõi thanh toán ngay sau khi đăng ký.</p>
-      </div>
-    </aside>
   </div>
 </section>

@@ -37,16 +37,53 @@
   }
 
   document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+    const input = document.getElementById(button.dataset.passwordToggle);
+    if (!input) return;
+    button.hidden = false;
+    button.addEventListener('mousedown', (event) => {
+      if (document.activeElement === input) event.preventDefault();
+    });
     button.addEventListener('click', () => {
-      const input = document.getElementById(button.dataset.passwordToggle);
-      if (!input) return;
-
       const isHidden = input.type === 'password';
+      const { selectionStart, selectionEnd, selectionDirection } = input;
       input.type = isHidden ? 'text' : 'password';
-      button.textContent = isHidden ? 'Ẩn' : 'Hiện';
-      button.setAttribute('aria-label', isHidden ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+      input.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+      button.setAttribute('aria-label', (isHidden ? 'Ẩn ' : 'Hiện ') + button.dataset.label);
     });
   });
+
+  const registration = document.querySelector('[data-registration]');
+  if (registration) {
+    const fields = registration.querySelectorAll('input[required]');
+    const clearError = (input) => {
+      document.getElementById(input.id + '-error')?.remove();
+      input.removeAttribute('aria-invalid');
+      const hint = document.getElementById(input.id + '-hint');
+      if (hint) input.setAttribute('aria-describedby', hint.id);
+      else input.removeAttribute('aria-describedby');
+    };
+    fields.forEach(input => input.addEventListener('input', () => clearError(input)));
+    registration.addEventListener('submit', (event) => {
+      let firstMissing;
+      for (const input of fields) {
+        // Only flag missing values here. The service owns all format and policy checks.
+        if (input.value) continue;
+        event.preventDefault();
+        firstMissing ??= input;
+        clearError(input);
+        const message = document.createElement('small');
+        message.id = input.id + '-error';
+        message.setAttribute('role', 'alert');
+        message.textContent = input.id === 'confirmPassword'
+          ? 'Vui lòng xác nhận mật khẩu.'
+          : 'Vui lòng nhập ' + input.labels[0].textContent.toLowerCase() + '.';
+        input.labels[0].parentElement.append(message);
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), message.id].filter(Boolean).join(' '));
+      }
+      firstMissing?.focus();
+    });
+  }
 
   const flash = document.querySelector('[data-flash]');
   const flashClose = document.querySelector('[data-flash-close]');

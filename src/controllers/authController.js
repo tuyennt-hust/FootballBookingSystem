@@ -35,6 +35,7 @@ function loginViewData(req, overrides = {}) {
 
 function registerViewData(overrides = {}) {
   return {
+    formErrorCode: overrides.formErrorCode,
     title: 'Đăng ký',
     pageDescription: 'Tạo tài khoản khách hàng để đặt sân trực tuyến.',
     formData: {
@@ -118,6 +119,7 @@ module.exports = {
       if (error.status && error.status < 500) {
         return res.status(error.status).render('auth/register', registerViewData({
           formData,
+          formErrorCode: error.code,
           formError: error.message,
         }));
       }
