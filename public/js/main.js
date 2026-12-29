@@ -1,4 +1,8 @@
 (() => {
+  const initialized = Symbol.for('FootballBookingSystem.main.initialized');
+  if (document[initialized]) return;
+  document[initialized] = true;
+
   const header = document.querySelector('[data-header]');
   if (header) {
     const syncHeader = () => header.classList.toggle('is-scrolled', window.scrollY > 12);
@@ -10,30 +14,27 @@
   const navigation = document.querySelector('[data-nav]');
 
   if (toggle && navigation) {
-    const closeNavigation = () => {
-      navigation.classList.remove('open');
-      toggle.setAttribute('aria-expanded', 'false');
-      toggle.setAttribute('aria-label', 'Mở menu');
-      document.body.classList.remove('nav-open');
-    };
-
-    toggle.addEventListener('click', () => {
-      const isOpen = navigation.classList.toggle('open');
+    const setNavigationOpen = (isOpen) => {
+      navigation.classList.toggle('open', isOpen);
       toggle.setAttribute('aria-expanded', String(isOpen));
       toggle.setAttribute('aria-label', isOpen ? 'Đóng menu' : 'Mở menu');
       document.body.classList.toggle('nav-open', isOpen);
+    };
+
+    toggle.addEventListener('click', () => {
+      setNavigationOpen(!navigation.classList.contains('open'));
     });
 
     navigation.addEventListener('click', (event) => {
-      if (event.target.closest('a')) closeNavigation();
+      if (event.target.closest('a')) setNavigationOpen(false);
     });
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closeNavigation();
+      if (event.key === 'Escape') setNavigationOpen(false);
     });
 
     window.addEventListener('resize', () => {
-      if (window.innerWidth > 900) closeNavigation();
+      if (window.innerWidth > 900) setNavigationOpen(false);
     });
   }
 
@@ -55,7 +56,6 @@
   if (flash && flashClose) {
     flashClose.addEventListener('click', () => flash.remove());
   }
-
 
   const slotForm = document.querySelector('[data-slot-form]');
 
@@ -79,13 +79,11 @@
       if (input.checked) updateSelection(input);
     });
   }
-})();
 
-// Xác nhận các thao tác nhạy cảm mà không dùng inline JavaScript,
-// giúp Content-Security-Policy có thể chặn script nhúng trong HTML.
-document.querySelectorAll('form[data-confirm]').forEach((form) => {
-  form.addEventListener('submit', (event) => {
-    const message = form.dataset.confirm || 'Bạn có chắc chắn muốn tiếp tục?';
-    if (!window.confirm(message)) event.preventDefault();
+  document.querySelectorAll('form[data-confirm]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+      const message = form.dataset.confirm || 'Bạn có chắc chắn muốn tiếp tục?';
+      if (!window.confirm(message)) event.preventDefault();
+    });
   });
-});
+})();

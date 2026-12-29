@@ -1,0 +1,18 @@
+<% if (pagination.totalPages > 1) {
+  const params = new URLSearchParams();
+  for (const key of filterKeys) {
+    if (filters[key]) params.set(key, filters[key]);
+  }
+  const pageQuery = (page) => {
+    params.set('page', page);
+    return params.toString();
+  };
+%><div class="admin-pagination">
+  <% if (pagination.page > 1) { %>
+    <a href="?<%= pageQuery(pagination.page - 1) %>">← Trang trước</a>
+  <% } %>
+  <span>Trang <%= pagination.page %> / <%= pagination.totalPages %></span>
+  <% if (pagination.page < pagination.totalPages) { %>
+    <a href="?<%= pageQuery(pagination.page + 1) %>">Trang sau →</a>
+  <% } %>
+</div><% } -%>
