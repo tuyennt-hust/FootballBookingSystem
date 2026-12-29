@@ -3,38 +3,36 @@
   if (document[initialized]) return;
   document[initialized] = true;
 
-  const header = document.querySelector('[data-header]');
-  if (header) {
-    const syncHeader = () => header.classList.toggle('is-scrolled', window.scrollY > 12);
-    syncHeader();
-    window.addEventListener('scroll', syncHeader, { passive: true });
-  }
-
   const toggle = document.querySelector('[data-nav-toggle]');
   const navigation = document.querySelector('[data-nav]');
 
   if (toggle && navigation) {
-    const setNavigationOpen = (isOpen) => {
-      navigation.classList.toggle('open', isOpen);
-      toggle.setAttribute('aria-expanded', String(isOpen));
-      toggle.setAttribute('aria-label', isOpen ? 'Đóng menu' : 'Mở menu');
-      document.body.classList.toggle('nav-open', isOpen);
+    const desktop = window.matchMedia('(min-width: 1100px)');
+    const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+    const setOpen = (open) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Đóng menu' : 'Mở menu');
+    };
+    const closeOutside = (event) => {
+      if (isOpen() && !toggle.contains(event.target) && !navigation.contains(event.target)) {
+        setOpen(false);
+      }
     };
 
-    toggle.addEventListener('click', () => {
-      setNavigationOpen(!navigation.classList.contains('open'));
-    });
-
+    toggle.addEventListener('click', () => setOpen(!isOpen()));
     navigation.addEventListener('click', (event) => {
-      if (event.target.closest('a')) setNavigationOpen(false);
+      if (event.target.closest('a')) setOpen(false);
     });
-
+    document.addEventListener('click', closeOutside);
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') setNavigationOpen(false);
+      if (event.key === 'Escape' && isOpen()) {
+        setOpen(false);
+        toggle.focus();
+      }
     });
-
-    window.addEventListener('resize', () => {
-      if (window.innerWidth > 900) setNavigationOpen(false);
+    desktop.addEventListener('change', () => {
+      setOpen(false);
+      if (!desktop.matches && navigation.contains(document.activeElement)) toggle.focus();
     });
   }
 

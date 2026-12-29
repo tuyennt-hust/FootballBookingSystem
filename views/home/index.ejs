@@ -1,53 +1,45 @@
-<section class="hero-section">
-  <div class="container hero-grid">
-    <div class="hero-content">
-      <span class="section-kicker">Đặt sân bóng trực tuyến</span>
-      <h1>Chọn đúng sân.<br><span>Ra sân đúng giờ.</span></h1>
-      <p>Tìm sân theo khu vực và loại sân, xem lịch trống theo thời gian thực, đặt lịch và theo dõi thanh toán trong một trải nghiệm liền mạch.</p>
-
-      <form class="hero-search" action="/san-bong" method="get">
-        <div class="field-group">
-          <label for="hero-area">Khu vực</label>
-          <select id="hero-area" name="area">
-            <option value="">Tất cả khu vực</option>
-            <% areas.forEach((area) => { %>
-              <option value="<%= area.ma_khu_vuc %>"><%= area.ten_khu_vuc %> - <%= area.quan_huyen %></option>
-            <% }) %>
-          </select>
-        </div>
-        <div class="field-group">
-          <label for="hero-type">Loại sân</label>
-          <select id="hero-type" name="type">
-            <option value="">Tất cả loại sân</option>
-            <% pitchTypes.forEach((type) => { %>
-              <option value="<%= type %>"><%= type %></option>
-            <% }) %>
-          </select>
-        </div>
-        <button class="button button-primary search-submit" type="submit">Tìm sân ngay</button>
-      </form>
-
-      <div class="hero-stats" aria-label="Thống kê hệ thống">
-        <div><strong><%= stats.so_san_hoat_dong %>+</strong><span>Sân sẵn sàng</span></div>
-        <div><strong><%= stats.so_khu_vuc %>+</strong><span>Khu vực</span></div>
-        <div><strong><%= stats.so_chu_san %>+</strong><span>Chủ sân</span></div>
-      </div>
-    </div>
-
-    <div class="hero-visual" aria-hidden="true">
-      <div class="hero-glow"></div>
-      <img src="/images/home-hero-stadium.jpg" alt="Sân bóng" />
-      <div class="floating-card floating-card-top">
-        <span>✓</span>
-        <div><strong>Lịch trống rõ ràng</strong><small>Chọn ca trước khi đặt</small></div>
-      </div>
-      <div class="floating-card floating-card-bottom">
-        <span>⚽</span>
-        <div><strong>Đặt sân nhanh</strong><small>Theo dõi trong tài khoản</small></div>
-      </div>
-    </div>
+<section data-ui="d3" class="fb-hero">
+  <picture>
+    <source media="(max-width: 639px)" sizes="100vw" width="768" height="1152"
+            srcset="/images/d3/hero/mobile-480.webp 480w, /images/d3/hero/mobile-768.webp 768w">
+    <img src="/images/d3/hero/hero-1600.webp" alt="" width="1600" height="533" fetchpriority="high"
+         sizes="100vw" srcset="/images/d3/hero/hero-960.webp 960w, /images/d3/hero/hero-1280.webp 1280w,
+                             /images/d3/hero/hero-1600.webp 1600w, /images/d3/hero/hero-1920.webp 1920w">
+  </picture>
+  <div class="fb-container">
+    <h1 class="fb-display">Chọn đúng sân. <span>Ra sân đúng giờ.</span></h1>
   </div>
 </section>
+
+<div class="container home-search">
+  <form class="hero-search" action="/san-bong" method="get">
+    <div class="field-group">
+      <label for="hero-area">Khu vực</label>
+      <select id="hero-area" name="area">
+        <option value="">Tất cả khu vực</option>
+        <% areas.forEach((area) => { %>
+          <option value="<%= area.ma_khu_vuc %>"><%= area.ten_khu_vuc %> - <%= area.quan_huyen %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="field-group">
+      <label for="hero-type">Loại sân</label>
+      <select id="hero-type" name="type">
+        <option value="">Tất cả loại sân</option>
+        <% pitchTypes.forEach((type) => { %>
+          <option value="<%= type %>"><%= type %></option>
+        <% }) %>
+      </select>
+    </div>
+    <button class="button button-primary search-submit" type="submit">Tìm sân ngay</button>
+  </form>
+
+  <div class="hero-stats" aria-label="Thống kê hệ thống">
+    <div><strong><%= stats.so_san_hoat_dong %>+</strong><span>Sân sẵn sàng</span></div>
+    <div><strong><%= stats.so_khu_vuc %>+</strong><span>Khu vực</span></div>
+    <div><strong><%= stats.so_chu_san %>+</strong><span>Chủ sân</span></div>
+  </div>
+</div>
 
 <section class="home-proof" aria-label="Ưu điểm nổi bật">
   <div class="container home-proof-inner">

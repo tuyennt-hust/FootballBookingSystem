@@ -242,6 +242,9 @@ textarea {
 .field-group label { color: #849189; text-transform: uppercase; letter-spacing: .08em; font-size: .64rem; }
 .field-group select { color: #1c352b; font-size: .88rem; }
 .hero-search .search-submit { border-radius: 14px; }
+.home-search { padding-block: 20px 48px; }
+.home-search .hero-search { margin-inline: auto; }
+.home-search .hero-stats { justify-content: center; }
 .hero-stats { margin-top: 32px; gap: 14px; }
 .hero-stats div {
   min-width: 126px;
