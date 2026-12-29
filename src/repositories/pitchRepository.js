@@ -63,18 +63,6 @@ module.exports = {
     return result.rows;
   },
 
-  async getPublicStats() {
-    const result = await db.query(`
-      SELECT
-        COUNT(*) FILTER (WHERE trang_thai = 'Hoat dong')::INTEGER AS so_san_hoat_dong,
-        COUNT(DISTINCT ma_khu_vuc) FILTER (WHERE trang_thai = 'Hoat dong')::INTEGER AS so_khu_vuc,
-        COUNT(DISTINCT ma_chu_san) FILTER (WHERE trang_thai = 'Hoat dong')::INTEGER AS so_chu_san
-      FROM san_bong
-    `);
-
-    return result.rows[0];
-  },
-
   async findPublicPitches({ keyword, areaId, pitchType, sortSql, limit, offset }) {
     const conditions = ["sb.trang_thai = 'Hoat dong'"];
     const filterParams = [];

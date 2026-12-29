@@ -150,10 +150,9 @@ module.exports = {
   },
 
   async getHomePageData(hasUpload) {
-    const [featuredPitches, areas, stats, demoRows] = await Promise.all([
+    const [featuredPitches, areas, demoRows] = await Promise.all([
       pitchRepository.findFeatured(6),
       pitchRepository.findAreas(),
-      pitchRepository.getPublicStats(),
       demoEnabled(config) ? pitchRepository.findDemoIdentities() : [],
     ]);
 
@@ -166,7 +165,6 @@ module.exports = {
         ...resolveImage(pitch),
       })),
       areas,
-      stats,
       pitchTypes: PITCH_TYPES,
     };
   },

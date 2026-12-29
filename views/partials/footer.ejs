@@ -1,33 +1,28 @@
-<footer class="site-footer" id="lien-he">
-  <div class="container footer-grid">
-    <section class="footer-brand">
-      <a class="brand brand-light" href="/">
-        <img src="/images/logo-football.svg" alt="" width="44" height="44">
-        <span class="brand-copy">
-          <strong>Football Booking</strong>
-          <small>Quản lý và đặt sân bóng</small>
-        </span>
-      </a>
-      <p>Một trải nghiệm đặt sân gọn gàng cho người chơi, cùng bộ công cụ quản lý dành cho chủ sân và quản trị viên.</p>
-    </section>
-
-    <section>
-      <h2>Khám phá</h2>
-      <a href="/">Trang chủ</a>
-      <a href="/san-bong">Tìm sân bóng</a>
-      <a href="/#quy-trinh">Cách đặt sân</a>
-    </section>
-
-    <section>
-      <h2>Dự án</h2>
-      <p>Hà Nội, Việt Nam</p>
-      <a href="https://github.com/tuyennt-hust/FootballBookingSystem" target="_blank" rel="noreferrer">GitHub repository ↗</a>
-      <a href="/api/health" target="_blank" rel="noreferrer">Trạng thái hệ thống ↗</a>
-    </section>
-  </div>
-
-  <div class="container footer-bottom">
-    <p>© <%= currentYear %> Football Booking System.</p>
-    <p>Node.js · Express · PostgreSQL</p>
+<footer class="fb-footer" data-ui="d3" id="lien-he" tabindex="-1">
+  <div class="fb-container">
+    <div class="fb-footer-grid">
+      <div class="fb-signature">
+        <a href="/" class="fb-brand">
+          <img src="/images/d3/brand/logo-white.svg" width="32" height="32" alt="">
+          Football Booking
+        </a>
+        <p>Chọn đúng sân. Ra sân đúng giờ.</p>
+      </div>
+      <nav aria-labelledby="explore-title">
+        <h2 id="explore-title">Khám phá</h2>
+        <a href="/">Trang chủ</a>
+        <a href="/san-bong">Tìm sân</a>
+        <a href="/#quy-trinh">Cách đặt sân</a>
+      </nav>
+      <nav aria-labelledby="project-title">
+        <h2 id="project-title">Dự án</h2>
+        <a href="https://github.com/tuyennt-hust/FootballBookingSystem" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="/api/health" target="_blank" rel="noreferrer">Trạng thái hệ thống</a>
+      </nav>
+    </div>
+    <div class="fb-legal">
+      <span>© <%= currentYear %> Football Booking</span>
+      <span>Hà Nội, Việt Nam</span>
+    </div>
   </div>
 </footer>

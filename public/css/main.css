@@ -90,16 +90,14 @@ code {
   margin-bottom: 34px;
 }
 
-.section-heading h2,
-.cta-card h2 {
+.section-heading h2 {
   margin: 8px 0 12px;
   font-size: clamp(1.9rem, 4vw, 2.75rem);
   line-height: 1.18;
   letter-spacing: -0.04em;
 }
 
-.section-heading p,
-.cta-card p {
+.section-heading p {
   margin: 0;
   color: var(--muted);
 }
@@ -393,27 +391,6 @@ select:focus-visible {
   min-width: 144px;
 }
 
-.hero-stats {
-  display: flex;
-  margin-top: 30px;
-  gap: 36px;
-}
-
-.hero-stats div {
-  display: grid;
-  gap: 1px;
-}
-
-.hero-stats strong {
-  color: var(--green-800);
-  font-size: 1.45rem;
-}
-
-.hero-stats span {
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-
 .hero-visual {
   position: relative;
   min-height: 490px;
@@ -604,83 +581,6 @@ select:focus-visible {
   min-height: 40px;
   padding: 0.6rem 0.7rem;
   font-size: 0.75rem;
-}
-
-.process-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
-}
-
-.process-card {
-  position: relative;
-  overflow: hidden;
-  min-height: 260px;
-  padding: 30px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: #fff;
-}
-
-.process-number {
-  position: absolute;
-  top: 8px;
-  right: 18px;
-  color: var(--green-50);
-  font-size: 4.6rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.process-icon {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  width: 54px;
-  height: 54px;
-  margin-bottom: 25px;
-  border-radius: 16px;
-  color: #fff;
-  background: var(--green-600);
-  box-shadow: 0 12px 24px rgba(25, 135, 84, 0.2);
-  font-size: 1.4rem;
-  place-items: center;
-}
-
-.process-card h3 {
-  position: relative;
-  z-index: 1;
-  margin: 0 0 10px;
-  font-size: 1.2rem;
-}
-
-.process-card p {
-  position: relative;
-  z-index: 1;
-  margin: 0;
-  color: var(--muted);
-}
-
-.cta-section {
-  padding-top: 32px;
-}
-
-.cta-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 40px;
-  padding: 48px 54px;
-  border-radius: var(--radius-lg);
-  color: #fff;
-  background:
-    radial-gradient(circle at 80% 10%, rgba(190, 242, 100, 0.22), transparent 25%),
-    linear-gradient(135deg, var(--green-900), var(--green-600));
-  box-shadow: var(--shadow-md);
-}
-
-.cta-card p {
-  color: rgba(255, 255, 255, 0.78);
 }
 
 .page-hero {
@@ -875,65 +775,12 @@ select:focus-visible {
   place-items: center;
 }
 
-.site-footer {
-  margin-top: 88px;
-  padding: 64px 0 20px;
-  color: rgba(255, 255, 255, 0.78);
-  background: var(--green-950);
-}
-
-.footer-grid {
-  display: grid;
-  grid-template-columns: 1.6fr 0.7fr 1fr;
-  gap: 54px;
-}
-
 .brand-light {
   color: #fff;
 }
 
 .brand-light .brand-copy small {
   color: rgba(255, 255, 255, 0.55);
-}
-
-.footer-brand > p {
-  max-width: 470px;
-}
-
-.site-footer h2 {
-  margin: 0 0 15px;
-  color: #fff;
-  font-size: 0.95rem;
-}
-
-.site-footer section:not(.footer-brand) {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.site-footer section p,
-.site-footer section a {
-  margin: 0;
-  font-size: 0.82rem;
-}
-
-.site-footer a:hover {
-  color: var(--lime);
-}
-
-.footer-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 48px;
-  padding-top: 19px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 0.76rem;
-}
-
-.footer-bottom p {
-  margin: 0;
 }
 
 .error-page {
@@ -1073,10 +920,6 @@ select:focus-visible {
     margin-inline: auto;
   }
 
-  .hero-stats {
-    justify-content: center;
-  }
-
   .hero-visual {
     width: min(100%, 570px);
     min-height: 470px;
@@ -1116,10 +959,6 @@ select:focus-visible {
     border-bottom: 1px solid var(--line);
   }
 
-  .hero-stats {
-    gap: 20px;
-  }
-
   .hero-visual {
     min-height: 390px;
   }
@@ -1134,31 +973,20 @@ select:focus-visible {
   }
 
   .heading-row,
-  .cta-card,
   .page-hero-inner,
-  .listing-toolbar,
-  .footer-bottom {
+  .listing-toolbar {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .pitch-grid,
-  .process-grid,
-  .footer-grid {
+  .pitch-grid {
     grid-template-columns: 1fr;
-  }
-
-  .cta-card {
-    padding: 34px 28px;
   }
 
   .page-hero-icon {
     display: none;
   }
 
-  .site-footer {
-    margin-top: 64px;
-  }
 }
 
 @media (max-width: 520px) {
@@ -1172,19 +1000,6 @@ select:focus-visible {
 
   .hero-content h1 {
     font-size: 2.45rem;
-  }
-
-  .hero-stats {
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .hero-stats strong {
-    font-size: 1.15rem;
-  }
-
-  .hero-stats span {
-    font-size: 0.65rem;
   }
 
   .hero-visual {
@@ -1830,7 +1645,6 @@ select:focus-visible {
     flex-direction: column;
   }
 }
-
 
 /* =====================================================
    PHAN 4 - CHI TIET SAN VA LICH TRONG
