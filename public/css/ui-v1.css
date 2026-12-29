@@ -442,7 +442,7 @@ textarea {
 }
 .filter-field label { color: #718078; text-transform: uppercase; letter-spacing: .07em; font-size: .65rem; }
 .filter-field input,
-.filter-field select { min-height: 48px; border-radius: 12px; }
+.filter-field select { min-height: 48px; border-radius: var(--radius-sm); }
 .listing-toolbar { margin-top: 38px; }
 .listing-toolbar h2 { color: #163128; font-size: 1.36rem; letter-spacing: -.025em; }
 .filter-active-badge { border: 1px solid #cfe7d8; background: #eaf8ef; }
@@ -529,8 +529,8 @@ textarea {
 .form-field > span { color: #4f6258; font-size: .78rem; }
 .form-field input,
 .form-field select,
-.form-field textarea { min-height: 49px; border-radius: 12px; }
-.password-field { border-radius: 12px; }
+.form-field textarea { min-height: 49px; border-radius: var(--radius-sm); }
+.password-field { border-radius: var(--radius-sm); }
 .auth-submit { min-height: 50px; margin-top: 4px; }
 .auth-switch { color: #738178; }
 .demo-account {
@@ -1383,7 +1383,6 @@ textarea {
   .dashboard-section-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
   .owner-stat-grid-v2,
   .admin-stat-grid-v2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .admin-stat-grid-v2 .admin-stat-revenue { grid-column: span 2; }
   .admin-dashboard-grid-v2 { grid-template-columns: 1fr; }
   .account-overview-strip { grid-template-columns: 1fr; }
 }

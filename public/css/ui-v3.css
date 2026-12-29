@@ -29,10 +29,6 @@
 .owner-dashboard-v2 .dashboard-section-heading {
   margin-bottom: 26px;
 }
-.owner-stat-card-v2,
-.admin-stat-grid-v2 article {
-  min-width: 0;
-}
 
 /* Admin navigation is a proper persistent control bar rather than the bottom
    edge of the hero, so it never appears as a cropped strip while scrolling. */
@@ -152,9 +148,6 @@
 @media (max-width: 800px) {
   .admin-stat-grid-v2 {
     grid-template-columns: repeat(2, minmax(0,1fr));
-  }
-  .admin-stat-grid-v2 .admin-stat-revenue {
-    grid-column: span 2;
   }
 }
 
