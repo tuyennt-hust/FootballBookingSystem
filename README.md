@@ -218,7 +218,36 @@ FootballBookingSystem/
 └── README.md
 ```
 
-## Getting Started (local demo only)
+## Quick Demo
+
+Use Node.js 24, npm and a running local Docker engine with Linux containers
+and Compose v2 or later. From a fresh clone, run:
+
+```sh
+npm ci
+npm run demo
+```
+
+Open [the local demo](http://127.0.0.1:3083/) after the ready message.
+Use [Demo Accounts](#demo-accounts) to sign in as a customer (`khach01`),
+pitch owner (`chusan01`) or administrator (`admin`). These are public
+sample accounts. Keep the demo private and use only fictional inputs.
+
+The launcher uses Docker directly. It creates a fresh PostgreSQL 17.12
+container and temporary upload directory without a personal database or
+`.env`. Press Ctrl+C to discard the session. A new run starts from the
+original data. If startup fails, free port 3083, check `docker version`
+and access to `postgres:17.12`, then retry. After a forced exit the
+container expires after a few minutes while Docker is running. Temporary
+uploads can remain in the system temp directory under the printed run ID.
+
+Names, venues, locations and transactions are synthetic. The generated
+homepage photographs illustrate fictional pitches. They do not identify
+verified businesses. Search preserves Vietnamese accents. Try “Bách Khoa”.
+The [production provisioning process](docs/Deployment.md) excludes demo
+accounts and fixtures.
+
+## Getting Started (manual local demo)
 
 **Production operators:** follow [Deployment](docs/Deployment.md) instead. The local demo creates public sample accounts, including an active administrator. Keep it private. Regression uses separate disposable databases.
 

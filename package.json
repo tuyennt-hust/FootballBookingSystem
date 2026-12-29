@@ -5,6 +5,7 @@
   "description": "Role-based football pitch booking and management platform built with Node.js, Express, EJS and PostgreSQL",
   "main": "src/server.js",
   "scripts": {
+    "demo": "node scripts/demo.js",
     "regression": "node scripts/regression/run.js",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
