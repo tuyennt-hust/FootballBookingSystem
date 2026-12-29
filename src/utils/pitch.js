@@ -23,7 +23,12 @@ function pitchStatusMeta(status) {
   return STATUS_META[status] || { label: status || 'Không xác định', className: 'status-inactive' };
 }
 
+function pitchTypeLabel(type) {
+  return type.replace(/^San (5|7|11) nguoi$/, 'Sân $1 người');
+}
+
 module.exports = {
+  pitchTypeLabel,
   getPitchImage,
   pitchStatusMeta,
   PITCH_STATUSES,

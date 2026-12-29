@@ -1,6 +1,8 @@
 const { normalizePage, pageBounds, pageMetadata } = require('../utils/pagination');
 const pitchRepository = require('../repositories/pitchRepository');
 const AppError = require('../utils/AppError');
+const config = require('../config/env');
+const { demoEnabled, createFeaturedImageResolver } = require('../utils/featuredImage');
 const {
   addDays,
   formatDateInput,
@@ -10,7 +12,7 @@ const {
   timeToMinutes,
 } = require('../utils/dateTime');
 
-const { getPitchImage, PITCH_TYPES } = require('../utils/pitch');
+const { getPitchImage, pitchTypeLabel, PITCH_TYPES } = require('../utils/pitch');
 const SORT_OPTIONS = {
   default: 'sb.ma_san ASC',
   price_asc: 'sb.gia_thue ASC, sb.ten_san ASC, sb.ma_san ASC',
@@ -147,15 +149,22 @@ module.exports = {
     return pitchRepository.healthCheck();
   },
 
-  async getHomePageData() {
-    const [featuredPitches, areas, stats] = await Promise.all([
+  async getHomePageData(hasUpload) {
+    const [featuredPitches, areas, stats, demoRows] = await Promise.all([
       pitchRepository.findFeatured(6),
       pitchRepository.findAreas(),
       pitchRepository.getPublicStats(),
+      demoEnabled(config) ? pitchRepository.findDemoIdentities() : [],
     ]);
 
+    const resolveImage = createFeaturedImageResolver(demoRows, hasUpload);
     return {
-      featuredPitches: featuredPitches.map(mapPitch),
+      pitchTypeLabel,
+      featuredPitches: featuredPitches.map(pitch => ({
+        ...pitch,
+        gia_thue: Number(pitch.gia_thue),
+        ...resolveImage(pitch),
+      })),
       areas,
       stats,
       pitchTypes: PITCH_TYPES,

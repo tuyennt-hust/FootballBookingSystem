@@ -24,6 +24,15 @@ const BASE_PUBLIC_SELECT = `
 module.exports = {
   healthCheck: db.healthCheck,
 
+  // One extra row disqualifies an expanded database without reading the whole table.
+  async findDemoIdentities() {
+    const { rows } = await db.query(`
+      SELECT ma_san, ten_san, dia_chi, loai_san, gia_thue, trang_thai, ma_chu_san, ma_khu_vuc
+      FROM san_bong ORDER BY ma_san LIMIT 41
+    `);
+    return rows;
+  },
+
   async findFeatured(limit = 6) {
     const result = await db.query(
       `${BASE_PUBLIC_SELECT}

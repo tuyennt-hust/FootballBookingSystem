@@ -324,3 +324,86 @@
   [data-ui="d3"] .fb-actions { margin: 0; gap: 2vw; }
   [data-ui="d3"] .fb-name { max-width: 10vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* Homepage search and featured pitches */
+[data-ui="d3"] .fb-finder { border-bottom: 1px solid var(--fb-divider); }
+[data-ui="d3"] .fb-finder .fb-search { padding-block: 10px; gap: 8px; border: 0; }
+[data-ui="d3"] .fb-filter {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 20px;
+  align-items: center;
+  position: relative;
+  column-gap: 12px;
+  min-height: 48px;
+  color: var(--fb-green);
+}
+[data-ui="d3"] .fb-filter > :first-child { grid-area: 1 / 1 / 3; width: 100%; }
+[data-ui="d3"] .fb-filter label {
+  grid-column: 2;
+  color: var(--fb-text);
+  font: var(--fb-bold) var(--fb-small)/1.35 var(--fb-font);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  margin: 0;
+}
+[data-ui="d3"] .fb-filter select {
+  grid-area: 1 / 1 / 3 / -1;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 48px;
+  padding: 21px 32px 0 38px;
+  background: transparent;
+  color: var(--fb-secondary);
+  border: 0;
+  border-radius: var(--fb-radius);
+  font: 400 1rem/1.35 var(--fb-font);
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+[data-ui="d3"] .fb-filter > :not(select) { pointer-events: none; }
+[data-ui="d3"] .fb-filter label { grid-row: 1; align-self: start; }
+[data-ui="d3"] .fb-filter > :last-child { grid-area: 1 / 3 / 3; color: var(--fb-text); }
+[data-ui="d3"] .fb-finder .fb-btn { min-height: 48px; font-weight: var(--fb-bold); }
+[data-ui="d3"] .fb-featured { padding-block: 24px 8px; }
+[data-ui="d3"] .fb-section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
+[data-ui="d3"] .fb-section-head .fb-link { text-decoration: none; }
+[data-ui="d3"] .fb-list { display: grid; gap: 24px; }
+[data-ui="d3"] .fb-list .fb-pitch { gap: 0; }
+[data-ui="d3"] .fb-detail { display: grid; gap: 12px; color: var(--fb-text); }
+[data-ui="d3"] .fb-detail .fb-photo { height: auto; object-position: center; }
+[data-ui="d3"] .fb-detail .fb-title { flex: 1 1 7rem; color: var(--fb-text); }
+[data-ui="d3"] .fb-detail .fb-price { color: var(--fb-green); white-space: normal; }
+[data-ui="d3"] .fb-price small { font-size: .75rem; color: var(--fb-muted); font-weight: var(--fb-medium); white-space: nowrap; }
+[data-ui="d3"] .fb-location { display: flex; align-items: baseline; flex-wrap: wrap; font-size: var(--fb-small); color: var(--fb-secondary); }
+[data-ui="d3"] .fb-location a { color: inherit; padding-block: 11px; min-height: var(--fb-control); min-width: var(--fb-control); }
+[data-ui="d3"] .fb-location > span:not(:first-child)::before { content: "·"; margin-inline: 8px; }
+[data-ui="d3"] .fb-location a:hover,
+[data-ui="d3"] .fb-section-head a:hover,
+[data-ui="d3"] .fb-detail:hover .fb-title { color: var(--fb-green); text-decoration: underline; text-underline-offset: .2em; }
+
+@media (min-width: 640px) {
+  [data-ui="d3"] .fb-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-ui="d3"] .fb-finder .fb-search {
+    min-height: 92px;
+    grid-template-columns: 1fr 1fr minmax(168px, .8fr);
+    gap: clamp(16px, 3vw, 48px);
+  }
+  [data-ui="d3"] .fb-filter { border-right: 1px solid var(--fb-divider); padding-right: 16px; }
+  [data-ui="d3"] .fb-filter label { font-size: 1rem; }
+  [data-ui="d3"] .fb-featured { padding-top: 40px; }
+  [data-ui="d3"] .fb-section-head { margin-bottom: 24px; }
+  [data-ui="d3"] .fb-section-head .fb-link { font-size: 1rem; }
+}
+@media (min-width: 1024px) {
+  [data-ui="d3"] .fb-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  [data-ui="d3"] .fb-finder .fb-btn { min-height: 56px; font-size: var(--fb-title); }
+  [data-ui="d3"] .fb-filter { padding-right: 3vw; }
+  [data-ui="d3"] .fb-detail .fb-title { font-size: clamp(1.125rem, 1.45vw, 1.375rem); }
+  [data-ui="d3"] .fb-detail .fb-price { font-size: var(--fb-title); }
+  [data-ui="d3"] .fb-location { font-size: var(--fb-body); }
+  [data-ui="d3"] .fb-section-head .fb-heading { font-weight: 800; }
+  [data-ui="d3"] .fb-filter label { font-size: var(--fb-title); }
+}

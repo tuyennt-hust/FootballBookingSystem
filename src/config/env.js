@@ -29,6 +29,7 @@ function readRequired(name, fallback = '') {
 }
 
 const config = {
+  demoPhotos: process.env.DEMO_PITCH_PHOTOS === 'true',
   nodeEnv: process.env.NODE_ENV || 'development',
   port: readNumber('PORT', 3000),
   session: {

@@ -64,17 +64,21 @@ function resolveManagedUploadPath(imageUrl) {
   return candidate;
 }
 
-function servePitchImage(req, res) {
-  const file = resolveManagedUploadPath(PUBLIC_UPLOAD_PREFIX + req.params.filename);
-  if (!file) return res.sendStatus(404);
+function readablePitchFile(imageUrl) {
+  const file = resolveManagedUploadPath(imageUrl);
+  if (!file) return null;
   try {
     verifyDirectory(getPitchUploadDir());
     const stat = fs.lstatSync(file);
-    if (!stat.isFile() || stat.nlink !== 1) return res.sendStatus(404);
+    return stat.isFile() && stat.nlink === 1 ? file : null;
   } catch {
-    return res.sendStatus(404);
+    return null;
   }
-  return res.sendFile(file);
+}
+
+function servePitchImage(req, res) {
+  const file = readablePitchFile(PUBLIC_UPLOAD_PREFIX + req.params.filename);
+  return file ? res.sendFile(file) : res.sendStatus(404);
 }
 
 function removeManagedFileAtPath(targetPath, reason) {
@@ -288,6 +292,7 @@ function cleanupUncommittedUpload(req, res, next) {
 module.exports = {
   persistPitchUpload,
   servePitchImage,
+  hasPitchImage: imageUrl => Boolean(readablePitchFile(imageUrl)),
   cleanupUncommittedUpload,
   ensurePitchUploadDir,
   getPitchUploadDir,
