@@ -26,6 +26,30 @@ async function exercise() {
   // Only compare slices of lists with unique ordering keys.
   const expected = await db.query('SELECT ma_san FROM san_bong ORDER BY ma_san');
   assert.equal(expected.rowCount, large ? 100 : 40);
+  if (!large) {
+    for (const [q, count] of Object.entries({
+      'Bách Khoa': 5, 'BÁCH KHOA': 5, 'bach khoa': 0, 'BACH KHOA': 0,
+      'Cầu Giấy': 4, 'cau giay': 0, 'Đống Đa': 5, 'dong da': 0,
+    })) {
+      const page = await pitchService.getPublicPitchList({ q });
+      assert.equal(page.pagination.totalItems, count, q);
+    }
+    const area = await pitchService.getPublicPitchList({ area: 'KV03' });
+    assert.deepEqual(area.pitches.map(p => p.ma_san), ['S03', 'S11', 'S19', 'S35']);
+    for (const [sort, order] of Object.entries({
+      name_asc: 'ten_san, ma_san',
+      price_asc: 'gia_thue, ten_san, ma_san',
+      price_desc: 'gia_thue DESC, ten_san, ma_san',
+    })) {
+      const all = await db.query("SELECT ma_san FROM san_bong WHERE trang_thai='Hoat dong' ORDER BY " + order);
+      const actual = [];
+      for (let page = 1; page <= 4; page++) {
+        const result = await pitchService.getPublicPitchList({ sort, page: String(page) });
+        actual.push(...result.pitches.map(p => p.ma_san));
+      }
+      assert.deepEqual(actual, all.rows.map(p => p.ma_san));
+    }
+  }
   const ids = [];
   for (let offset = 0; offset < expected.rowCount; offset += 12) {
     const page = await admin.findPitches({ limit: 12, offset });

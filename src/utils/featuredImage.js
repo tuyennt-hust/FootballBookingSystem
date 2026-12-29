@@ -2,7 +2,7 @@ const { createHash } = require('node:crypto');
 const { getPitchImage } = require('./pitch');
 
 // Ordered identities in database/fixtures/02_seed.sql. Exclude image_url so uploads win.
-const SEED_HASH = '427c7bb4c9fc20a2b29c6dc7a6643b0487f70354ea66cdb41b10baa8a25ef70f';
+const SEED_HASH = 'f47cdd6c8e587d8723bc915fae59a23991c28f240d8135cea7af16e1e5edd1dc';
 
 function demoEnabled(config) {
   return config.demoPhotos === true && ['development', 'test'].includes(config.nodeEnv)

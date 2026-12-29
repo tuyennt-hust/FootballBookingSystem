@@ -10,11 +10,21 @@ const featuredImage = (pitch, rows, exists) => createFeaturedImageResolver(rows,
 
 const fields = ['ma_san', 'ten_san', 'dia_chi', 'loai_san', 'gia_thue', 'trang_thai', 'ma_chu_san', 'ma_khu_vuc'];
 const pitches = fs.readFileSync('database/fixtures/02_seed.sql', 'utf8').split(/\r?\n/)
-  .filter(line => /^\('S\d+', 'San bong /.test(line))
+  .filter(line => /^\('S\d+', '/.test(line))
   .map(line => {
     const values = line.slice(1, -2).replaceAll("'", '').split(', ');
     return Object.fromEntries(fields.map((key, i) => [key, values[i]]));
   });
+
+test('demo venues have distinct Vietnamese names and illustrative street addresses', () => {
+  for (const field of ['ten_san', 'dia_chi']) {
+    assert.equal(new Set(pitches.map(p => p[field])).size, 40);
+    for (const pitch of pitches) {
+      assert.match(pitch[field], /[^\x00-\x7f]/);
+      assert.equal(pitch[field], pitch[field].normalize('NFC'));
+    }
+  }
+});
 
 test('demo photography requires explicit opt-in and a local non-production database', () => {
   const local = { nodeEnv: 'development', database: { host: 'localhost' }, demoPhotos: true };
