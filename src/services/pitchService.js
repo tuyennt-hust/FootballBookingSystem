@@ -28,13 +28,15 @@ function normalizeText(value, maxLength = 100) {
   return value.trim().slice(0, maxLength);
 }
 
+function searchText(value, limit) {
+  // Never send a split surrogate or an embedded NUL to PostgreSQL.
+  return normalizeText(value, limit).replace(/[\uD800-\uDBFF]$/, '').replace(/\0/g, '\uFFFD');
+}
+
 function listingFilters(query) {
   // Apply the existing 100 UTF-16 unit limit after canonical composition.
-  // Never send a split surrogate or an embedded NUL to PostgreSQL.
-  const keyword = typeof query.q === 'string'
-    ? normalizeText(query.q.normalize('NFC')).replace(/[\uD800-\uDBFF]$/, '').replace(/\0/g, '\uFFFD')
-    : '';
-  const areaId = normalizeText(query.area, 20);
+  const keyword = typeof query.q === 'string' ? searchText(query.q.normalize('NFC'), 100) : '';
+  const areaId = searchText(query.area, 20);
   const requestedPitchType = normalizeText(query.type, 30);
   const pitchType = PITCH_TYPES.includes(requestedPitchType) ? requestedPitchType : '';
   const requestedSort = normalizeText(query.sort, 20) || 'default';

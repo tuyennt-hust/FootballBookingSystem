@@ -12,7 +12,7 @@
 .fb-criteria:has(.fb-reset) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) auto; }
 .fb-choices { grid-template-columns: 1.25fr 1fr auto; }
 .fb-listing .fb-field { margin: 0; }
-.fb-listing .fb-input { height: 46px; }
+.fb-listing .fb-input { height: max(46px, 1.5em + 18px); }
 .fb-listing .fb-criteria .fb-btn { min-height: 46px; font-size: 1rem; }
 .fb-listing .fb-quick, .fb-listing .fb-options[open] summary,
 .fb-listing .fb-apply span:last-child { display: none; }

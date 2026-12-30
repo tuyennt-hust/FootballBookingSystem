@@ -40,6 +40,7 @@ test('single-page listing uses the shared card and limits reset and pagination t
 });
 
 test('listing checks each upload without repeating the page or area queries', async t => {
+  t.mock.method(repository, 'findDemoIdentities', async () => []);
   const rows = ['ok', 'missing'].map(name => ({ ...pitch, image_url: '/uploads/pitches/' + name }));
   const list = t.mock.method(repository, 'findPublicPitches', async () => ({ rows, total: 2 }));
   const areas = t.mock.method(repository, 'findAreas', async () => []);
@@ -47,6 +48,15 @@ test('listing checks each upload without repeating the page or area queries', as
   assert.deepEqual(result.pitches.map(p => p.imageUrl), ['/uploads/pitches/ok', '/images/pitch-5.svg']);
   assert.equal(list.mock.callCount(), 1);
   assert.equal(areas.mock.callCount(), 1);
+});
+
+test('malformed area filters stay restrictive and safe for PostgreSQL text parameters', async t => {
+  t.mock.method(repository, 'findAreas', async () => []);
+  t.mock.method(repository, 'findDemoIdentities', async () => []);
+  const list = t.mock.method(repository, 'findPublicPitches', async () => ({ rows: [], total: 0 }));
+  const result = await service.getPublicPitchList({ area: 'KV01\0' });
+  assert.equal(list.mock.calls[0].arguments[0].areaId, 'KV01\uFFFD');
+  assert.equal(result.filters.areaId, 'KV01\uFFFD');
 });
 
 test('a bookmark past the final page reuses the count and fetches the final slice', async t => {
