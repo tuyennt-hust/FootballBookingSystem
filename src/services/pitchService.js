@@ -28,6 +28,32 @@ function normalizeText(value, maxLength = 100) {
   return value.trim().slice(0, maxLength);
 }
 
+function listingFilters(query) {
+  // Apply the existing 100 UTF-16 unit limit after canonical composition.
+  // Never send a split surrogate or an embedded NUL to PostgreSQL.
+  const keyword = typeof query.q === 'string'
+    ? normalizeText(query.q.normalize('NFC')).replace(/[\uD800-\uDBFF]$/, '').replace(/\0/g, '\uFFFD')
+    : '';
+  const areaId = normalizeText(query.area, 20);
+  const requestedPitchType = normalizeText(query.type, 30);
+  const pitchType = PITCH_TYPES.includes(requestedPitchType) ? requestedPitchType : '';
+  const requestedSort = normalizeText(query.sort, 20) || 'default';
+  const sort = Object.prototype.hasOwnProperty.call(SORT_OPTIONS, requestedSort) ? requestedSort : 'default';
+  const page = Math.min(normalizePage(query.page), Math.ceil(Number.MAX_SAFE_INTEGER / PAGE_SIZE));
+  return { keyword, areaId, pitchType, sort, page };
+}
+
+function listingContext(query) {
+  const { keyword, areaId, pitchType, sort, page } = listingFilters(query);
+  const params = new URLSearchParams();
+  if (keyword) params.set('q', keyword);
+  if (areaId) params.set('area', areaId);
+  if (pitchType) params.set('type', pitchType);
+  if (sort !== 'default') params.set('sort', sort);
+  if (page > 1) params.set('page', page);
+  return params;
+}
+
 function normalizePitchId(value) {
   const pitchId = normalizeText(value, 20).toUpperCase();
   if (!/^[A-Z0-9_-]+$/.test(pitchId)) {
@@ -104,7 +130,7 @@ function mapAvailability(slot, selectedDate, now = new Date()) {
   };
 }
 
-async function getPitchDetailData(rawPitchId, query = {}, now = new Date()) {
+async function readSchedule(rawPitchId, query, now) {
   const pitchId = normalizePitchId(rawPitchId);
   const dateRange = normalizeBookingDate(query.date, now);
   const pitchRecord = await pitchRepository.findPublicById(pitchId);
@@ -113,17 +139,13 @@ async function getPitchDetailData(rawPitchId, query = {}, now = new Date()) {
     throw new AppError('Không tìm thấy sân đang hoạt động.', 404, 'PITCH_NOT_FOUND');
   }
 
-  const [slotRecords, relatedRecords] = await Promise.all([
-    pitchRepository.findAvailability(pitchId, dateRange.bookingDate),
-    pitchRepository.findRelated(pitchId, pitchRecord.ma_khu_vuc, 3),
-  ]);
+  const slotRecords = await pitchRepository.findAvailability(pitchId, dateRange.bookingDate);
 
   const availability = slotRecords.map((slot) => mapAvailability(slot, dateRange.bookingDate, now));
 
   return {
     pitch: mapPitch(pitchRecord),
     availability,
-    relatedPitches: relatedRecords.map(mapPitch),
     selectedDate: dateRange.bookingDate,
     selectedDateLabel: formatDateLabel(dateRange.bookingDate),
     minDate: dateRange.minDate,
@@ -132,8 +154,29 @@ async function getPitchDetailData(rawPitchId, query = {}, now = new Date()) {
   };
 }
 
+async function getPitchDetailData(pitchId, query = {}, now = new Date(), hasUpload) {
+  const data = await readSchedule(pitchId, query, now);
+  const [related, demoRows] = await Promise.all([
+    pitchRepository.findRelated(data.pitch.ma_san, data.pitch.ma_khu_vuc, 3),
+    demoEnabled(config) ? pitchRepository.findDemoIdentities() : [],
+  ]);
+  const [pitch, ...relatedPitches] = mapCards([data.pitch, ...related], demoRows, hasUpload);
+  const listingParams = listingContext(query);
+  return {
+    ...data,
+    pitch,
+    pitchTypeLabel,
+    relatedPitches,
+    listingParams,
+    listingUrl: listingParams.size ? '/san-bong?' + listingParams : '/san-bong',
+    tomorrow: formatDateInput(addDays(now, 1)),
+    nextDate: data.selectedDate < data.maxDate
+      ? formatDateInput(addDays(parseDateInput(data.selectedDate), 1)) : null,
+  };
+}
+
 async function getBookingSelection({ pitchId, date, slotId }, now = new Date()) {
-  const detail = await getPitchDetailData(pitchId, { date }, now);
+  const detail = await readSchedule(pitchId, { date }, now);
   const normalizedSlotId = normalizeText(slotId, 20).toUpperCase();
   const slot = detail.availability.find((item) => item.ma_khung_gio === normalizedSlotId);
 
@@ -174,17 +217,7 @@ module.exports = {
   },
 
   async getPublicPitchList(query = {}, hasUpload) {
-    // Apply the existing 100 UTF-16 unit limit after canonical composition.
-    // Never send a split surrogate or an embedded NUL to PostgreSQL.
-    const keyword = typeof query.q === 'string'
-      ? normalizeText(query.q.normalize('NFC')).replace(/[\uD800-\uDBFF]$/, '').replace(/\0/g, '\uFFFD')
-      : '';
-    const areaId = normalizeText(query.area, 20);
-    const requestedPitchType = normalizeText(query.type, 30);
-    const pitchType = PITCH_TYPES.includes(requestedPitchType) ? requestedPitchType : '';
-    const requestedSort = normalizeText(query.sort, 20) || 'default';
-    const sort = Object.prototype.hasOwnProperty.call(SORT_OPTIONS, requestedSort) ? requestedSort : 'default';
-    const page = Math.min(normalizePage(query.page), Math.ceil(Number.MAX_SAFE_INTEGER / PAGE_SIZE));
+    const { keyword, areaId, pitchType, sort, page } = listingFilters(query);
 
     const [pitchResult, areas, demoRows] = await Promise.all([
       pitchRepository.findPublicPitches({
@@ -215,17 +248,8 @@ module.exports = {
 
   getPublicPitchDetail: getPitchDetailData,
 
-  async getPublicAvailability(pitchId, query = {}) {
-    const detail = await getPitchDetailData(pitchId, query);
-    return {
-      pitch: detail.pitch,
-      selectedDate: detail.selectedDate,
-      selectedDateLabel: detail.selectedDateLabel,
-      minDate: detail.minDate,
-      maxDate: detail.maxDate,
-      availableCount: detail.availableCount,
-      availability: detail.availability,
-    };
+  getPublicAvailability(pitchId, query = {}) {
+    return readSchedule(pitchId, query, new Date());
   },
 
   getBookingSelection,

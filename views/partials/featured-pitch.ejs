@@ -1,5 +1,5 @@
 <article class="fb-pitch">
-  <a class="fb-detail" href="/san-bong/<%= encodeURIComponent(pitch.ma_san) %>">
+  <a class="fb-detail" href="/san-bong/<%= encodeURIComponent(pitch.ma_san) %><%= locals.listingSuffix || '' %>">
     <img class="fb-photo" src="<%= pitch.imageUrl %>" alt="" width="480" height="250"
          <% if (pitch.imageSrcset) { %>
            srcset="<%= pitch.imageSrcset %>"

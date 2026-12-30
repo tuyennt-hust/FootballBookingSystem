@@ -155,7 +155,7 @@ module.exports = {
        WHERE sb.trang_thai = 'Hoat dong'
          AND sb.ma_san <> $1
          AND sb.ma_khu_vuc = $2
-       ORDER BY sb.ten_san
+       ORDER BY sb.ten_san, sb.ma_san
        LIMIT $3`,
       [pitchId, areaId, limit],
     );

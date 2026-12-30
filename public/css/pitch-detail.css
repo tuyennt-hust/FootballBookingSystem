@@ -1,0 +1,127 @@
+.fb-venue { padding-bottom: 40px; }
+.fb-venue .fb-crumbs, .fb-calendar-head, .fb-calendar-caption, .fb-confirm, .fb-time-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--fb-secondary);
+  font-size: var(--fb-small);
+}
+.fb-venue .fb-crumbs { justify-content: start; gap: 12px; padding-block: 12px; }
+.fb-venue .fb-crumbs a { text-decoration: none; }
+.fb-venue .fb-crumbs a:hover { text-decoration: underline; }
+.fb-return span:last-child { display: none; }
+.fb-venue-grid {
+  display: grid;
+  grid-template-columns: 44% minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: clamp(32px, 4vw, 64px);
+}
+.fb-venue .fb-venue-info img { height: auto; aspect-ratio: 2.12; }
+.fb-venue-info p, .fb-venue .fb-owner { margin: 12px 0 0; }
+.fb-venue .fb-category { margin-block: 16px 10px; font-weight: var(--fb-semibold); color: var(--fb-green); }
+.fb-venue .fb-venue-info .fb-price { font-size: 1.5rem; color: var(--fb-green); white-space: normal; }
+.fb-venue .fb-owner { font-size: var(--fb-small); color: var(--fb-secondary); }
+.fb-schedule {
+  grid-area: 1 / 2 / 3;
+  padding-left: clamp(24px, 3vw, 48px);
+  border-left: 1px solid var(--fb-divider);
+  scroll-margin-top: 12px;
+}
+.fb-venue h2.fb-heading { font-size: clamp(1.25rem, 1.65vw, 1.625rem); }
+.fb-days, .fb-day-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.fb-venue .fb-days .fb-btn { padding-inline: 4px; border-color: var(--fb-boundary); }
+.fb-venue .fb-days .fb-btn[aria-current], .fb-venue .fb-other-day[open] summary {
+  background: var(--fb-green); color: white; border-color: var(--fb-green);
+}
+.fb-days { align-items: start; }
+.fb-days summary { width: 100%; }
+.fb-days summary::-webkit-details-marker { display: none; }
+/* Expand from the third column across all three tracks and both gaps. */
+.fb-day-form {
+  width: calc(300% + 16px);
+  margin-left: calc(-200% - 16px);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  align-items: end;
+}
+.fb-day-form label { margin: 0; }
+.fb-venue .fb-day-form input { min-width: 0; max-width: 100%; }
+.fb-calendar-caption { margin-block: 12px; gap: 4px 12px; }
+.fb-calendar-caption time { color: var(--fb-brand); font-weight: var(--fb-semibold); }
+.fb-calendar-caption time::first-letter { text-transform: uppercase; }
+.fb-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fb-time {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: center;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 12px;
+  position: relative;
+  border: 1px solid var(--fb-green);
+  border-radius: var(--fb-radius);
+  color: var(--fb-text);
+  font-size: 1rem;
+  font-weight: 400;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.fb-time input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.fb-time:has(:focus-visible) { outline: 3px solid var(--fb-focus); outline-offset: 2px; }
+.fb-rate { text-align: right; font-weight: var(--fb-bold); color: var(--fb-green); }
+.fb-time-state { grid-column: 1 / -1; color: var(--fb-green); }
+.fb-peak { color: var(--fb-warning); background: #fff1cc; padding: 1px 5px; border-radius: 3px; font-size: .75rem; font-weight: var(--fb-semibold); }
+.fb-time:has(:disabled) { cursor: default; }
+.fb-time:not([data-state="available"]) { border-color: var(--fb-divider); background: var(--fb-canvas); color: var(--fb-secondary); }
+.fb-time:not([data-state="available"]) :is(.fb-rate,.fb-time-state) { color: inherit; }
+.fb-time:has(:enabled):hover { box-shadow: inset 0 0 0 1px var(--fb-green); }
+.fb-time:has(:checked) { background: var(--fb-brand); color: white; }
+.fb-time:has(:checked) :is(.fb-rate,.fb-time-state) { color: white; }
+.fb-chosen, .fb-picked, .fb-time:has(:checked) .fb-original, .has-selection .fb-prompt { display: none; }
+.fb-time:has(:checked) .fb-chosen, .has-selection .fb-picked { display: block; }
+.fb-confirm { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--fb-divider); }
+.fb-confirm [role="status"] { flex: 1 1 210px; }
+.fb-venue .fb-confirm .fb-btn { font-size: 1rem; }
+.fb-picked strong { color: var(--fb-brand); }
+.fb-nearby { margin-top: 32px; border-top: 1px solid var(--fb-divider); padding-top: 22px; }
+
+@media (scripting: none) {
+  .fb-confirm:has(noscript) [data-booking-submit] { display: none; }
+}
+@media (width < 1100px) {
+  .fb-time { font-size: .9375rem; padding-inline: 8px; }
+}
+@media (width < 960px) {
+  .fb-venue-grid { display: flex; flex-direction: column; }
+  .fb-schedule { border: 0; border-top: 1px solid var(--fb-divider); padding: 16px 0 0; margin-top: 16px; }
+  .fb-venue .fb-venue-info img { aspect-ratio: 3; }
+  .fb-venue .fb-crumbs { padding-block: 4px; }
+  .fb-venue .fb-crumbs > :not(.fb-return), .fb-return span:first-child { display: none; }
+  .fb-return span:last-child { display: inline; }
+  .fb-venue .fb-category { margin-block: 12px 6px; font-size: var(--fb-small); }
+  .fb-venue-info p { margin-top: 6px; }
+  .fb-venue .fb-venue-info .fb-price { font-size: 1.25rem; }
+}
+@media (width < 640px) {
+  .fb-venue .fb-venue-info h1 { font-size: 1.375rem; }
+  .fb-venue .fb-days .fb-btn { font-size: .8125rem; }
+  .fb-days { margin-top: 10px; }
+  .fb-calendar-caption { font-size: .8125rem; margin-block: 10px; }
+  .fb-times {
+    gap: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(max(49% - 4px, min(100%, 8.5rem)), 1fr));
+  }
+  .fb-time { grid-template-columns: 1fr; justify-items: center; gap: 2px; padding: 7px 2px; }
+  .fb-time-state { justify-content: center; font-size: .8125rem; gap: 4px; }
+  .fb-peak { font-size: .6875rem; padding-inline: 3px; }
+  .fb-confirm { display: grid; grid-template-columns: minmax(0, 1fr); text-align: center; }
+  .fb-venue .fb-confirm .fb-btn { width: 100%; min-height: 48px; }
+  .fb-venue .fb-nearby h2 { font-size: 1.125rem; }
+}

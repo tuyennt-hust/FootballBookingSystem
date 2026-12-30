@@ -1,6 +1,7 @@
 const { jsonHandler, moduleStatus } = require('../utils/httpHandlers');
 const pitchService = require('../services/pitchService');
 const { hasPitchImage } = require('../middlewares/uploadMiddleware');
+const { isCustomer } = require('../utils/serviceInput');
 
 module.exports = {
   status: moduleStatus('pitch', pitchService),
@@ -20,8 +21,9 @@ module.exports = {
 
   async detailPage(req, res, next) {
     try {
-      const data = await pitchService.getPublicPitchDetail(req.params.pitchId, req.query);
+      const data = await pitchService.getPublicPitchDetail(req.params.pitchId, req.query, new Date(), hasPitchImage);
       res.render('pitch/detail', {
+        canBook: !req.session.user || isCustomer(req.session.user),
         title: data.pitch.ten_san,
         pageDescription: `Xem thông tin và lịch trống của ${data.pitch.ten_san}.`,
         ...data,

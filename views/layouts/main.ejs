@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="/css/booking-foundation.css">
   <% if (currentPath === '/san-bong' || currentPath === '/san-bong/') { %>
     <link rel="stylesheet" href="/css/pitch-list.css">
+  <% } else if (currentPath.startsWith('/san-bong/')) { %>
+    <link rel="stylesheet" href="/css/pitch-detail.css">
   <% } %>
 </head>
 <body>

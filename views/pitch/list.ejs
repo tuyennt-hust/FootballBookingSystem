@@ -12,9 +12,10 @@
     if (filters.areaId) params.set('area', filters.areaId);
     if (filters.pitchType) params.set('type', filters.pitchType);
     if (filters.sort !== 'default') params.set('sort', filters.sort);
-    params.set('page', page);
-    return '/san-bong?' + params;
+    if (page) params.set('page', page);
+    return params.size ? '/san-bong?' + params : '/san-bong';
   };
+  const listingSuffix = pageUrl(pagination.page > 1 ? pagination.page : null).slice('/san-bong'.length);
 %>
 <section class="fb-listing" data-ui="d3" aria-labelledby="listing-title">
   <div class="fb-container">
@@ -82,7 +83,7 @@
     <% if (pitches.length) { %>
       <div class="fb-list">
         <% pitches.forEach(pitch => { %>
-          <%- include('../partials/featured-pitch', { pitch }) %>
+          <%- include('../partials/featured-pitch', { pitch, listingSuffix }) %>
         <% }) %>
       </div>
       <% if (pagination.totalPages > 1) { %>
