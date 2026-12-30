@@ -70,7 +70,7 @@
         <% if (!selectedServices.length) { %>
           <p class="invoice-empty-services">Chưa chọn dịch vụ bổ sung.</p>
         <% } else { %>
-          <% selectedServices.forEach((service) => { %>
+          <% selectedServices.forEach((service, index) => { %>
             <div class="invoice-service-line">
               <div>
                 <strong><%= service.icon %> <%= service.ten_dv %></strong>
@@ -78,10 +78,10 @@
               </div>
               <div class="invoice-service-price">
                 <strong><%= formatMoney(service.thanh_tien) %></strong>
-                <% if (actionState.canEditServices) { %>
-                  <form action="/dat-san/<%= encodeURIComponent(invoice.ma_dat_san) %>/dich-vu/<%= encodeURIComponent(service.ma_dich_vu) %>/xoa" method="post" data-confirm="Xóa <%= service.ten_dv %> khỏi hóa đơn?">
+                <% if (actionState.canEditServices && selectedServices[index + 1]?.ma_dich_vu !== service.ma_dich_vu) { %>
+                  <form action="/dat-san/<%= encodeURIComponent(invoice.ma_dat_san) %>/dich-vu/<%= encodeURIComponent(service.ma_dich_vu) %>/xoa" method="post" data-confirm="Xóa toàn bộ <%= service.ten_dv %> ở mọi mức giá khỏi hóa đơn?">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                    <button type="submit" class="invoice-remove-button">Xóa</button>
+                    <button type="submit" class="invoice-remove-button">Xóa tất cả <%= service.ten_dv %></button>
                   </form>
                 <% } %>
               </div>

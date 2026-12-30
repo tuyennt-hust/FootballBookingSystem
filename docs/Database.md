@@ -28,7 +28,7 @@ Production dùng [quy trình riêng](Deployment.md), không nạp `fixtures/02_s
 | `san_bong` | Thông tin sân, giá, trạng thái, chủ sân, khu vực, ảnh |
 | `dat_san` | Đơn đặt sân theo khách, sân, ngày và khung giờ |
 | `thanh_toan` | Hóa đơn 1-1 với đơn đặt sân |
-| `chi_tiet_dich_vu` | Bảng nối N-N giữa đơn và dịch vụ |
+| `chi_tiet_dich_vu` | Mỗi dòng lưu một bộ (ma_dat_san, ma_dich_vu, don_gia) |
 
 `web_session` không nằm trong `init/01_schema.sql`; bảng này do `connect-pg-simple` tự tạo khi web chạy.
 
@@ -141,6 +141,17 @@ Các migration hiện tại:
 - `database/migrations/004_booking_null_occupancy.sql` đồng bộ hàm đặt sân và trigger với index. Trạng thái NULL giữ chỗ. Báo cáo và điều kiện thanh toán vẫn xét trạng thái theo nghiệp vụ.
 - `database/migrations/005_payment_service_guards.sql` đồng bộ các điều kiện xác nhận, hủy, thêm dịch vụ và thanh toán.
 - `database/migrations/006_pitch_search.sql` thêm hàm chuẩn hóa và bốn cột sinh lưu riêng trên sân và khu vực. Xem [hướng dẫn nâng cấp](Deployment.md#upgrade) trước khi triển khai.
+- `database/migrations/007_service_price_history.sql` giữ nguyên số tiền đã ghi và tách chi tiết theo đơn giá.
+
+### Quy tắc hóa đơn từ 007
+
+Giá sân mới từ 0,01 đến 10.000.000 đồng, tối đa hai chữ số thập phân. PostgreSQL tính tiền sân một lần khi đặt, nhân 1,2 cho ca cao điểm rồi làm tròn tới hai chữ số. Đơn hủy có tổng hóa đơn bằng 0.
+
+Chỉ khách sở hữu đơn đã xác nhận và có hóa đơn chưa thanh toán mới được chỉnh dịch vụ hoặc ghi nhận thanh toán nội bộ. Thiếu hóa đơn hoặc trạng thái không rõ cũng chặn hủy trực tuyến. API đơn trả null ở các tổng hóa đơn bị thiếu. Đọc hóa đơn thiếu trả 404. Không suy diễn trạng thái từ số tiền.
+
+Gọi `fn_them_dich_vu_cho_don` với số lượng nguyên 1–20 mỗi lần. Giá lấy từ danh mục dưới khóa FOR SHARE. Cộng dồn cùng giá có thể vượt 20. Giá thay đổi tạo nhóm khác, quay lại giá cũ thì cộng vào nhóm cũ. Mảng selectedServices có thể lặp mã dịch vụ. Dùng cả mã và đơn giá khi hiển thị. Xóa theo mã dịch vụ loại bỏ toàn bộ nhóm giá của dịch vụ trên đơn. Không hỗ trợ xóa một phần hay hoàn tiền. Báo cáo đếm đơn phân biệt và cộng thành tiền từng nhóm.
+
+Các luồng ghi khóa đơn rồi hóa đơn trước khi sửa chi tiết. Không dùng câu lệnh upsert theo khóa cũ. Khi quản trị, tách thao tác sửa danh mục khỏi giao dịch thao tác đơn để tránh đảo thứ tự khóa.
 - `npm run db:check` chạy giao dịch chỉ đọc trên public, kiểm tra 10 bảng, cột, khóa, 14 view, 16 chữ ký hàm, 5 trigger cùng hàm tương ứng, index giữ chỗ và cấu hình, mốc sequence. Không tính extension, bảng phiên hay đối tượng phụ. Kiểm tra catalog không chứng minh nội dung hàm đúng, cần chạy regression trên bản sao cô lập.
 
 Sau khi import thủ công hoặc nạp fixture chứa mã `KH<n>` / `TK_KH<n>`, chạy `SELECT fn_sync_khach_hang_seq();` để đẩy sequence lên ít nhất bằng hậu tố số lớn nhất hiện có (không bao giờ tua lui giá trị đã cấp).

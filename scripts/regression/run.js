@@ -107,6 +107,7 @@ function run() {
   }
   sql(db,'CREATE DATABASE '+user+'_mig');
   sql(user+'_mig',init);
+  checkPriceMigration(user+'_mig');
   sql(db,'CREATE DATABASE '+user+'_big');
   sql(user+'_big',init);
   sql(db,'CREATE DATABASE '+user+'_guards');
@@ -120,6 +121,33 @@ function run() {
   child('scripts/regression/http.js',...process.argv.slice(3));
   assert.deepEqual(failures,[]);
 }
+function checkPriceMigration(target) {
+  const snapshot = () => sql(target, `
+    SELECT pg_get_constraintdef(oid) FROM pg_constraint
+      WHERE conrelid='chi_tiet_dich_vu'::regclass AND contype='p';
+    SELECT replace(pg_get_functiondef(oid), chr(13), '') FROM pg_proc
+      WHERE pronamespace='public'::regnamespace AND proname ~ '^(fn_|trg_)' ORDER BY proname;
+    SELECT pg_get_viewdef('v_dich_vu_ban_chay'::regclass);
+    SELECT md5(jsonb_agg(d ORDER BY ma_dat_san)::text) FROM dat_san d;
+    SELECT md5(jsonb_agg(t ORDER BY ma_dat_san)::text) FROM thanh_toan t;
+    SELECT md5(jsonb_agg(c ORDER BY ma_dat_san,ma_dich_vu,don_gia)::text) FROM chi_tiet_dich_vu c;
+  `);
+  const fresh = snapshot();
+  assert(fresh.includes('PRIMARY KEY (ma_dat_san, ma_dich_vu, don_gia)'));
+  // Restore the previous key and payment functions on the isolated seed.
+  sql(target, `
+    ALTER TABLE chi_tiet_dich_vu DROP CONSTRAINT pk_chi_tiet_dich_vu,
+      ADD CONSTRAINT pk_chi_tiet_dich_vu PRIMARY KEY (ma_dat_san, ma_dich_vu);
+  `);
+  sql(target, read('database/migrations/005_payment_service_guards.sql'));
+  const migration = read('database/migrations/007_service_price_history.sql');
+  for (let i = 0; i < 2; i++) {
+    sql(target, migration);
+    assert.equal(snapshot(), fresh);
+  }
+  console.log('PASS migration 007, replay, fresh definitions and exact financial records');
+}
+
 try { run(); }
 finally {
   try {

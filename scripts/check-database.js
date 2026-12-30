@@ -82,7 +82,7 @@ async function catalog(db) {
         (table !== 'dat_san' || !['ma_san','ngay_dat','ma_khung_gio'].includes(name) || r.attnotnull)),
       table + '.' + name);
     }
-    key(table, 'p', table === 'chi_tiet_dich_vu' ? 'ma_dat_san ma_dich_vu' : columns[0]);
+    key(table, 'p', table === 'chi_tiet_dich_vu' ? 'ma_dat_san ma_dich_vu don_gia' : columns[0]);
   }
   key('tai_khoan','u','ten_dang_nhap');
   key('thanh_toan','u','ma_dat_san');

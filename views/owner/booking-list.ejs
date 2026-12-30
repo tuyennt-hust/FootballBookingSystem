@@ -60,7 +60,7 @@
               <div class="owner-booking-facts">
                 <div><span>Khách hàng</span><strong><%= booking.ten_khach_hang %></strong><small><%= booking.sdt_khach_hang || 'Chưa có SĐT' %></small></div>
                 <div><span>Ngày đặt</span><strong><%= booking.ngay_dat_label %></strong><small><%= booking.timeLabel %></small></div>
-                <div><span>Tổng tiền</span><strong><%= formatMoney(booking.tong_tien) %></strong><small><%= booking.paymentStatus.label %></small></div>
+                <div><span>Tổng tiền</span><strong><%= booking.ma_thanh_toan ? formatMoney(booking.tong_tien) : 'Chưa có hóa đơn' %></strong><small><%= booking.paymentStatus.label %></small></div>
               </div>
             </div>
             <div class="owner-booking-card-actions">

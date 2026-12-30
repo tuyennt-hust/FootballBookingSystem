@@ -40,6 +40,12 @@ function mapService(record) {
 }
 
 function repositoryError(error) {
+  if (error.code === '22003') {
+    return new AppError('Số lượng hoặc số tiền vượt quá giới hạn cho phép.', 422, 'INVOICE_LIMIT_EXCEEDED');
+  }
+  if (error.functionMessage === 'Tong tien hoa don khong hop le') {
+    return new AppError('Tổng tiền hóa đơn cần được xác minh trước khi thanh toán.', 409, 'INVOICE_INVALID_TOTAL');
+  }
   const message = error.functionMessage || error.message || 'Không thể xử lý hóa đơn.';
   const statusByCode = {
     INVOICE_NOT_FOUND: 404,

@@ -5,10 +5,16 @@ const fs = require('node:fs');
 const actions = {
   pay: ['fn_thanh_toan_hoa_don($1)', 'Thanh toan hoa don thanh cong'],
   add: ["fn_them_dich_vu_cho_don($1,'DV01',1)", 'Them dich vu vao don thanh cong'],
+  addOther: ["fn_them_dich_vu_cho_don($1,'DV03',2)", 'Them dich vu vao don thanh cong'],
+  reprice: [null, '12000.00'],
   cancel: ['fn_huy_don_dat_san($1)', 'Huy don dat san thanh cong'],
 };
 
 async function invoke(client, action, id) {
+  if (action === 'reprice') {
+    const { rows } = await client.query("UPDATE dich_vu SET don_gia=12000 WHERE ma_dich_vu='DV01' RETURNING don_gia");
+    return rows[0].don_gia;
+  }
   const { rows } = await client.query(`SELECT ${actions[action][0]} AS result`, [id]);
   return rows[0].result;
 }
@@ -16,7 +22,7 @@ async function invoke(client, action, id) {
 async function snapshot(pool, id) {
   const { rows } = await pool.query(`
     SELECT to_jsonb(ds) AS booking, to_jsonb(tt) AS invoice,
-      (SELECT jsonb_agg(d ORDER BY ma_dich_vu) FROM chi_tiet_dich_vu d
+      (SELECT jsonb_agg(d ORDER BY ma_dich_vu, don_gia) FROM chi_tiet_dich_vu d
        WHERE d.ma_dat_san=ds.ma_dat_san) AS details
     FROM dat_san ds LEFT JOIN thanh_toan tt USING(ma_dat_san)
     WHERE ds.ma_dat_san=$1`, [id]);
@@ -42,6 +48,8 @@ async function create(pool, n, status = 'Da xac nhan') {
 
 async function race(pool, n, first, second, expected, quantity, rollback = false) {
   const id = await create(pool, n);
+  const priceChange = first === 'reprice' || second === 'reprice';
+  if (priceChange) assert.equal(await invoke(pool, 'add', id), actions.add[1]);
   const holder = await pool.connect();
   const waiter = await pool.connect();
   let pending;
@@ -69,10 +77,15 @@ async function race(pool, n, first, second, expected, quantity, rollback = false
     const paid = (first === 'pay' && !rollback) || expected === actions.pay[1];
     assert.equal(booking.trang_thai_dat, cancelled ? 'Da huy' : 'Da xac nhan');
     assert.equal(invoice.trang_thai_thanh_toan, paid ? 'Da thanh toan' : 'Chua thanh toan');
-    assert.equal(details?.length ?? 0, quantity ? 1 : 0);
-    assert.equal(details?.[0].so_luong ?? 0, quantity);
-    const amount = quantity ? details[0].don_gia * quantity : 0;
-    if (quantity) assert.equal(details[0].thanh_tien, amount);
+    const expectedLines = quantity ? [['DV01', 10000, quantity]] : [];
+    if (second === 'addOther') expectedLines.push(['DV03', 20000, 2]);
+    if (first === 'reprice' && !rollback) expectedLines.push(['DV01', 12000, 1]);
+    assert.deepEqual((details ?? []).map(d => [d.ma_dich_vu, d.don_gia, d.so_luong]), expectedLines);
+    let amount = 0;
+    for (const line of details ?? []) {
+      assert.equal(line.thanh_tien, line.don_gia * line.so_luong);
+      amount += line.thanh_tien;
+    }
     // Cancellation retains service history but zeroes the bill.
     assert.equal(invoice.tong_tien_dich_vu, cancelled ? 0 : amount);
     assert.equal(invoice.tong_tien, cancelled ? 0 : booking.tien_san + amount);
@@ -83,6 +96,7 @@ async function race(pool, n, first, second, expected, quantity, rollback = false
     await waiter.query('ROLLBACK').catch(() => {});
     holder.release();
     waiter.release();
+    if (priceChange) await pool.query("UPDATE dich_vu SET don_gia=10000 WHERE ma_dich_vu='DV01'");
   }
 }
 
@@ -103,10 +117,11 @@ module.exports = async function paymentGuards(pool) {
       AND trang_thai_thanh_toan='Da thanh toan'`, [ids]);
   assert.deepEqual(fixed, { total: 16, amount: 15117000 });
 
-  const definitions = `SELECT oid, proowner, proacl, pg_get_functiondef(oid) AS body
+  const definitions = `SELECT oid, proowner, proacl, replace(pg_get_functiondef(oid), chr(13), '') AS body
     FROM pg_proc WHERE pronamespace='public'::regnamespace AND prokind='f' ORDER BY oid`;
   const fresh = (await pool.query(definitions)).rows;
   await pool.query(fs.readFileSync('database/migrations/005_payment_service_guards.sql', 'utf8'));
+  await pool.query(fs.readFileSync('database/migrations/007_service_price_history.sql', 'utf8'));
   assert.deepEqual((await pool.query(definitions)).rows, fresh);
 
   await rejectBoth(pool, 'MISSING', /khong ton tai/);
@@ -132,4 +147,9 @@ module.exports = async function paymentGuards(pool) {
   await race(pool, 12, 'cancel', 'add', 'Don dat san khong ton tai hoac da bi huy', 0);
   await race(pool, 13, 'add', 'add', actions.add[1], 2);
   await race(pool, 14, 'pay', 'add', actions.add[1], 1, true);
+  await race(pool, 15, 'add', 'addOther', actions.addOther[1], 1);
+  await race(pool, 16, 'add', 'pay', actions.pay[1], 0, true);
+  await race(pool, 17, 'reprice', 'add', actions.add[1], 1);
+  await race(pool, 18, 'add', 'reprice', actions.reprice[1], 2);
+  await race(pool, 19, 'reprice', 'add', actions.add[1], 2, true);
 };

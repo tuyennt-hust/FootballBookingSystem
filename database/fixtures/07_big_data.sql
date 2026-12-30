@@ -45,14 +45,20 @@ CREATE INDEX IF NOT EXISTS idx_chi_tiet_dich_vu_ma_dich_vu
 ON chi_tiet_dich_vu(ma_dich_vu);
 
 -- 3. Xoa du lieu test cu neu co
+-- Only reset generated test payments inside the same transaction as deletion.
+BEGIN;
+UPDATE thanh_toan SET trang_thai_thanh_toan = 'Chua thanh toan'
+WHERE ma_dat_san ~ '^DS_BIG_[0-9]{5}$' AND trang_thai_thanh_toan = 'Da thanh toan';
+
 DELETE FROM chi_tiet_dich_vu
-WHERE ma_dat_san LIKE 'DS_BIG_%';
+WHERE ma_dat_san ~ '^DS_BIG_[0-9]{5}$';
 
 DELETE FROM thanh_toan
-WHERE ma_dat_san LIKE 'DS_BIG_%';
+WHERE ma_dat_san ~ '^DS_BIG_[0-9]{5}$';
 
 DELETE FROM dat_san
-WHERE ma_dat_san LIKE 'DS_BIG_%';
+WHERE ma_dat_san ~ '^DS_BIG_[0-9]{5}$';
+COMMIT;
 
 -- 4. Tao them san de dat khoang 100 san
 DO $$

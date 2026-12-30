@@ -140,6 +140,12 @@ Chỉ chạy **từng lệnh cần thiết** theo thứ tự tăng dần. Dừng
 
 Nếu migration lỗi, giao dịch sẽ hủy khi psql đóng kết nối. Nếu cần quay về 005 sau khi đã commit, dừng ứng dụng và chuyển về mã cũ. Sau khi kiểm tra phụ thuộc, trong một giao dịch bỏ `ten_san_search`, `dia_chi_search` khỏi san_bong và `ten_khu_vuc_search`, `quan_huyen_search` khỏi khu_vuc, rồi bỏ hàm `public.fn_pitch_search(text)` nếu do 006 tạo. Không dùng CASCADE. Phục hồi bản sao đã kiểm chứng nếu không thể hoàn tác an toàn.
 
+**Nâng cấp 007 sau 006.** Bản cài mới đã có thay đổi. Dừng ứng dụng và phiên ghi, kiểm tra phụ thuộc vào khóa cũ, chạy bằng chủ sở hữu trên schema public tin cậy. Sao lưu bằng `pg_dump -Fc -f before007.dump "$DB_NAME"` và thử `pg_restore -e -d "$EMPTY_TEST_DB" before007.dump` trên đích trống riêng. Giữ đủ dung lượng cho chỉ mục và WAL. Chạy `psql -X -v ON_ERROR_STOP=1 -d "$DB_NAME" -f database/migrations/007_service_price_history.sql`. Giao dịch giữ ACCESS EXCLUSIVE trên chi_tiet_dich_vu khi thay khóa, chặn cả đọc. Lỗi sẽ hủy giao dịch khi ngắt kết nối. Có thể chạy lại 007. Chỉ chạy db:check của mã mới sau 007.
+
+Đối chiếu từng dòng chi tiết, tiền sân, tổng dịch vụ, trạng thái và doanh thu với bản sao. Chạy `npm run db:check`, kiểm tra quyền trên hàm, bảng và view, kiểm tra báo cáo và tìm kiếm trước khi mở lại. Đối soát riêng đơn thiếu hóa đơn, trạng thái NULL và chênh lệch số tiền theo chứng từ gốc. Không tạo hóa đơn hay gán giá hiện tại để lấp dữ liệu lịch sử. Không chạy lại 005 riêng sau 007.
+
+Nếu phải quay lại, giữ bản sao trạng thái hiện tại và phục hồi bản trước 007 vào đích riêng, kiểm tra cùng mã cũ. Sau khi phát sinh ghi mới, cần đối soát và bảo toàn các thay đổi trước khi chuyển đích. Khóa cũ không thể biểu diễn nhiều giá cùng dịch vụ. Không tự gộp dòng hoặc hạ cấp mất dữ liệu.
+
 **Kiểm tra 005.** Trước và sau nâng cấp, đối chiếu kết quả truy vấn chỉ đọc dưới đây, số dòng, tổng tiền, chủ sở hữu và quyền thực thi. Dừng ghi và kiểm thử phục hồi như hướng dẫn trên. Không chạy seed trên database đang sử dụng.
 
 ```sql

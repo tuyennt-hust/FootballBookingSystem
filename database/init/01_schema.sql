@@ -170,7 +170,7 @@ CREATE TABLE chi_tiet_dich_vu (
     thanh_tien NUMERIC(12, 2) DEFAULT 0,
 
     CONSTRAINT pk_chi_tiet_dich_vu
-        PRIMARY KEY (ma_dat_san, ma_dich_vu),
+        PRIMARY KEY (ma_dat_san, ma_dich_vu, don_gia),
 
     CONSTRAINT fk_chi_tiet_dich_vu_dat_san
         FOREIGN KEY (ma_dat_san)

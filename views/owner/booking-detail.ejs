@@ -35,11 +35,15 @@
 
       <article class="booking-detail-card">
         <div class="booking-detail-card-heading"><div><span class="section-kicker">Hóa đơn</span><h2>Chi phí hiện tại</h2></div><span class="payment-badge <%= booking.paymentStatus.className %>"><%= booking.paymentStatus.label %></span></div>
+        <% if (!booking.ma_thanh_toan) { %>
+          <p>Chưa có hóa đơn. Cần kiểm tra dữ liệu thanh toán.</p>
+        <% } else { %>
         <div class="invoice-lines">
           <div><span>Tiền sân</span><strong><%= formatMoney(booking.tong_tien_san) %></strong></div>
           <div><span>Tiền dịch vụ</span><strong><%= formatMoney(booking.tong_tien_dich_vu) %></strong></div>
           <div class="invoice-total"><span>Tổng cộng</span><strong><%= formatMoney(booking.tong_tien) %></strong></div>
         </div>
+        <% } %>
       </article>
     </div>
 

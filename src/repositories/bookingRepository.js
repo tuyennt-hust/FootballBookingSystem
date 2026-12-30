@@ -29,7 +29,7 @@ const BOOKING_DETAIL_SELECT = `
     tt.tong_tien_dich_vu,
     tt.tong_tien,
     tt.trang_thai_thanh_toan,
-    COUNT(ct.ma_dich_vu)::INTEGER AS so_loai_dich_vu
+    COUNT(DISTINCT ct.ma_dich_vu)::INTEGER AS so_loai_dich_vu
   FROM dat_san ds
   JOIN san_bong sb ON sb.ma_san = ds.ma_san
   JOIN chu_san cs ON cs.ma_chu_san = sb.ma_chu_san

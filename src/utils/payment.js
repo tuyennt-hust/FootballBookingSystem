@@ -18,7 +18,7 @@ function normalizeServiceId(value) {
 }
 
 function normalizeQuantity(value) {
-  const quantity = Number.parseInt(value, 10);
+  const quantity = typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : value;
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_SERVICE_QUANTITY) {
     throw new AppError(
       `Số lượng dịch vụ phải từ 1 đến ${MAX_SERVICE_QUANTITY}.`,
@@ -43,7 +43,7 @@ function serviceIcon(serviceName = '') {
 }
 
 function paymentActionState(invoice) {
-  if (!invoice) {
+  if (!invoice?.ma_thanh_toan) {
     return { canEditServices: false, canPay: false, reason: 'Không tìm thấy hóa đơn.' };
   }
   if (invoice.trang_thai_dat === 'Da huy') {
@@ -52,6 +52,9 @@ function paymentActionState(invoice) {
   if (invoice.trang_thai_thanh_toan === 'Da thanh toan') {
     return { canEditServices: false, canPay: false, reason: 'Hóa đơn đã được thanh toán.' };
   }
+  if (invoice.trang_thai_thanh_toan !== 'Chua thanh toan') {
+    return { canEditServices: false, canPay: false, reason: 'Không xác định được trạng thái thanh toán.' };
+  }
   if (invoice.trang_thai_dat !== 'Da xac nhan') {
     return {
       canEditServices: false,
@@ -59,9 +62,16 @@ function paymentActionState(invoice) {
       reason: 'Chủ sân cần xác nhận đơn trước khi bạn chọn dịch vụ và thanh toán.',
     };
   }
+  if (invoice.totalsValid !== true || !(Number(invoice.tong_tien) > 0)) {
+    return {
+      canEditServices: true,
+      canPay: false,
+      reason: 'Tổng tiền hóa đơn cần được xác minh trước khi thanh toán.',
+    };
+  }
   return {
     canEditServices: true,
-    canPay: Number(invoice.tong_tien || 0) > 0,
+    canPay: true,
     reason: 'Đơn đã được xác nhận và có thể thanh toán.',
   };
 }

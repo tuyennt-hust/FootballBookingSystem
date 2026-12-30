@@ -83,6 +83,10 @@ BEGIN
         RAISE EXCEPTION 'San bong khong ton tai';
     END IF;
 
+    IF v_gia_thue NOT BETWEEN 0.01 AND 9999999999.99 THEN
+        RAISE EXCEPTION 'Gia thue khong hop le';
+    END IF;
+
     IF v_la_gio_diem IS NULL THEN
         RAISE EXCEPTION 'Khung gio khong ton tai';
     END IF;
@@ -144,19 +148,35 @@ AS $$
 DECLARE
     v_don_gia NUMERIC(12,2);
 BEGIN
-    IF NEW.so_luong <= 0 THEN
-        RAISE EXCEPTION 'So luong dich vu phai lon hon 0';
+    -- The limit applies to one addition, not the accumulated price batch.
+    IF TG_OP = 'UPDATE' THEN
+        IF (NEW.ma_dat_san, NEW.ma_dich_vu, NEW.don_gia)
+           IS DISTINCT FROM (OLD.ma_dat_san, OLD.ma_dich_vu, OLD.don_gia)
+           OR OLD.thanh_tien IS DISTINCT FROM OLD.so_luong * OLD.don_gia THEN
+            RAISE EXCEPTION 'Chi tiet dich vu khong hop le';
+        END IF;
+        IF NEW.so_luong - OLD.so_luong NOT BETWEEN 1 AND 20 THEN
+            RAISE EXCEPTION 'So luong dich vu phai tu 1 den 20';
+        END IF;
+    ELSIF NEW.so_luong NOT BETWEEN 1 AND 20 THEN
+        RAISE EXCEPTION 'So luong dich vu phai tu 1 den 20';
     END IF;
 
     SELECT don_gia
     INTO v_don_gia
     FROM dich_vu
-    WHERE ma_dich_vu = NEW.ma_dich_vu;
+    WHERE ma_dich_vu = NEW.ma_dich_vu FOR SHARE;
 
     IF v_don_gia IS NULL THEN
         RAISE EXCEPTION 'Dich vu khong ton tai';
+    ELSIF v_don_gia NOT BETWEEN 0 AND 9999999999.99 THEN
+        RAISE EXCEPTION 'Don gia dich vu khong hop le' USING ERRCODE = '22003';
     END IF;
 
+    -- INSERT runs before conflict detection. Never extend an old price at a new rate.
+    IF TG_OP = 'UPDATE' AND OLD.don_gia IS DISTINCT FROM v_don_gia THEN
+        RAISE EXCEPTION 'Don gia dich vu da thay doi';
+    END IF;
     NEW.don_gia := v_don_gia;
     NEW.thanh_tien := NEW.so_luong * v_don_gia;
 
@@ -183,6 +203,18 @@ BEGIN
         v_ma_dat_san := OLD.ma_dat_san;
     ELSE
         v_ma_dat_san := NEW.ma_dat_san;
+    END IF;
+
+    -- Also cover direct detail writes. Raise to roll back the entire statement.
+    PERFORM 1 FROM dat_san
+    WHERE ma_dat_san = v_ma_dat_san AND trang_thai_dat = 'Da xac nhan' FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Don dat san chua duoc xac nhan';
+    END IF;
+    PERFORM 1 FROM thanh_toan
+    WHERE ma_dat_san = v_ma_dat_san AND trang_thai_thanh_toan = 'Chua thanh toan' FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Trang thai hoa don khong hop le';
     END IF;
 
     SELECT COALESCE(SUM(thanh_tien), 0)

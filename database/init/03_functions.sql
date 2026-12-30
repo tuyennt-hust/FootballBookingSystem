@@ -462,7 +462,8 @@ BEGIN
         RETURN 'Loai san khong hop le';
     END IF;
 
-    IF p_gia_thue < 0 THEN
+    IF p_gia_thue IS NULL OR p_gia_thue NOT BETWEEN 0.01 AND 10000000
+       OR p_gia_thue <> round(p_gia_thue, 2) THEN
         RETURN 'Gia thue khong hop le';
     END IF;
 
@@ -688,8 +689,8 @@ DECLARE
     v_booking VARCHAR;
     v_invoice VARCHAR;
 BEGIN
-    IF p_so_luong IS NULL OR p_so_luong <= 0 THEN
-        RETURN 'So luong dich vu phai lon hon 0';
+    IF p_so_luong IS NULL OR p_so_luong NOT BETWEEN 1 AND 20 THEN
+        RETURN 'So luong dich vu phai tu 1 den 20';
     END IF;
 
     -- Lock the booking before the invoice, including calls outside Express.
@@ -740,7 +741,7 @@ BEGIN
         0,
         0
     )
-    ON CONFLICT (ma_dat_san, ma_dich_vu)
+    ON CONFLICT (ma_dat_san, ma_dich_vu, don_gia)
     DO UPDATE
     SET so_luong = chi_tiet_dich_vu.so_luong + EXCLUDED.so_luong;
 
@@ -784,6 +785,24 @@ BEGIN
     END IF;
     IF v_invoice IS DISTINCT FROM 'Chua thanh toan' THEN
         RETURN 'Trang thai hoa don khong hop le';
+    END IF;
+
+    -- Reject incomplete or inconsistent snapshots, never reprice them from the catalog.
+    IF NOT EXISTS (
+        SELECT 1
+        FROM thanh_toan tt JOIN dat_san ds USING (ma_dat_san)
+        WHERE tt.ma_dat_san = p_ma_dat_san
+          AND ds.tien_san BETWEEN 0.01 AND 9999999999.99
+          AND tt.tong_tien BETWEEN 0.01 AND 9999999999.99
+          AND tt.tong_tien_san = ds.tien_san
+          AND tt.tong_tien = tt.tong_tien_san + tt.tong_tien_dich_vu
+          AND tt.tong_tien_dich_vu = (
+              SELECT CASE WHEN bool_or(thanh_tien IS DISTINCT FROM so_luong * don_gia)
+                          THEN NULL ELSE COALESCE(sum(thanh_tien), 0) END
+              FROM chi_tiet_dich_vu WHERE ma_dat_san = p_ma_dat_san
+          )
+    ) THEN
+        RETURN 'Tong tien hoa don khong hop le';
     END IF;
 
     UPDATE thanh_toan

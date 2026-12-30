@@ -79,13 +79,13 @@ test('customer-only services reject before repository calls with domain-specific
   for (const read of reads) assert.equal(read.mock.callCount(), 0);
 });
 
-test('service quantities retain integer prefix parsing and customer scope', async t => {
+test('service quantities reject partial numbers and retain customer scope', async t => {
   const write = t.mock.method(payments, 'addService', async data => data);
-  for (const quantity of [null, false, 0, ' ', 'oops', 21]) {
+  for (const quantity of [null, false, 0, ' ', 'oops', '2x', 21]) {
     await assert.rejects(payment.addService('DS1', { serviceId: 'DV1', quantity }, client),
       { code: 'INVALID_SERVICE_QUANTITY', status: 422 });
   }
-  const result = await payment.addService(' ds1 ', { serviceId: ' dv1 ', quantity: '2x', customerId: 'KH2' }, client);
+  const result = await payment.addService(' ds1 ', { serviceId: ' dv1 ', quantity: '2', customerId: 'KH2' }, client);
   assert.deepEqual(result, { bookingId: 'DS1', serviceId: 'DV1', quantity: 2, customerId: 'KH1' });
   assert.equal(write.mock.callCount(), 1);
 });

@@ -33,6 +33,7 @@ test('status metadata maps database values to Vietnamese labels', () => {
 
 test('future unpaid booking can be cancelled', () => {
   const state = getCancellationState({
+    ma_thanh_toan: 'TT01',
     ngay_dat: '2026-08-10',
     gio_bat_dau: '18:00',
     trang_thai_dat: 'Cho xac nhan',
@@ -44,13 +45,17 @@ test('future unpaid booking can be cancelled', () => {
 
 test('paid, cancelled or started booking cannot be cancelled', () => {
   const base = {
+    ma_thanh_toan: 'TT01',
     ngay_dat: '2026-08-06',
     gio_bat_dau: '18:00',
     trang_thai_dat: 'Cho xac nhan',
     trang_thai_thanh_toan: 'Chua thanh toan',
   };
 
-  assert.equal(getCancellationState({ ...base, trang_thai_thanh_toan: 'Da thanh toan' }).allowed, false);
+  const before = new Date(2026, 7, 5);
+  assert.equal(getCancellationState({ ...base, ma_thanh_toan: null }, before).allowed, false);
+  assert.equal(getCancellationState({ ...base, trang_thai_thanh_toan: null }, before).allowed, false);
+  assert.equal(getCancellationState({ ...base, trang_thai_thanh_toan: 'Da thanh toan' }, before).allowed, false);
   assert.equal(getCancellationState({ ...base, trang_thai_dat: 'Da huy' }).allowed, false);
   assert.equal(getCancellationState(base, new Date(2026, 7, 6, 19, 0)).allowed, false);
 });

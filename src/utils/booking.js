@@ -106,6 +106,10 @@ function getCancellationState(booking, now = new Date()) {
     return { allowed: false, reason: 'Đơn đã thanh toán nên không thể hủy trực tuyến.' };
   }
 
+  if (!booking.ma_thanh_toan || booking.trang_thai_thanh_toan !== 'Chua thanh toan') {
+    return { allowed: false, reason: 'Không thể hủy đơn khi chưa xác định được trạng thái thanh toán.' };
+  }
+
   const startAt = getBookingStart(booking);
   if (!startAt) {
     return { allowed: false, reason: 'Không xác định được thời gian bắt đầu của đơn.' };

@@ -67,6 +67,9 @@
           <span class="payment-badge <%= booking.paymentStatus.className %>"><%= booking.paymentStatus.label %></span>
         </div>
 
+        <% if (!booking.ma_thanh_toan) { %>
+          <p>Không tìm thấy hóa đơn cho đơn đặt sân này.</p>
+        <% } else { %>
         <div class="invoice-lines">
           <div>
             <span>Tiền sân</span>
@@ -85,10 +88,11 @@
         <div class="booking-detail-payment-action">
           <% if (booking.trang_thai_dat !== 'Da huy') { %>
             <a class="button <%= booking.trang_thai_dat === 'Da xac nhan' ? 'button-primary' : 'button-outline' %>" href="/dat-san/<%= encodeURIComponent(booking.ma_dat_san) %>/hoa-don">
-              <%= booking.trang_thai_thanh_toan === 'Da thanh toan' ? 'Xem hóa đơn đã thanh toán' : booking.trang_thai_dat === 'Da xac nhan' ? 'Chọn dịch vụ & thanh toán' : 'Xem hóa đơn' %>
+              <%= booking.trang_thai_thanh_toan === 'Da thanh toan' ? 'Xem hóa đơn đã thanh toán' : booking.trang_thai_dat === 'Da xac nhan' && booking.paymentStatus.key === 'unpaid' ? 'Chọn dịch vụ & thanh toán' : 'Xem hóa đơn' %>
             </a>
           <% } %>
         </div>
+        <% } %>
       </article>
     </div>
 

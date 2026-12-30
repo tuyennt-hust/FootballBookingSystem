@@ -220,7 +220,7 @@ SELECT
     dv.ten_dv,
     dv.don_gia,
     SUM(ct.so_luong) AS tong_so_luong_ban,
-    COUNT(ct.ma_dat_san) AS so_don_su_dung,
+    COUNT(DISTINCT ct.ma_dat_san) AS so_don_su_dung,
     SUM(ct.thanh_tien) AS doanh_thu_dich_vu
 FROM chi_tiet_dich_vu ct
 JOIN dich_vu dv

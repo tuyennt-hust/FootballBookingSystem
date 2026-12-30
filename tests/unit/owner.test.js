@@ -34,6 +34,22 @@ test('validatePitchInput normalizes a valid payload', () => {
   });
 });
 
+test('pitch prices preserve two decimal places through the existing upper limit', () => {
+  const validate = price => validatePitchInput({
+    name: 'Sân Demo', address: 'Địa chỉ hợp lệ', pitchType: 'San 5 nguoi', areaId: 'KV01', price,
+  });
+  for (const price of ['0.01', 0.4, '1.25', 200001, '10000000']) assert.equal(validate(price).price, Number(price));
+  for (const price of [0, 0.001, '1.251', '1e2', 10000001, true, [1]]) {
+    assert.throws(() => validate(price), { code: 'INVALID_PRICE' });
+  }
+});
+
+test('VND labels preserve stored fractions without adding zeros to whole amounts', () => {
+  const formatMoney = require('../../src/utils/formatMoney');
+  assert.match(formatMoney('0.01'), /^0,01/);
+  assert.match(formatMoney('240000.00'), /^240\.000\s/);
+});
+
 test('validatePitchInput rejects invalid price', () => {
   assert.throws(
     () => validatePitchInput({

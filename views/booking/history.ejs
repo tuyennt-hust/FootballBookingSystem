@@ -68,7 +68,7 @@
                 </div>
                 <div>
                   <span>Tổng tiền</span>
-                  <strong><%= formatMoney(booking.tong_tien) %></strong>
+                  <strong><%= booking.ma_thanh_toan ? formatMoney(booking.tong_tien) : 'Chưa có hóa đơn' %></strong>
                 </div>
               </div>
             </div>

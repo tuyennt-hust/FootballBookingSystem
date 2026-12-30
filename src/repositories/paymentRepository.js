@@ -17,11 +17,20 @@ const INVOICE_SELECT = `
     tt.tong_tien_san,
     tt.tong_tien_dich_vu,
     tt.tong_tien,
-    tt.trang_thai_thanh_toan
+    tt.trang_thai_thanh_toan,
+    (ds.tien_san BETWEEN 0.01 AND 9999999999.99
+      AND tt.tong_tien BETWEEN 0.01 AND 9999999999.99
+      AND tt.tong_tien_san = ds.tien_san
+      AND tt.tong_tien = tt.tong_tien_san + tt.tong_tien_dich_vu
+      AND tt.tong_tien_dich_vu = (
+        SELECT CASE WHEN bool_or(thanh_tien IS DISTINCT FROM so_luong * don_gia)
+          THEN NULL ELSE COALESCE(sum(thanh_tien), 0) END
+        FROM chi_tiet_dich_vu WHERE ma_dat_san = ds.ma_dat_san
+      )) IS TRUE AS "totalsValid"
   FROM dat_san ds
   JOIN san_bong sb ON sb.ma_san = ds.ma_san
   JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
-  LEFT JOIN thanh_toan tt ON tt.ma_dat_san = ds.ma_dat_san
+  JOIN thanh_toan tt ON tt.ma_dat_san = ds.ma_dat_san
 `;
 
 async function findInvoice(bookingId, customerId, executor = db) {
@@ -46,7 +55,7 @@ async function findSelectedServices(bookingId, executor = db) {
      FROM chi_tiet_dich_vu ct
      JOIN dich_vu dv ON dv.ma_dich_vu = ct.ma_dich_vu
      WHERE ct.ma_dat_san = $1
-     ORDER BY dv.ten_dv, ct.ma_dich_vu`,
+     ORDER BY dv.ten_dv, ct.ma_dich_vu, ct.don_gia`,
     [bookingId],
   );
   return result.rows;
@@ -117,12 +126,14 @@ module.exports = {
   findInvoice,
   findSelectedServices,
 
-  async getInvoiceBundle(bookingId, customerId, executor = db) {
-    const [invoice, services] = await Promise.all([
-      findInvoice(bookingId, customerId, executor),
-      findSelectedServices(bookingId, executor),
-    ]);
-    return { invoice, services };
+  async getInvoiceBundle(bookingId, customerId) {
+    // Keep the header and all historical lines on the same committed snapshot.
+    return db.withTransaction(async client => {
+      await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+      const invoice = await findInvoice(bookingId, customerId, client);
+      const services = invoice ? await findSelectedServices(bookingId, client) : [];
+      return { invoice, services };
+    });
   },
 
   async addService({ bookingId, customerId, serviceId, quantity }) {
