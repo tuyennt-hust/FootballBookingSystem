@@ -170,7 +170,11 @@ module.exports = {
   },
 
   async getPublicPitchList(query = {}) {
-    const keyword = normalizeText(query.q);
+    // Apply the existing 100 UTF-16 unit limit after canonical composition.
+    // Never send a split surrogate or an embedded NUL to PostgreSQL.
+    const keyword = typeof query.q === 'string'
+      ? normalizeText(query.q.normalize('NFC')).replace(/[\uD800-\uDBFF]$/, '').replace(/\0/g, '\uFFFD')
+      : '';
     const areaId = normalizeText(query.area, 20);
     const requestedPitchType = normalizeText(query.type, 30);
     const pitchType = PITCH_TYPES.includes(requestedPitchType) ? requestedPitchType : '';

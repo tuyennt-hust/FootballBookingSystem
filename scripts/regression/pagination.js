@@ -26,14 +26,8 @@ async function exercise() {
   // Only compare slices of lists with unique ordering keys.
   const expected = await db.query('SELECT ma_san FROM san_bong ORDER BY ma_san');
   assert.equal(expected.rowCount, large ? 100 : 40);
+  await require('./pitch-search')(db, large);
   if (!large) {
-    for (const [q, count] of Object.entries({
-      'Bách Khoa': 5, 'BÁCH KHOA': 5, 'bach khoa': 0, 'BACH KHOA': 0,
-      'Cầu Giấy': 4, 'cau giay': 0, 'Đống Đa': 5, 'dong da': 0,
-    })) {
-      const page = await pitchService.getPublicPitchList({ q });
-      assert.equal(page.pagination.totalItems, count, q);
-    }
     const area = await pitchService.getPublicPitchList({ area: 'KV03' });
     assert.deepEqual(area.pitches.map(p => p.ma_san), ['S03', 'S11', 'S19', 'S35']);
     for (const [sort, order] of Object.entries({
@@ -109,7 +103,7 @@ async function exercise() {
   const slots = await pitch.findAvailability(sample.ma_san, sample.day);
   assert.equal(slots.find(slot => slot.ma_khung_gio === sample.ma_khung_gio).con_trong, false);
 
-  const last = await pitchService.getPublicPitchList({ page: '9999', q: '_', sort: 'price_desc' });
+  const last = await pitchService.getPublicPitchList({ page: '9999', q: 'san', sort: 'price_desc' });
   assert.equal(last.pagination.page, last.pagination.totalPages);
   assert.equal(last.pagination.totalItems, large ? 100 : 33);
   assert.equal(last.pitches.length, last.pagination.totalItems % 9);

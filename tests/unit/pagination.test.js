@@ -77,3 +77,33 @@ test('public sorting uses trusted service choices and normalizes page and search
     assert.equal(result.pagination.page, 1);
   }
 });
+
+test('public pitch search binds literal text once and shares the complete predicate across pages and counts', async t => {
+  const calls = recordQueries(t);
+  const keyword = "Đình  O'Brien-10.5%_\\";
+  const result = await pitchService.getPublicPitchList({
+    q: ' ' + keyword + ' ', area: 'KV01', type: 'San 5 nguoi', page: '2',
+  });
+  const list = calls.find(c => c.sql.includes('OFFSET'));
+  const count = calls.find(c => c.sql.includes('AS total'));
+  assert.equal(result.filters.keyword, keyword);
+  assert.deepEqual(count.params, [keyword, 'KV01', 'San 5 nguoi']);
+  assert.deepEqual(list.params, [...count.params, 9, 9]);
+  assert.equal(list.sql.split('WHERE ')[1].split('ORDER BY')[0].trim(), count.sql.split('WHERE ')[1].trim());
+  assert(!list.sql.includes(keyword));
+});
+
+test('public pitch keywords retain readable accents, bound length and ignore non-string values', async t => {
+  const calls = recordQueries(t);
+  for (const [q, expected] of [
+    [undefined, ''], [[], ''], [' \t ', ''], ['  BÁCH   Khoa ', 'BÁCH   Khoa'],
+    ['ế'.repeat(101).normalize('NFD'), 'ế'.repeat(100)],
+    ['a'.repeat(99) + '⚽', 'a'.repeat(99) + '⚽'],
+    ['a'.repeat(99) + '😀', 'a'.repeat(99)],
+  ]) {
+    calls.length = 0;
+    const { filters } = await pitchService.getPublicPitchList({ q });
+    assert.equal(filters.keyword, expected);
+    if (!expected) assert.deepEqual(calls.find(c => c.sql.includes('OFFSET')).params, [9, 0]);
+  }
+});
