@@ -1,7 +1,9 @@
 const paymentRepository = require('../repositories/paymentRepository');
 const AppError = require('../utils/AppError');
 const { formatDateLabel } = require('../utils/dateTime');
-const { bookingStatusMeta, paymentStatusMeta, toDateInput } = require('../utils/booking');
+const { bookingStatusMeta, paymentStatusMeta, toDateInput, getCancellationState } = require('../utils/booking');
+const pitchService = require('./pitchService');
+const groupServices = require('../utils/serviceGroups');
 const { getPitchImage } = require('../utils/pitch');
 const {
   normalizeQuantity,
@@ -12,6 +14,11 @@ const {
   validateBookingId,
 } = require('../utils/payment');
 
+function amount(value) {
+  if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return null;
+  return Number.isFinite(Number(value)) ? Number(value) : null;
+}
+
 function mapInvoice(record) {
   if (!record) return null;
   const bookingDate = toDateInput(record.ngay_dat);
@@ -19,9 +26,9 @@ function mapInvoice(record) {
     ...record,
     ngay_dat: bookingDate,
     ngay_dat_label: formatDateLabel(bookingDate),
-    tong_tien_san: Number(record.tong_tien_san || 0),
-    tong_tien_dich_vu: Number(record.tong_tien_dich_vu || 0),
-    tong_tien: Number(record.tong_tien || 0),
+    tong_tien_san: amount(record.tong_tien_san),
+    tong_tien_dich_vu: amount(record.tong_tien_dich_vu),
+    tong_tien: amount(record.tong_tien),
     timeLabel: `${record.gio_bat_dau} - ${record.gio_ket_thuc}`,
     imageUrl: getPitchImage(record.loai_san, record.image_url),
     bookingStatus: bookingStatusMeta(record.trang_thai_dat),
@@ -60,7 +67,8 @@ function repositoryError(error) {
     ADD_SERVICE_FUNCTION_FAILED: 400,
     PAYMENT_FUNCTION_FAILED: 400,
   };
-  return new AppError(message, statusByCode[error.code] || 400, error.code || 'PAYMENT_ERROR');
+  if (!Object.hasOwn(statusByCode, error.code)) return error;
+  return new AppError(message, statusByCode[error.code], error.code);
 }
 
 async function getInvoiceData(rawBookingId, currentUser) {
@@ -90,6 +98,33 @@ module.exports = {
   },
 
   getInvoiceData,
+
+  async getTransactionData(rawBookingId, currentUser, hasPitchImage) {
+    const user = requireCustomer(currentUser);
+    const bookingId = validateBookingId(rawBookingId);
+    const { booking: row, services } = await paymentRepository.getTransactionBundle(bookingId, user.customerId);
+    if (!row) throw new AppError('Không tìm thấy đơn đặt sân thuộc tài khoản này.', 404, 'BOOKING_NOT_FOUND');
+
+    const { imageUrl, imageSrcset, typeLabel } = await pitchService.getCheckoutPitch(row, hasPitchImage);
+    const cancellation = getCancellationState(row);
+    const booking = {
+      ...mapInvoice(row), imageUrl, imageSrcset, typeLabel,
+      tien_san: amount(row.tien_san),
+      canCancel: cancellation.allowed, cancelReason: cancellation.reason,
+    };
+    const groups = groupServices(services.map(line => ({
+      ...line, don_gia: amount(line.don_gia), thanh_tien: amount(line.thanh_tien),
+    })));
+    booking.totalsValid = row.totalsValid === true &&
+      [booking.tien_san, booking.tong_tien_san, booking.tong_tien_dich_vu, booking.tong_tien].every(Number.isFinite);
+    for (const group of groups) {
+      if (group.lines.some(line => line.don_gia === null || line.thanh_tien === null)) {
+        group.amount = null;
+        booking.totalsValid = false;
+      }
+    }
+    return { booking, invoice: row.ma_thanh_toan ? booking : null, groups };
+  },
 
   async addService(rawBookingId, payload, currentUser, review) {
     const user = requireCustomer(currentUser);
@@ -129,12 +164,12 @@ module.exports = {
     }
   },
 
-  async pay(rawBookingId, currentUser) {
+  async pay(rawBookingId, currentUser, review) {
     const user = requireCustomer(currentUser);
     const bookingId = validateBookingId(rawBookingId);
 
     try {
-      return await paymentRepository.payInvoice({ bookingId, customerId: user.customerId });
+      return await paymentRepository.payInvoice({ bookingId, customerId: user.customerId, ...(review && { review }) });
     } catch (error) {
       throw repositoryError(error);
     }

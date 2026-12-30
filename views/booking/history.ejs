@@ -76,10 +76,7 @@
             <div class="booking-history-actions">
               <a class="button button-outline button-block" href="/dat-san/<%= encodeURIComponent(booking.ma_dat_san) %>">Xem chi tiết</a>
               <% if (booking.canCancel) { %>
-                <form action="/dat-san/<%= encodeURIComponent(booking.ma_dat_san) %>/huy" method="post" data-confirm="Bạn chắc chắn muốn hủy đơn <%= booking.ma_dat_san %>?">
-                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                  <button class="button button-danger-soft button-block" type="submit">Hủy đơn</button>
-                </form>
+                <a class="button button-danger-soft button-block" href="/dat-san/<%= encodeURIComponent(booking.ma_dat_san) %>/huy">Hủy đơn</a>
               <% } %>
             </div>
           </article>

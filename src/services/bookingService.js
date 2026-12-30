@@ -177,7 +177,7 @@ module.exports = {
 
   getBookingDetail: getCustomerBooking,
 
-  async cancelBooking(rawBookingId, currentUser) {
+  async cancelBooking(rawBookingId, currentUser, review) {
     const user = requireCustomer(currentUser);
     const currentBooking = await getCustomerBooking(rawBookingId, currentUser);
 
@@ -187,11 +187,15 @@ module.exports = {
 
     try {
       const record = await bookingRepository.cancelBooking({
+        ...(review && { review }),
         bookingId: currentBooking.ma_dat_san,
         customerId: user.customerId,
       });
       return mapBooking(record);
     } catch (error) {
+      if (error.code === 'STALE_PREVIEW') {
+        throw new AppError('Đơn đặt sân đã thay đổi. Vui lòng kiểm tra lại trước khi hủy.', 409, error.code);
+      }
       if (['BOOKING_NOT_FOUND', 'CANCEL_FUNCTION_FAILED'].includes(error.code)) {
         throw mapFunctionError(error);
       }

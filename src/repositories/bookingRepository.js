@@ -1,4 +1,6 @@
 const db = require('../config/database');
+const { readLockedInvoice } = require('./paymentRepository');
+const { getCancellationState } = require('../utils/booking');
 const { bind, readPage } = require('./pagination');
 
 const BOOKING_DETAIL_SELECT = `
@@ -145,7 +147,7 @@ module.exports = {
     });
   },
 
-  async cancelBooking({ bookingId, customerId }) {
+  async cancelBooking({ bookingId, customerId, review }) {
     return db.withTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`booking:${bookingId}`]);
 
@@ -164,6 +166,14 @@ module.exports = {
         throw error;
       }
 
+      await client.query('SELECT ma_dat_san FROM thanh_toan WHERE ma_dat_san = $1 FOR UPDATE', [bookingId]);
+      const current = await readLockedInvoice(client, bookingId, customerId, review);
+      if (!getCancellationState(current).allowed ||
+          (review && !['Cho xac nhan', 'Da xac nhan'].includes(current.trang_thai_dat))) {
+        const error = new Error('Booking no longer cancellable');
+        error.code = 'STALE_PREVIEW';
+        throw error;
+      }
       const functionResult = await client.query(
         'SELECT fn_huy_don_dat_san($1) AS result',
         [bookingId],

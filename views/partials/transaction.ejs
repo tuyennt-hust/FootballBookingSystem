@@ -1,0 +1,118 @@
+<%
+  const id = booking.ma_dat_san;
+  const path = '/dat-san/' + encodeURIComponent(id);
+  const source = isInvoice ? 'invoice' : 'booking';
+  const invoiceUrl = path + '/hoa-don';
+  const total = invoice && money(invoice.tong_tien);
+  const actions = [];
+  if (isInvoice && state.canPay) actions.push('pay');
+  if (state.canCancel) actions.push('cancel');
+  const returnUrl = isInvoice ? invoiceUrl : path;
+  const targets = { pay: path + '/thanh-toan', cancel: path + '/huy' };
+%>
+<section class="fb-transaction" data-ui="d3">
+  <div class="fb-container">
+    <nav class="fb-breadcrumb" aria-label="Đường dẫn">
+      <a class="fb-link" href="/lich-su-dat-san">Lịch đặt</a>
+      <span aria-hidden="true">/</span>
+      <% if (isInvoice) { %>
+        <a class="fb-link" href="<%= path %>"><%= id %></a>
+        <span aria-hidden="true">/</span>
+      <% } %>
+      <span aria-current="page"><%= isInvoice ? 'Hóa đơn' : 'Chi tiết đơn' %></span>
+    </nav>
+    <% if (notice) { %><p class="tx-notice" role="alert"><%= notice %></p><% } %>
+    <% if (actions.includes(confirmation)) { %>
+      <div class="tx-panel tx-standalone">
+        <%- include('transaction-confirm', { action: confirmation, targets, source, returnUrl, total }) %>
+      </div>
+    <% } else { %>
+      <div class="tx-brand"><img src="/images/d3/brand/logo-mono.svg" width="28" height="28" alt="">Football Booking</div>
+      <div class="tx-heading">
+        <div>
+          <h1 class="fb-heading"><%= isInvoice ? 'Hóa đơn đặt sân' : 'Chi tiết đơn đặt sân' %></h1>
+          <p class="tx-reference">
+            <% if (isInvoice && invoice) { %><span>Mã hóa đơn <strong><%= invoice.ma_thanh_toan %></strong></span><% } %>
+            <span>Mã đơn <strong><%= id %></strong></span>
+          </p>
+        </div>
+        <% if (isInvoice && invoice) { %>
+          <button type="button" class="fb-btn fb-btn--text" data-print hidden>In hóa đơn</button>
+        <% } %>
+      </div>
+      <div class="tx-grid">
+        <section class="tx-panel tx-detail" aria-label="Thông tin đặt sân">
+          <div class="tx-pitch">
+            <img src="<%= booking.imageUrl %>" alt="" width="480" height="300"
+              <% if (booking.imageSrcset) { %>srcset="<%= booking.imageSrcset %>" sizes="(max-width: 759px) 78px, 235px"<% } %>>
+            <div>
+              <p class="tx-type"><%= booking.typeLabel %></p>
+              <h2 class="fb-title"><%= booking.ten_san %></h2>
+              <p><%= [booking.dia_chi || booking.ten_khu_vuc, booking.quan_huyen].filter(Boolean).join(', ') %></p>
+            </div>
+          </div>
+          <dl class="tx-time">
+            <div><dt>Ngày đặt sân</dt><dd><time datetime="<%= booking.ngay_dat %>"><%= booking.ngay_dat_label %></time></dd></div>
+            <div><dt>Khung giờ</dt><dd><%= booking.timeLabel %> <span><%= booking.la_gio_diem ? 'Cao điểm +20%' : 'Ca thường' %></span></dd></div>
+          </dl>
+          <div class="tx-contact">
+            <% if (isInvoice) { %>
+              <p>Khách hàng <strong><%= customerName %></strong></p>
+            <% } else { %>
+              <p>Chủ sân <strong><%= booking.ten_chu_san %></strong></p>
+              <p>Điện thoại sân <strong><%= booking.sdt_chu_san || 'Chưa cập nhật' %></strong></p>
+            <% } %>
+          </div>
+          <% if (isInvoice && invoice) { %>
+            <%- include('transaction-cost', { path }) %>
+          <% } %>
+        </section>
+
+        <aside class="tx-panel tx-summary" aria-label="Trạng thái và thao tác">
+          <div class="tx-status">
+            <dl>
+              <div class="tx-row"><dt>Đặt sân</dt><dd><%= state.booking %></dd></div>
+              <div class="tx-row"><dt>Thanh toán</dt><dd><%= state.payment %></dd></div>
+            </dl>
+            <% if (state.description) { %><p><%= state.description %></p><% } %>
+          </div>
+          <% if (invoice) { %>
+            <div class="tx-balance">
+              <% if (!isInvoice) { %>
+                <div class="tx-row"><span>Tiền sân</span><strong><%= money(invoice.tong_tien_san) %></strong></div>
+                <div class="tx-row"><span>Dịch vụ (<%= groups.length %> loại)</span><strong><%= money(invoice.tong_tien_dich_vu) %></strong></div>
+              <% } %>
+              <div class="tx-row tx-total"><span><%= state.totalLabel %></span><strong><%= total %></strong></div>
+            </div>
+          <% } %>
+          <div class="tx-actions">
+            <% if (!isInvoice && invoice) { %>
+              <a class="fb-btn" href="<%= invoiceUrl %>">Xem hóa đơn</a>
+            <% } %>
+            <% if (actions.includes('pay')) { %>
+              <a class="fb-btn" data-open="pay" href="<%= targets.pay %>?source=invoice">Ghi nhận thanh toán · <%= total %></a>
+            <% } %>
+            <% if (isInvoice && state.canEdit) { %>
+              <a class="fb-btn fb-btn--text tx-outline" href="<%= path %>/dich-vu">Dịch vụ tại sân</a>
+            <% } %>
+            <% if (actions.includes('cancel')) { %>
+              <a class="fb-link tx-cancel" data-open="cancel" href="<%= targets.cancel %>?source=<%= source %>">Hủy đơn đặt sân</a>
+            <% } %>
+            <% if (isInvoice) { %>
+              <a class="fb-link" href="<%= path %>">← Về chi tiết đơn</a>
+            <% } else { %>
+              <a class="fb-link" href="/san-bong">Đặt thêm sân khác</a>
+            <% } %>
+            <a class="fb-link" href="/san-bong/<%= encodeURIComponent(booking.ma_san) %>">Xem thông tin sân →</a>
+          </div>
+        </aside>
+      </div>
+      <% if (isInvoice && invoice) { %><p class="tx-disclaimer">Hóa đơn nội bộ, không phải hóa đơn thuế.</p><% } %>
+      <% for (const action of actions) { %>
+        <dialog class="tx-panel" aria-labelledby="tx-<%= action %>" data-confirmation="<%= action %>">
+          <%- include('transaction-confirm', { action, targets, source, returnUrl, total }) %>
+        </dialog>
+      <% } %>
+    <% } %>
+  </div>
+</section>

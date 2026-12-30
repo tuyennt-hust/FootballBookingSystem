@@ -51,7 +51,7 @@
         <% } %>
         <section class="fb-sheet fb-saved">
           <h2 class="fb-title"><%= invoice.trang_thai_dat === 'Da huy' ? 'Lịch sử dịch vụ trước khi hủy' : 'Dịch vụ đã thêm' %></h2>
-          <% if (invoice.trang_thai_dat === 'Da huy') { %><p>Đơn đã hủy. Không cần thanh toán.</p><% } %>
+          <% if (invoice.trang_thai_dat === 'Da huy') { %><p><%= cancelled ? 'Đơn đã hủy. Không cần thanh toán.' : 'Đơn đã hủy. Cần kiểm tra hóa đơn.' %></p><% } %>
           <% if (!groups.length) { %><p class="fb-note">Chưa có dịch vụ nào.</p><% } %>
           <% groups.forEach(group => { const removePath = path + '/' + encodeURIComponent(group.id) + '/xoa'; %>
             <article>
@@ -73,8 +73,12 @@
               <% } %>
             </article>
           <% }) %>
-          <div class="fb-sum">Tiền sân <strong><%= formatMoney(invoice.tong_tien_san) %></strong></div>
-          <div class="fb-sum">Dịch vụ (<%= groups.length %>) <strong><%= formatMoney(invoice.tong_tien_dich_vu) %></strong></div>
+          <% if (invoice.trang_thai_dat === 'Da huy') { %>
+            <div class="fb-sum">Tổng sau hủy <strong><%= formatMoney(invoice.tong_tien) %></strong></div>
+          <% } else { %>
+            <div class="fb-sum">Tiền sân <strong><%= formatMoney(invoice.tong_tien_san) %></strong></div>
+            <div class="fb-sum">Dịch vụ (<%= groups.length %>) <strong><%= formatMoney(invoice.tong_tien_dich_vu) %></strong></div>
+          <% } %>
         </section>
       </div>
     <% } %>

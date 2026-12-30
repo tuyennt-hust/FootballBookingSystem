@@ -1,6 +1,6 @@
 const db = require('../config/database');
 
-const INVOICE_SELECT = `
+const INVOICE_FIELDS = `
   SELECT
     ds.ma_dat_san,
     ds.ngay_dat,
@@ -27,10 +27,29 @@ const INVOICE_SELECT = `
           THEN NULL ELSE COALESCE(sum(thanh_tien), 0) END
         FROM chi_tiet_dich_vu WHERE ma_dat_san = ds.ma_dat_san
       )) IS TRUE AS "totalsValid"
+`;
+const BOOKING_FROM = `
   FROM dat_san ds
   JOIN san_bong sb ON sb.ma_san = ds.ma_san
   JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
+`;
+const INVOICE_SELECT = `
+  ${INVOICE_FIELDS} ${BOOKING_FROM}
   JOIN thanh_toan tt ON tt.ma_dat_san = ds.ma_dat_san
+`;
+
+const TRANSACTION_SELECT = `
+  ${INVOICE_FIELDS},
+    ds.tien_san, ds.ma_khung_gio, kg.la_gio_diem,
+    sb.gia_thue, sb.trang_thai, sb.ma_chu_san,
+    cs.ho_va_ten AS ten_chu_san, cs.sdt AS sdt_chu_san,
+    kv.ma_khu_vuc, kv.ten_khu_vuc, kv.quan_huyen,
+    tt.xmin::text AS version
+  ${BOOKING_FROM}
+  JOIN chu_san cs ON cs.ma_chu_san = sb.ma_chu_san
+  JOIN khu_vuc kv ON kv.ma_khu_vuc = sb.ma_khu_vuc
+  LEFT JOIN thanh_toan tt ON tt.ma_dat_san = ds.ma_dat_san
+  WHERE ds.ma_dat_san = $1 AND ds.ma_khach_hang = $2
 `;
 
 async function findInvoice(bookingId, customerId, executor = db) {
@@ -126,6 +145,18 @@ function verifyResult(invoice, total, unit, quantity) {
   requireMatch(invoice.totalsValid && cents(invoice.tong_tien) === cents(total) + cents(unit) * quantity);
 }
 
+// Call only after locking the booking and invoice. A fresh READ COMMITTED
+// statement sees service edits we waited for. Their trigger updates the
+// invoice row, changing xmin even when the final total stays the same.
+async function readLockedInvoice(client, bookingId, customerId, review) {
+  const { rows: [booking] } = await client.query(TRANSACTION_SELECT, [bookingId, customerId]);
+  if (review) {
+    requireMatch(booking?.totalsValid && review.version === booking.version &&
+      review.total === Number(booking.tong_tien));
+  }
+  return booking;
+}
+
 module.exports = {
   healthCheck: db.healthCheck,
 
@@ -140,6 +171,17 @@ module.exports = {
 
   findInvoice,
   findSelectedServices,
+
+  async getTransactionBundle(bookingId, customerId) {
+    return db.withTransaction(async client => {
+      await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+      const { rows: [booking] } = await client.query(TRANSACTION_SELECT, [bookingId, customerId]);
+      const services = booking ? await findSelectedServices(bookingId, client) : [];
+      return { booking, services };
+    });
+  },
+
+  readLockedInvoice,
 
   async getInvoiceBundle(bookingId, customerId) {
     // Keep the header and all historical lines on the same committed snapshot.
@@ -220,10 +262,11 @@ module.exports = {
     });
   },
 
-  async payInvoice({ bookingId, customerId }) {
+  async payInvoice({ bookingId, customerId, review }) {
     return db.withTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`invoice:${bookingId}`]);
       await lockEditableInvoice(client, bookingId, customerId);
+      if (review) await readLockedInvoice(client, bookingId, customerId, review);
 
       const functionResult = await client.query(
         'SELECT fn_thanh_toan_hoa_don($1) AS result',

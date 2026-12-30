@@ -75,6 +75,12 @@ async function browserCheckout(browser, { customer, owner }, slot, post) {
   await page.waitForURL(/\/dat-san\/DS\d+$/);
   assert.equal(submissions, 1);
   const id = page.url().split('/').pop();
+  const detail = origin + '/dat-san/' + id;
+  const receipt = detail + '/hoa-don';
+  assert.match(await page.textContent('main'), /Chưa thể thanh toán/);
+  await page.reload();
+  assert.doesNotMatch(await page.textContent('body'), /Đã gửi yêu cầu/);
+  assert.equal(submissions, 1);
   await post(owner, '/api/owners/bookings/' + id + '/confirm', 200);
   const services = origin + '/dat-san/' + id + '/dich-vu';
   await page.goto(services);
@@ -94,7 +100,20 @@ async function browserCheckout(browser, { customer, owner }, slot, post) {
   await page.keyboard.press('Escape');
   await page.locator('dialog[open]').waitFor({ state: 'hidden' });
   assert(await remove.evaluate(link => document.activeElement === link));
-  await page.context().close();
+  await page.goto(receipt);
+  await page.goBack();
+  assert.equal(page.url(), services);
+  await page.goForward();
+  assert.equal(page.url(), receipt);
+  const pay = page.locator('[data-open="pay"]');
+  await pay.press('Enter');
+  const dialog = page.locator('dialog[open]');
+  await dialog.waitFor();
+  assert.match(await dialog.innerText(), /260\.000/);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert(await pay.evaluate(link => document.activeElement === link));
+  await pay.click();
 
   const basic = await openPage(false);
   await basic.goto(services);
@@ -105,7 +124,38 @@ async function browserCheckout(browser, { customer, owner }, slot, post) {
   await basic.getByRole('button', { name: 'Xóa dịch vụ' }).click();
   await basic.waitForURL(services);
   assert.equal((await invoice()).invoice.tong_tien, 240000);
+  // The first context still has the old amount open in its confirmation.
+  const [stale] = await Promise.all([
+    page.waitForResponse(r => r.url() === detail + '/thanh-toan' && r.request().method() === 'POST'),
+    dialog.locator('button[type=submit]').click(),
+  ]);
+  assert.equal(stale.status(), 409);
+  assert.equal((await invoice()).invoice.trang_thai_thanh_toan, 'Chua thanh toan');
+  await basic.goto(receipt);
+  await basic.locator('[data-open="pay"]').click();
+  const confirm = basic.locator('[data-operation="pay"]');
+  await confirm.locator('button[type=submit]').click();
+  await basic.waitForURL(receipt);
+  assert.match(await basic.textContent('main'), /Đã thanh toán/);
+  const tab = await page.context().newPage();
+  await tab.goto(receipt);
+  assert.equal(await tab.locator('[data-open]').count(), 0);
+  assert.match(await tab.textContent('main'), /Đã thanh toán/);
+  await page.context().close();
+
+  const { rows: [later] } = await db.query('SELECT ($1::date + 1)::text AS date', [day.date]);
+  const booking = await post(customer, '/api/bookings', 201, { ...slot, date: later.date });
+  const cancelPath = origin + '/dat-san/' + booking.ma_dat_san;
+  await basic.goto(cancelPath);
+  await basic.locator('[data-open="cancel"]').click();
+  await basic.locator('[data-operation="cancel"] button[type=submit]').click();
+  await basic.waitForURL(cancelPath);
+  assert.match(await basic.textContent('main'), /Không cần thanh toán/);
+  const result = await request(customer, '/api/bookings/' + booking.ma_dat_san, 200);
+  assert.equal(result.trang_thai_dat, 'Da huy');
+  assert.equal(result.tong_tien, 0);
   await basic.context().close();
+  console.log('PASS two contexts, obsolete payment, navigation, no-script payment and cancellation');
   console.log('PASS browser duplicate protection, keyboard totals, dialog Escape and no-script confirmation');
 }
 
@@ -201,12 +251,16 @@ async function characterize(slot) {
 }
 
 // Follow the server-rendered flow without scripts or automatic redirects.
-async function submitForm(customer, path, fields, status) {
-  const response = await fetch(origin + path, {
+function sendForm(customer, path, fields) {
+  return fetch(origin + path, {
     method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10000),
     headers: { cookie: customer.cookie },
     body: new URLSearchParams({ _csrf: customer.token, ...fields }),
   });
+}
+
+async function submitForm(customer, path, fields, status) {
+  const response = await sendForm(customer, path, fields);
   const html = await response.text();
   assert.equal(response.status, status, path + ' expected ' + status + ', got ' + response.status);
   return status === 302 ? response.headers.get('location') : html;
@@ -232,6 +286,8 @@ async function verifyCheckout(customer, other, slot) {
   const success = await request(customer, destination, 200);
   assert(success.includes('Đã gửi yêu cầu ' + id + '. Đang chờ chủ sân xác nhận.'));
   assert.doesNotMatch(success, /Chưa giữ chỗ/);
+  assert.doesNotMatch(success, /data-open="pay"/);
+  await request(customer, destination + '/thanh-toan', 409);
   assert.doesNotMatch(await request(customer, destination, 200), /Đã gửi yêu cầu/);
   for (const conflict of [
     await submitForm(other, '/dat-san', slot, 409),
@@ -264,6 +320,7 @@ async function verifyInvoiceStates(customer, id, post) {
   const service = { serviceId: 'DV01', quantity: 1 };
   await db.query('UPDATE dat_san SET trang_thai_dat=NULL WHERE ma_dat_san=$1', [id]);
   await verifyReadOnlyServices(customer, id);
+  assert.doesNotMatch(await request(customer, '/dat-san/' + id + '/hoa-don', 200), /data-open="(pay|cancel)"/);
   await post(customer, url + '/services', 409, service);
   await db.query("UPDATE dat_san SET trang_thai_dat='Da xac nhan' WHERE ma_dat_san=$1", [id]);
   await db.query('UPDATE thanh_toan SET trang_thai_thanh_toan=NULL WHERE ma_dat_san=$1', [id]);
@@ -275,10 +332,12 @@ async function verifyInvoiceStates(customer, id, post) {
   const page = await request(customer, '/dat-san/' + id + '/hoa-don', 200);
   assert.match(page, /Không xác định được trạng thái thanh toán/);
   assert.doesNotMatch(page, /action="[^"]+\/thanh-toan"/);
+  assert.doesNotMatch(page, /data-open="(pay|cancel)"/);
   for (const status of [409, 404]) {
     if (status === 404) {
       await db.query('DELETE FROM thanh_toan WHERE ma_dat_san=$1', [id]);
       await request(customer, url, 404);
+      await request(customer, '/dat-san/' + id + '/hoa-don', 404);
       await request(customer, '/dat-san/' + id + '/dich-vu', 404);
       const detail = await request(customer, '/dat-san/' + id, 200);
       assert.match(detail, /Không tìm thấy hóa đơn/);
@@ -374,6 +433,7 @@ async function verifyPrices(customer, id, post) {
   assert.equal((await add('DV05', 1)).invoice.tong_tien, 310000);
   assert.match(await invoicePage(), /Tổng thanh toán<\/span><strong>310\.000/);
   assert.equal((await add('DV01', 2)).invoice.tong_tien, 330000);
+  assert.match(await invoicePage(), /Tổng thanh toán<\/span><strong>330\.000/);
   assert.equal((await add('DV03', 1)).invoice.tong_tien, 350000);
   assert.match(await invoicePage(), /Tổng thanh toán<\/span><strong>350\.000/);
   await remove('DV01');
@@ -390,10 +450,13 @@ async function verifyPrices(customer, id, post) {
       [[20, 10000, 200000], [1, 12000, 12000]]);
     const page = await invoicePage();
     assert.match(page, /Tiền dịch vụ<\/span><strong>212\.000/);
+    assert.match(page, /Tổng thanh toán<\/span><strong>452\.000/);
     assert.match(page, /20 × 10\.000/);
     assert.match(page, /1 × 12\.000/);
     assert.equal(page.match(/\/dich-vu\/DV01\/xoa/g)?.length, 1);
     assert.match(page, /Xóa tất cả Nước suối/);
+    assert.match(page, /2 mức giá/);
+    assert.match(await request(customer, '/dat-san/' + id, 200), /Dịch vụ \(1 loại\)/);
     await setPrice(14000);
     await add('DV01', 1);
   } finally {
@@ -410,28 +473,97 @@ async function verifyPrices(customer, id, post) {
   await verifyServiceForms(customer, id, setPrice);
 }
 
-async function verifyPaymentRemovalRace(customer, id, post) {
+async function readReview(customer, path) {
+  const html = await request(customer, path + '?source=invoice', 200);
+  const expectedTotal = html.match(/name="expectedTotal"\s+value="([^"]+)"/)[1];
+  const expectedVersion = html.match(/name="expectedVersion"\s+value="(\d+)"/)[1];
+  assert.equal(Number(expectedTotal), 240000);
+  return { confirmed: '1', source: 'invoice', expectedTotal, expectedVersion };
+}
+
+async function verifyDuplicate(customer, path, fields, destination) {
+  const responses = await Promise.all([sendForm(customer, path, fields), sendForm(customer, path, fields)]);
+  assert.deepEqual(responses.map(r => r.status).sort(), [302, 409]);
+  assert.equal(responses.find(r => r.status === 302).headers.get('location'), destination);
+  await Promise.all(responses.map(r => r.text()));
+}
+
+async function verifyPaymentReview(customer, id) {
+  const detail = '/dat-san/' + id;
+  const pay = detail + '/thanh-toan';
+  const fields = await readReview(customer, pay);
+  await verifyDuplicate(customer, pay, fields, detail + '/hoa-don');
+  await submitForm(customer, detail + '/huy', fields, 409);
+  const result = await request(customer, '/api/payments/' + id, 200);
+  assert.equal(result.invoice.trang_thai_thanh_toan, 'Da thanh toan');
+  assert.equal(result.invoice.tong_tien, 240000);
+  console.log('PASS duplicate web payment, cancellation after payment');
+}
+
+async function verifyExpiredCancellation(customer, id) {
+  const cancel = '/dat-san/' + id + '/huy';
+  const fields = await readReview(customer, cancel);
+  await db.query("UPDATE dat_san SET ngay_dat=DATE '2000-01-01' WHERE ma_dat_san=$1", [id]);
+  await request(customer, cancel, 409);
+  await submitForm(customer, cancel, fields, 409);
+  const booking = await request(customer, '/api/bookings/' + id, 200);
+  assert.equal(booking.trang_thai_dat, 'Da xac nhan');
+  assert.equal(booking.canCancel, false);
+}
+
+async function verifyReviews(customer, id, post) {
+  const detail = '/dat-san/' + id;
+  const services = '/api/payments/' + id + '/services';
+  const pay = detail + '/thanh-toan';
+  const cancel = detail + '/huy';
+  const fields = await readReview(customer, pay);
+  assert.deepEqual(await readReview(customer, cancel), fields);
+  for (const path of [pay, cancel]) {
+    await submitForm(customer, path, { ...fields, _csrf: '' }, 403);
+    await submitForm(customer, path, { ...fields, confirmed: '' }, 409);
+    await submitForm(customer, path, { ...fields, expectedTotal: '1' }, 409);
+  }
+  await post(customer, services, 200, { serviceId: 'DV01', quantity: 1 });
+  for (const path of [pay, cancel]) await submitForm(customer, path, fields, 409);
+  await post(customer, services + '/DV01/remove', 200);
+  // Restoring the same amount must not revalidate an obsolete review.
+  for (const path of [pay, cancel]) await submitForm(customer, path, fields, 409);
+  const current = await readReview(customer, cancel);
+  assert.notEqual(current.expectedVersion, fields.expectedVersion);
+  await verifyDuplicate(customer, cancel, current, detail + '/hoa-don');
+  await submitForm(customer, pay, current, 409);
+  const cancelled = await request(customer, '/api/bookings/' + id, 200);
+  assert.equal(cancelled.trang_thai_dat, 'Da huy');
+  assert.equal(cancelled.tong_tien, 0);
+  assert.notEqual(cancelled.trang_thai_thanh_toan, 'Da thanh toan');
+  console.log('PASS stale payment and cancellation, same-total changes, duplicate cancellation');
+}
+
+async function verifyRemovalRace(customer, id, post, cancel = false) {
   const url = '/api/payments/' + id;
   await post(customer, url + '/services', 200, { serviceId: 'DV01', quantity: 1 });
   let removal;
   await db.withTransaction(async client => {
-    const { rows: [paid] } = await client.query(
-      'SELECT pg_backend_pid() AS pid, fn_thanh_toan_hoa_don($1) AS result', [id]);
-    assert.equal(paid.result, 'Thanh toan hoa don thanh cong');
+    const action = cancel ? 'fn_huy_don_dat_san' : 'fn_thanh_toan_hoa_don';
+    const { rows: [holder] } = await client.query(
+      'SELECT pg_backend_pid() AS pid, ' + action + '($1) AS result', [id]);
+    assert.equal(holder.result, cancel ? 'Huy don dat san thanh cong' : 'Thanh toan hoa don thanh cong');
     removal = post(customer, url + '/services/DV01/remove', 409);
     removal.catch(() => {});
     for (let i = 0; i < 100; i++) {
       const blocker = await db.query(
-        'SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))', [paid.pid]);
+        'SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))', [holder.pid]);
       if (blocker.rowCount) return;
       await new Promise(resolve => setTimeout(resolve, 25));
     }
-    assert.fail('HTTP service removal did not wait for payment');
+    assert.fail('HTTP service removal did not wait for ' + action);
   });
   await removal;
   const result = await request(customer, url, 200);
-  assert.equal(result.invoice.trang_thai_thanh_toan, 'Da thanh toan');
-  assert.equal(result.invoice.tong_tien_dich_vu, 10000);
+  if (cancel) assert.equal(result.invoice.trang_thai_dat, 'Da huy');
+  else assert.equal(result.invoice.trang_thai_thanh_toan, 'Da thanh toan');
+  assert.equal(result.invoice.tong_tien_dich_vu, cancel ? 0 : 10000);
+  assert.equal(result.invoice.tong_tien, cancel ? 0 : 250000);
   assert.equal(result.selectedServices.length, 1);
 }
 
@@ -507,7 +639,18 @@ async function exercise() {
   await post(customer,'/api/payments/'+second+'/services',409,{serviceId:'DV01',quantity:1});
   await post(customer,'/api/payments/'+second+'/services/DV01/remove',409);
   await post(owner,'/api/owners/bookings/'+second+'/confirm',200);
+  const detail = '/dat-san/' + second;
+  const history = await request(customer, '/lich-su-dat-san', 200);
+  assert(history.includes('href="' + detail + '/huy'));
+  assert(!history.includes('action="' + detail + '/huy'));
+  const fields = await readReview(customer, detail + '/thanh-toan');
   for (const [actor, status] of [[other, 404], [owner, 403], [admin, 403]]) {
+    for (const suffix of ['', '/hoa-don', '/thanh-toan', '/huy']) {
+      await request(actor, detail + suffix + '?source=invoice', status);
+    }
+    for (const suffix of ['/thanh-toan', '/huy']) {
+      await submitForm(actor, detail + suffix, fields, status);
+    }
     await request(actor, '/dat-san/' + second + '/dich-vu', status);
     await post(actor,'/api/payments/'+second+'/services',status,{serviceId:'DV01',quantity:1});
     await post(actor,'/api/payments/'+second+'/services/DV01/remove',status);
@@ -515,13 +658,21 @@ async function exercise() {
   }
   await verifyPrices(customer, second, post);
   await post(customer,pay,200);
+  for (const suffix of ['/thanh-toan', '/huy']) {
+    await request(customer, detail + suffix, 409);
+    await submitForm(customer, detail + suffix, fields, 409);
+  }
   await verifyReadOnlyServices(customer, second);
   await post(customer,'/api/payments/'+second+'/services',409,{serviceId:'DV01',quantity:1});
   await post(customer,pay,409);
   await post(customer,'/api/bookings/'+second+'/cancel',409);
   const paid = await db.query('SELECT trang_thai_thanh_toan FROM thanh_toan WHERE ma_dat_san=$1',[second]);
   assert.equal(paid.rows[0].trang_thai_thanh_toan,'Da thanh toan');
-  for (const [offset, verify] of [[4, verifyInvoiceStates], [5, verifyPaymentRemovalRace]]) {
+  for (const [offset, verify] of [
+    [1, verifyPaymentReview], [2, verifyExpiredCancellation],
+    [4, verifyInvoiceStates], [5, verifyRemovalRace],
+    [9, (...args) => verifyRemovalRace(...args, true)], [10, verifyReviews],
+  ]) {
     const { rows: [day] } = await db.query('SELECT ($1::date + $2::integer)::text AS date', [slot.date, offset]);
     const { ma_dat_san: id } = await post(customer, '/api/bookings', 201, { ...slot, date: day.date });
     await post(owner, '/api/owners/bookings/' + id + '/confirm', 200);
@@ -540,8 +691,17 @@ async function exercise() {
     await price(200000);
   }
   if (process.argv.includes('--browser')) await browserBaseline({customer,owner,admin}, slot, post);
-  const stale = {cookie:customer.cookie};
+  const { rows: [future] } = await db.query('SELECT ($1::date + 11)::text AS date', [slot.date]);
+  const { ma_dat_san: pending } = await post(customer, '/api/bookings', 201, { ...slot, date: future.date });
+  await post(owner, '/api/owners/bookings/' + pending + '/confirm', 200);
+  const review = '/dat-san/' + pending + '/thanh-toan';
+  const reviewed = await readReview(customer, review);
+  const stale = { ...customer };
   await post(customer,'/dang-xuat',302);
+  await submitForm(stale, review, reviewed, 403);
+  await request({ ...stale }, review, 302);
+  const unpaid = await db.query('SELECT trang_thai_thanh_toan FROM thanh_toan WHERE ma_dat_san=$1', [pending]);
+  assert.equal(unpaid.rows[0].trang_thai_thanh_toan, 'Chua thanh toan');
   await request(stale,'/api/auth/me',401);
   await request(stale,'/dat-san/' + second + '/dich-vu',302);
   console.log('PASS HTTP');

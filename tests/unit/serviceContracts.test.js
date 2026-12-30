@@ -12,6 +12,49 @@ const payments = require('../../src/repositories/paymentRepository');
 const manager = { role: 'Admin', accountId: 'TK1' };
 const client = { role: 'Khach hang', customerId: 'KH1' };
 
+test('a locked invoice must match the reviewed version even when edits leave the total unchanged', async () => {
+  const row = { tong_tien: '0.48', version: '78', totalsValid: true };
+  const executor = { query: async () => ({ rows: [row] }) };
+  const read = review => payments.readLockedInvoice(executor, 'DS1', 'KH1', review);
+  const review = { total: 0.48, version: '78' };
+  assert.equal(await read(review), row);
+  await assert.rejects(read({ ...review, version: '77' }), { code: 'STALE_PREVIEW' });
+  await assert.rejects(read({ ...review, total: 1 }), { code: 'STALE_PREVIEW' });
+  row.totalsValid = false;
+  await assert.rejects(read(review), { code: 'STALE_PREVIEW' });
+});
+
+test('customer transaction displays recorded amounts without a catalog and preserves missing invoices', async t => {
+  const row = {
+    ma_dat_san: 'DS1', trang_thai_dat: 'Da xac nhan', ngay_dat: '2099-05-02',
+    gio_bat_dau: '17:00', gio_ket_thuc: '19:00', loai_san: 'San 5 nguoi', gia_thue: '200000.00',
+  };
+  t.mock.method(payments, 'findServiceCatalog', assert.fail);
+  t.mock.method(payments, 'getTransactionBundle', async (id, customerId) => {
+    assert.equal(id, 'DS1');
+    assert.equal(customerId, 'KH1');
+    return { booking: row, services: [] };
+  });
+  const missing = await payment.getTransactionData('ds1', client);
+  assert.equal(missing.invoice, null);
+  assert.equal(missing.booking.canCancel, false);
+  assert.equal(missing.booking.tong_tien, null);
+  Object.assign(row, {
+    ma_thanh_toan: 'TT_DS1', trang_thai_thanh_toan: 'Chua thanh toan', version: '77',
+    tien_san: '0.48', tong_tien_san: '0.48', tong_tien_dich_vu: '0.00', tong_tien: '0.48', totalsValid: true,
+  });
+  const active = await payment.getTransactionData('DS1', client);
+  assert.equal(active.invoice.tong_tien, 0.48);
+  assert.equal(active.invoice.version, '77');
+  assert.equal(active.booking.canCancel, true);
+  for (const invalid of ['NaN', null, '']) {
+    row.tong_tien = invalid;
+    const corrupted = await payment.getTransactionData('DS1', client);
+    assert.equal(corrupted.invoice.tong_tien, null);
+    assert.equal(corrupted.invoice.totalsValid, false);
+  }
+});
+
 test('admin search normalizes text and reissues an out-of-range account page only for nonempty results', async t => {
   const find = t.mock.method(admins, 'findAccounts', async () => ({ rows: [], total: 13 }));
   const result = await admin.getAccounts({ page: '3x', q: '  Sân   cỏ ', role: 'Admin', status: false }, manager);

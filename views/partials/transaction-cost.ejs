@@ -1,0 +1,20 @@
+<section class="tx-cost" aria-labelledby="tx-cost-title">
+  <h2 class="fb-title" id="tx-cost-title">Chi tiết chi phí</h2>
+  <div class="tx-row"><span>Tiền sân</span><strong><%= money(invoice.tong_tien_san) %></strong></div>
+  <% if (booking.la_gio_diem && !state.cancelled) { %><p class="fb-note">Đã bao gồm phụ thu cao điểm 20%.</p><% } %>
+  <% if (groups.length) { %>
+    <h3><%= state.cancelled ? 'Dịch vụ trước khi hủy · Không tính vào tổng' : 'Dịch vụ tại sân' %> (<%= groups.length %> loại)</h3>
+    <% for (const group of groups) { %>
+      <div class="tx-item">
+        <div class="tx-row"><strong><%= group.name %> · <%= group.quantity %><% if (group.lines.length > 1) { %> (<%= group.lines.length %> mức giá)<% } %></strong><strong><%= money(group.amount) %></strong></div>
+        <% for (const line of group.lines) { %>
+          <div class="tx-row fb-note"><span><%= line.so_luong %> × <%= money(line.don_gia) %></span><span><%= money(line.thanh_tien) %></span></div>
+        <% } %>
+        <% if (state.canEdit) { %>
+          <a class="fb-link tx-cancel" href="<%= path %>/dich-vu/<%= encodeURIComponent(group.id) %>/xoa">Xóa tất cả <%= group.name %></a>
+        <% } %>
+      </div>
+    <% } %>
+  <% } %>
+  <div class="tx-row tx-subtotal"><span>Tiền dịch vụ</span><strong><%= money(invoice.tong_tien_dich_vu) %></strong></div>
+</section>

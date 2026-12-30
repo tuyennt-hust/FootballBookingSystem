@@ -99,3 +99,10 @@
   .checkout-total { font-size: var(--fb-title); }
   .checkout-total strong:last-child { font-size: 1.1875rem; }
 }
+.fb-checkout-recovery {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.fb-checkout-recovery main { flex: 1; }

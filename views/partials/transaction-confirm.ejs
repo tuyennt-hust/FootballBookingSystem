@@ -1,0 +1,20 @@
+<% const pay = action === 'pay'; const heading = confirmation ? 'h1' : 'h2'; %>
+<form action="<%= targets[action] %>" method="post" data-operation="<%= action %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="confirmed" value="1">
+  <input type="hidden" name="expectedTotal" value="<%= invoice.tong_tien %>">
+  <input type="hidden" name="expectedVersion" value="<%= invoice.version %>">
+  <input type="hidden" name="source" value="<%= source %>">
+  <<%= heading %> class="fb-title" id="tx-<%= action %>"><%= pay ? 'Ghi nhận thanh toán' : 'Hủy đơn đặt sân' %> <%= booking.ma_dat_san %>?</<%= heading %>>
+  <p><strong><%= booking.ten_san %></strong><br><%= booking.ngay_dat_label %> · <%= booking.timeLabel %></p>
+  <% if (pay) { %>
+    <div class="tx-row tx-total"><span>Số tiền</span><strong><%= total %></strong></div>
+    <p>Chỉ ghi nhận thanh toán trong hệ thống. Không chuyển tiền thật.</p>
+  <% } else { %>
+    <p>Ca sẽ được mở lại để người khác đặt. Bạn không cần thanh toán và không thể khôi phục đơn đã hủy.</p>
+  <% } %>
+  <div class="fb-row">
+    <a class="fb-btn fb-btn--text" href="<%= returnUrl %>" data-return><%= pay ? 'Quay lại' : 'Giữ đơn' %></a>
+    <button class="fb-btn <%= pay ? '' : 'tx-danger' %>" type="submit"><%= pay ? 'Ghi nhận thanh toán' : 'Xác nhận hủy đơn' %></button>
+  </div>
+</form>

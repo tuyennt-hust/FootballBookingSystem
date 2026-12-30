@@ -63,35 +63,6 @@ module.exports = {
     }
   },
 
-  async detailPage(req, res, next) {
-    try {
-      const booking = await bookingService.getBookingDetail(req.params.bookingId, req.session.user);
-      return res.render('booking/detail', {
-        title: `Đơn ${booking.ma_dat_san}`,
-        pageDescription: `Chi tiết đơn đặt sân ${booking.ma_dat_san}.`,
-        booking,
-      });
-    } catch (error) {
-      return next(error);
-    }
-  },
-
-  async cancel(req, res, next) {
-    try {
-      const booking = await bookingService.cancelBooking(req.params.bookingId, req.session.user);
-      setFlash(req, 'success', `Đã hủy đơn ${booking.ma_dat_san}. Khung giờ đã được mở lại.`);
-      await saveSession(req);
-      return res.redirect(`/dat-san/${encodeURIComponent(booking.ma_dat_san)}`);
-    } catch (error) {
-      if (error.status && error.status < 500) {
-        setFlash(req, 'warning', error.message);
-        await saveSession(req);
-        return res.redirect(`/dat-san/${encodeURIComponent(req.params.bookingId)}`);
-      }
-      return next(error);
-    }
-  },
-
   apiList: jsonHandler(req => bookingService.getBookingHistory(req.query, req.session.user)),
 
   apiCreate: jsonHandler(req => bookingService.createBooking(req.body, req.session.user), 201),

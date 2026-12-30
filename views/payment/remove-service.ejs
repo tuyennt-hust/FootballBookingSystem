@@ -4,8 +4,8 @@
   <input type="hidden" name="expectedQuantity" value="<%= group.quantity %>">
   <input type="hidden" name="expectedAmount" value="<%= group.amount %>">
   <input type="hidden" name="expectedTotal" value="<%= invoice.tong_tien %>">
-  <h2 id="remove-<%= group.id %>" class="fb-title">Xóa toàn bộ <%= group.quantity %> <%= group.name %> khỏi đơn đặt sân?</h2>
-  <p>Tổng tiền sẽ giảm <strong><%= formatMoney(group.amount) %></strong>.</p>
+  <h2 id="remove-<%= group.id %>" class="fb-title">Xóa toàn bộ dịch vụ “<%= group.name %>” khỏi đơn?</h2>
+  <p>Số lượng <%= group.quantity %>. Tổng tiền sẽ giảm <strong><%= formatMoney(group.amount) %></strong>.</p>
   <div class="fb-row">
     <a href="<%= path %>" class="fb-btn fb-btn--text" data-keep>Giữ lại</a>
     <button class="fb-btn fb-delete" type="submit">Xóa dịch vụ</button>

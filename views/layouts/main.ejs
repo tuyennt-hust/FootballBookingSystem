@@ -15,7 +15,10 @@
   <link rel="stylesheet" href="/css/ui-v3.css">
   <link rel="apple-touch-icon" href="/images/d3/brand/apple-touch-icon.png">
   <link rel="stylesheet" href="/css/booking-foundation.css">
-  <% if (locals.checkoutPage) { %>
+  <% if (locals.transactionPage) { %>
+    <link rel="stylesheet" href="/css/transaction.css">
+    <script src="/js/transaction.js" defer></script>
+  <% } else if (locals.checkoutPage) { %>
     <link rel="stylesheet" href="/css/checkout.css">
     <script src="/js/checkout.js" defer></script>
   <% } else if (locals.servicesPage) { %>
@@ -28,7 +31,7 @@
     <link rel="stylesheet" href="/css/pitch-detail.css">
   <% } %>
 </head>
-<body>
+<body<% if (locals.checkoutPage && locals.issue) { %> class="fb-checkout-recovery"<% } %>>
   <a class="skip-link" href="#main-content">Bỏ qua điều hướng</a>
   <%- include('../partials/header') %>
   <%- include('../partials/flash') %>
