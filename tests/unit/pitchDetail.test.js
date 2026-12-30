@@ -81,3 +81,17 @@ test('selection rejects stale or unknown slots and ignores supplied prices', asy
   await assert.rejects(select('B'), { code: 'TIME_SLOT_UNAVAILABLE' });
   await assert.rejects(select('missing'), { code: 'INVALID_TIME_SLOT' });
 });
+
+test('checkout requires an explicit complete selection and restores only available slots on the same date', async t => {
+  fixture(t);
+  const choice = { pitchId: 'S01', slotId: 'C', date: '2028-02-28', q: 'Đỏ & X', page: '3', next: '//evil' };
+  for (const date of [undefined, '', '2028-02-28extra', ['2028-02-28']]) {
+    await assert.rejects(service.getBookingSelection({ ...choice, date }, now), { code: 'INVALID_BOOKING_DATE' });
+  }
+  const links = service.checkoutLinks(choice);
+  assert.equal(links.changeUrl, '/san-bong/S01?q=%C4%90%E1%BB%8F+%26+X&page=3&date=2028-02-28&slotId=C#lich-trong');
+  assert.equal(service.checkoutLinks({ pitchId: '..' }).changeUrl, '/san-bong');
+  const prepared = await service.getPublicPitchDetail('S01', choice, now);
+  assert.equal(prepared.selectedSlotId, 'C');
+  assert.equal((await service.getPublicPitchDetail('S01', { ...choice, slotId: 'B' }, now)).selectedSlotId, null);
+});

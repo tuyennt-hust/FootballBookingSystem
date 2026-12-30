@@ -1,74 +1,67 @@
-<section class="page-hero page-hero-compact">
-  <div class="container page-hero-inner">
-    <div>
-      <span class="section-kicker section-kicker-light">Bước 2/2 · Xác nhận đặt sân</span>
-      <h1>Kiểm tra thông tin đã chọn</h1>
-      <p>Hệ thống sẽ kiểm tra lại lịch trống ngay khi bạn bấm xác nhận.</p>
-    </div>
-    <div class="page-hero-icon" aria-hidden="true">✓</div>
-  </div>
-</section>
-
-<section class="section booking-review-section">
-  <div class="container booking-review-layout">
-    <article class="booking-review-card">
-      <div class="booking-review-pitch">
-        <img src="<%= pitch.imageUrl %>" alt="Ảnh minh họa <%= pitch.ten_san %>">
-        <div>
-          <span class="section-kicker"><%= pitch.loai_san %></span>
-          <h2><%= pitch.ten_san %></h2>
-          <p>⌖ <%= pitch.dia_chi || pitch.ten_khu_vuc %>, <%= pitch.quan_huyen %></p>
-        </div>
+<section class="fb-checkout" data-ui="d3">
+  <div class="fb-container">
+    <nav class="fb-breadcrumb" aria-label="Đường dẫn">
+      <a class="fb-link" href="/lich-su-dat-san">Lịch đặt</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Đặt sân</span>
+    </nav>
+    <% if (issue) { %>
+      <div class="checkout-error">
+        <h1 class="fb-heading">Kiểm tra lại lịch sân</h1>
+        <p role="alert"><%= issue %></p>
+        <a class="fb-btn" href="<%= changeUrl %>"><%= changeLabel %></a>
       </div>
-
-      <dl class="booking-review-details">
-        <div>
-          <dt>Ngày đặt</dt>
-          <dd><%= selectedDateLabel %></dd>
-        </div>
-        <div>
-          <dt>Khung giờ</dt>
-          <dd><%= slot.timeLabel %></dd>
-        </div>
-        <div>
-          <dt>Loại giá</dt>
-          <dd><%= slot.la_gio_diem ? 'Giờ điểm (+20%)' : 'Ca thường' %></dd>
-        </div>
-        <div>
-          <dt>Khách hàng</dt>
-          <dd><%= customer.fullName %> · <%= customer.customerId %></dd>
-        </div>
-      </dl>
-
-      <div class="booking-total-row">
-        <span>Tiền sân</span>
-        <strong><%= formatMoney(slot.gia_ca) %></strong>
+    <% } else { %>
+      <div class="checkout-header">
+        <h1 class="fb-heading"><span class="checkout-wide">Kiểm tra yêu cầu đặt sân</span><span class="checkout-small">Đặt sân</span></h1>
+        <a class="fb-link checkout-small" href="<%= changeUrl %>">Đổi sân hoặc ca</a>
       </div>
-    </article>
-
-    <aside class="booking-next-card">
-      <span class="section-kicker">Xác nhận cuối cùng</span>
-      <h2>Tạo đơn đặt sân</h2>
-      <p>Sau khi xác nhận, đơn sẽ ở trạng thái <strong>Chờ xác nhận</strong>. Bạn có thể theo dõi tiến trình ngay trong lịch sử đặt sân.</p>
-
-      <div class="booking-confirm-note">
-        <strong>Hệ thống sẽ tự động</strong>
-        <ul>
-          <li>Kiểm tra trùng lịch lần cuối.</li>
-          <li>Tính tiền sân và giá giờ điểm.</li>
-          <li>Tạo hóa đơn chưa thanh toán.</li>
-        </ul>
+      <div class="checkout-grid">
+        <article class="checkout-info">
+          <div class="checkout-pitch">
+            <img src="<%= pitch.imageUrl %>" alt="" width="480" height="300"
+              <% if (pitch.imageSrcset) { %>srcset="<%= pitch.imageSrcset %>" sizes="(max-width: 759px) 78px, 254px"<% } %>>
+            <div>
+              <p class="checkout-type"><%= pitch.typeLabel %></p>
+              <h2 class="fb-heading"><%= pitch.ten_san %></h2>
+              <p><%= [pitch.dia_chi || pitch.ten_khu_vuc, pitch.quan_huyen].filter(Boolean).join(', ') %></p>
+            </div>
+          </div>
+          <dl class="checkout-time">
+            <div><dt>Ngày đặt</dt><dd><time datetime="<%= selectedDate %>"><%= selectedDateLabel %></time></dd></div>
+            <div><dt>Khung giờ</dt><dd><%= slot.timeLabel.replace(' - ', ' – ') %>
+              <% if (slot.la_gio_diem) { %><span>Cao điểm<span class="checkout-small"> +20%</span></span><% } %>
+            </dd></div>
+          </dl>
+          <a class="fb-link checkout-wide" href="<%= changeUrl %>">Đổi sân hoặc ca</a>
+          <details class="checkout-small">
+            <summary>Chi tiết chi phí</summary>
+            <%- include('cost') %>
+          </details>
+          <div class="checkout-note">
+            <strong class="checkout-wide">Dịch vụ tại sân</strong>
+            <p>Bạn có thể thêm dịch vụ và thanh toán sau khi chủ sân xác nhận.</p>
+          </div>
+        </article>
+        <aside class="checkout-cost" aria-label="Chi phí dự kiến">
+          <div class="checkout-wide">
+            <h2 class="fb-title">Chi phí dự kiến</h2>
+            <%- include('cost') %>
+          </div>
+          <div class="checkout-row checkout-total"><strong>Tạm tính</strong><strong><%= formatMoney(slot.gia_ca) %></strong></div>
+          <form action="/dat-san" method="post" data-checkout>
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="pitchId" value="<%= pitch.ma_san %>">
+            <input type="hidden" name="date" value="<%= selectedDate %>">
+            <input type="hidden" name="slotId" value="<%= slot.ma_khung_gio %>">
+            <% for (const [key, value] of listingParams) { %>
+              <input type="hidden" name="<%= key %>" value="<%= value %>">
+            <% } %>
+            <button class="fb-btn" type="submit">Gửi yêu cầu đặt sân</button>
+            <p class="fb-note" role="status">Chưa giữ chỗ · Chưa thu tiền</p>
+          </form>
+        </aside>
       </div>
-
-      <form action="/dat-san" method="post">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <input type="hidden" name="pitchId" value="<%= pitch.ma_san %>">
-        <input type="hidden" name="date" value="<%= selectedDate %>">
-        <input type="hidden" name="slotId" value="<%= slot.ma_khung_gio %>">
-        <button class="button button-primary button-block" type="submit">Xác nhận đặt sân</button>
-      </form>
-
-      <a class="button button-ghost button-block" href="/san-bong/<%= encodeURIComponent(pitch.ma_san) %>?date=<%= encodeURIComponent(selectedDate) %>#lich-trong">← Chọn lại khung giờ</a>
-    </aside>
+    <% } %>
   </div>
 </section>

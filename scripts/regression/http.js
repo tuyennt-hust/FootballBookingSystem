@@ -43,7 +43,73 @@ async function login(username) {
   return session;
 }
 
-async function browserBaseline(sessions) {
+async function browserCheckout(browser, { customer, owner }, slot, post) {
+  const { rows: [day] } = await db.query('SELECT ($1::date + 7)::text AS date', [slot.date]);
+  const [name, value] = customer.cookie.split('=');
+  const openPage = async javaScriptEnabled => {
+    const context = await browser.newContext({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
+    await context.addCookies([{ name, value, url: origin }]);
+    await context.route('**/*', r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
+    context.setDefaultTimeout(8000);
+    return context.newPage();
+  };
+  const page = await openPage(true);
+  await page.goto(origin + '/san-bong/' + slot.pitchId + '?' + new URLSearchParams({ date: day.date, slotId: slot.slotId }));
+  assert(await page.isEnabled('[data-booking-submit]'));
+  await page.locator('.fb-other-day summary').click();
+  await page.locator('#booking-date').fill(slot.date);
+  assert(await page.isDisabled('[data-booking-submit]'));
+  assert.equal(await page.locator('input[name=slotId]:checked').count(), 0);
+  await page.goto(origin + '/dat-san/tao?' + new URLSearchParams({ ...slot, date: day.date }));
+  const submit = page.getByRole('button', { name: 'Gửi yêu cầu đặt sân' });
+  let submissions = 0;
+  page.on('request', request => {
+    if (request.url() === origin + '/dat-san' && request.method() === 'POST') submissions++;
+  });
+  const locked = await submit.evaluate(button => {
+    button.click();
+    button.click();
+    return button.disabled;
+  });
+  assert(locked, 'booking button locks synchronously during submission');
+  await page.waitForURL(/\/dat-san\/DS\d+$/);
+  assert.equal(submissions, 1);
+  const id = page.url().split('/').pop();
+  await post(owner, '/api/owners/bookings/' + id + '/confirm', 200);
+  const services = origin + '/dat-san/' + id + '/dich-vu';
+  await page.goto(services);
+  await page.selectOption('#serviceId', 'DV01');
+  await page.fill('#quantity', '1e1');
+  assert.match(await page.textContent('#service-error'), /Nhập số nguyên từ 1 đến 20/);
+  assert.equal(await page.isVisible('[data-preview]'), false);
+  await page.fill('#quantity', '1');
+  await page.getByRole('button', { name: 'Tăng số lượng' }).press('Enter');
+  assert.equal(await page.inputValue('#quantity'), '2');
+  assert.match(await page.textContent('[data-increment]'), /20\.000/);
+  assert.match(await page.textContent('[data-result]'), /260\.000/);
+  await page.getByRole('button', { name: 'Thêm vào đơn' }).press('Enter');
+  const remove = page.locator('[data-remove]');
+  await remove.press('Enter');
+  await page.locator('dialog[open]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+  assert(await remove.evaluate(link => document.activeElement === link));
+  await page.context().close();
+
+  const basic = await openPage(false);
+  await basic.goto(services);
+  await basic.locator('[data-remove]').click();
+  await basic.waitForURL(services + '/DV01/xoa');
+  const invoice = () => request(customer, '/api/payments/' + id, 200);
+  assert.equal((await invoice()).invoice.tong_tien, 260000);
+  await basic.getByRole('button', { name: 'Xóa dịch vụ' }).click();
+  await basic.waitForURL(services);
+  assert.equal((await invoice()).invoice.tong_tien, 240000);
+  await basic.context().close();
+  console.log('PASS browser duplicate protection, keyboard totals, dialog Escape and no-script confirmation');
+}
+
+async function browserBaseline(sessions, slot, post) {
   const out = fs.mkdtempSync(path.join(os.tmpdir(),'football-browser-'));
   console.log('Screenshots',out);
   const browser = await require('playwright-core').chromium.launch({channel:'chrome'});
@@ -69,6 +135,7 @@ async function browserBaseline(sessions) {
       }
       await context.close();
     }
+    await browserCheckout(browser, sessions, slot, post);
   } finally { await browser.close(); }
 }
 
@@ -133,10 +200,74 @@ async function characterize(slot) {
   }
 }
 
+// Follow the server-rendered flow without scripts or automatic redirects.
+async function submitForm(customer, path, fields, status) {
+  const response = await fetch(origin + path, {
+    method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10000),
+    headers: { cookie: customer.cookie },
+    body: new URLSearchParams({ _csrf: customer.token, ...fields }),
+  });
+  const html = await response.text();
+  assert.equal(response.status, status, path + ' expected ' + status + ', got ' + response.status);
+  return status === 302 ? response.headers.get('location') : html;
+}
+
+async function verifyCheckout(customer, other, slot) {
+  const prepare = '/dat-san/tao?' + new URLSearchParams(slot);
+  const page = await request(customer, prepare, 200);
+  assert.match(page, /Kiểm tra yêu cầu đặt sân/);
+  assert.match(page, /Chưa giữ chỗ · Chưa thu tiền/);
+  assert.match(page, /Gửi yêu cầu đặt sân/);
+  assert.match(page, /240\.000/);
+  for (const invalid of [{ date: 'not-a-date' }, { slotId: 'NOT_A_SLOT' }]) {
+    const url = '/dat-san/tao?' + new URLSearchParams({ ...slot, ...invalid });
+    const recovery = await request(customer, url, 400);
+    assert.match(recovery, /Chọn ca khác/);
+    assert.doesNotMatch(recovery, /action="\/dat-san"/);
+  }
+  await request(other, prepare, 200);
+  const destination = await submitForm(customer, '/dat-san', slot, 302);
+  assert.match(destination, /^\/dat-san\/DS\d+$/);
+  const id = destination.split('/').pop();
+  const success = await request(customer, destination, 200);
+  assert(success.includes('Đã gửi yêu cầu ' + id + '. Đang chờ chủ sân xác nhận.'));
+  assert.doesNotMatch(success, /Chưa giữ chỗ/);
+  assert.doesNotMatch(await request(customer, destination, 200), /Đã gửi yêu cầu/);
+  for (const conflict of [
+    await submitForm(other, '/dat-san', slot, 409),
+    await submitForm(customer, '/dat-san', slot, 409),
+    await request(customer, prepare, 409),
+  ]) {
+    assert.match(conflict, /Ca này vừa có người đặt\. Yêu cầu chưa được tạo\./);
+    assert.match(conflict, /Chọn ca khác/);
+    assert.match(conflict, /#lich-trong/);
+    assert.doesNotMatch(conflict, /action="\/dat-san"|Gửi yêu cầu đặt sân/);
+  }
+  const result = await db.query(
+    "SELECT d.ma_dat_san, d.trang_thai_dat, t.trang_thai_thanh_toan FROM dat_san d " +
+    "LEFT JOIN thanh_toan t USING (ma_dat_san) WHERE ma_san=$1 AND ngay_dat=$2 AND ma_khung_gio=$3",
+    [slot.pitchId, slot.date, slot.slotId]);
+  assert.deepEqual(result.rows, [{
+    ma_dat_san: id, trang_thai_dat: 'Cho xac nhan', trang_thai_thanh_toan: 'Chua thanh toan',
+  }]);
+  console.log('PASS checkout preparation, PRG, duplicate and competing requests, unavailable slot recovery');
+  return id;
+}
+
+async function verifyReadOnlyServices(customer, id) {
+  const page = await request(customer, '/dat-san/' + id + '/dich-vu', 200);
+  assert.doesNotMatch(page, /name="quantity"|Thêm vào đơn|\/dich-vu\/[^"]+\/xoa/);
+}
+
 async function verifyInvoiceStates(customer, id, post) {
   const url = '/api/payments/' + id;
   const service = { serviceId: 'DV01', quantity: 1 };
+  await db.query('UPDATE dat_san SET trang_thai_dat=NULL WHERE ma_dat_san=$1', [id]);
+  await verifyReadOnlyServices(customer, id);
+  await post(customer, url + '/services', 409, service);
+  await db.query("UPDATE dat_san SET trang_thai_dat='Da xac nhan' WHERE ma_dat_san=$1", [id]);
   await db.query('UPDATE thanh_toan SET trang_thai_thanh_toan=NULL WHERE ma_dat_san=$1', [id]);
+  await verifyReadOnlyServices(customer, id);
   const unknown = await request(customer, url, 200);
   assert.equal(unknown.invoice.paymentStatus.key, 'unknown');
   assert.equal(unknown.actionState.canPay, false);
@@ -148,6 +279,7 @@ async function verifyInvoiceStates(customer, id, post) {
     if (status === 404) {
       await db.query('DELETE FROM thanh_toan WHERE ma_dat_san=$1', [id]);
       await request(customer, url, 404);
+      await request(customer, '/dat-san/' + id + '/dich-vu', 404);
       const detail = await request(customer, '/dat-san/' + id, 200);
       assert.match(detail, /Không tìm thấy hóa đơn/);
       assert.doesNotMatch(detail, /href="[^"]+\/hoa-don"/);
@@ -163,6 +295,66 @@ async function verifyInvoiceStates(customer, id, post) {
     if (status === 404) assert.equal(booking.tong_tien, null);
     assert.equal(booking.so_loai_dich_vu, 0);
   }
+}
+
+async function verifyServiceForms(customer, id, setPrice) {
+  const path = '/dat-san/' + id + '/dich-vu';
+  const remove = path + '/DV01/xoa';
+  const snapshot = async () => (await db.query(
+    'SELECT tong_tien, tong_tien_dich_vu, (SELECT count(*)::int FROM chi_tiet_dich_vu WHERE ma_dat_san=$1) AS lines ' +
+    'FROM thanh_toan WHERE ma_dat_san=$1', [id])).rows[0];
+  const empty = { tong_tien: '240000.00', tong_tien_dich_vu: '0.00', lines: 0 };
+  const catalog = async () => {
+    const page = await request(customer, path, 200);
+    assert.match(page, /Dịch vụ tại sân/);
+    assert.match(page, /Tổng hiện tại/);
+    const prices = page.match(/name="expectedPrices"\s+value="([^"]+)"/);
+    assert(prices, 'service form must carry the catalog shown to this customer');
+    return prices[1].replace(/&#34;|&quot;/g, '"');
+  };
+  const water = { serviceId: 'DV01', expectedPrices: await catalog(), expectedTotal: '240000' };
+  const adjust = delta => db.query('UPDATE thanh_toan SET tong_tien=tong_tien+$2 WHERE ma_dat_san=$1', [id, delta]);
+  await adjust(1);
+  try {
+    await verifyReadOnlyServices(customer, id);
+    await submitForm(customer, path, { ...water, expectedTotal: '240001', quantity: '1' }, 409);
+    assert.equal((await snapshot()).lines, 0);
+  } finally {
+    await adjust(-1);
+  }
+  const error = await submitForm(customer, path, { ...water, quantity: '1e1' }, 422);
+  assert.match(error, /Nhập số nguyên từ 1 đến 20\./);
+  assert.deepEqual(await snapshot(), empty);
+  assert.equal(await submitForm(customer, path, { ...water, quantity: '20' }, 302), path);
+  const extra = { ...water, expectedTotal: '440000', quantity: '1' };
+  const oldRemoval = { confirmed: '1', expectedQuantity: '20', expectedAmount: '200000', expectedTotal: '440000' };
+  try {
+    await setPrice(12000);
+    await submitForm(customer, path, extra, 409);
+    assert.deepEqual(await snapshot(), { tong_tien: '440000.00', tong_tien_dich_vu: '200000.00', lines: 1 });
+    const retry = { ...extra, expectedPrices: await catalog() };
+    assert.equal(await submitForm(customer, path, retry, 302), path);
+    await submitForm(customer, path, retry, 409);
+  } finally {
+    await setPrice(10000);
+  }
+  const page = await request(customer, path, 200);
+  assert.match(page, /20 × 10\.000/);
+  assert.match(page, /1 × 12\.000/);
+  assert.match(page, /212\.000/);
+  assert.equal(page.match(/href="[^"]+\/DV01\/xoa"/g)?.length, 1);
+  await submitForm(customer, remove, oldRemoval, 409);
+  const confirm = await request(customer, remove, 200);
+  assert.match(confirm, /21/);
+  assert.match(confirm, /212\.000/);
+  assert.match(confirm, /Giữ lại/);
+  assert.match(confirm, /Xóa dịch vụ/);
+  const fields = { expectedQuantity: '21', expectedAmount: '212000', expectedTotal: '452000' };
+  await submitForm(customer, remove, fields, 409);
+  assert.deepEqual(await snapshot(), { tong_tien: '452000.00', tong_tien_dich_vu: '212000.00', lines: 2 });
+  assert.equal(await submitForm(customer, remove, { ...fields, confirmed: '1' }, 302), path);
+  assert.deepEqual(await snapshot(), empty);
+  console.log('PASS service forms without JS, stale preview and removal, exact two-rate 212000 deduction');
 }
 
 async function verifyPrices(customer, id, post) {
@@ -181,7 +373,7 @@ async function verifyPrices(customer, id, post) {
   await add('DV01', '4');
   assert.equal((await add('DV05', 1)).invoice.tong_tien, 310000);
   assert.match(await invoicePage(), /Tổng thanh toán<\/span><strong>310\.000/);
-  await add('DV01', 2);
+  assert.equal((await add('DV01', 2)).invoice.tong_tien, 330000);
   assert.equal((await add('DV03', 1)).invoice.tong_tien, 350000);
   assert.match(await invoicePage(), /Tổng thanh toán<\/span><strong>350\.000/);
   await remove('DV01');
@@ -215,6 +407,7 @@ async function verifyPrices(customer, id, post) {
   assert.deepEqual(cleared.selectedServices, []);
   assert.equal(cleared.invoice.tong_tien, 240000);
   await post(customer, url + '/services/DV01/remove', 404);
+  await verifyServiceForms(customer, id, setPrice);
 }
 
 async function verifyPaymentRemovalRace(customer, id, post) {
@@ -297,11 +490,12 @@ async function exercise() {
   await request(owner,'/api/bookings',403);
   await request(customer,'/api/bookings',403,slot);
   const book = async()=> (await post(customer,'/api/bookings',201,slot)).ma_dat_san;
-  const first = await book();
+  const first = await verifyCheckout(customer, other, slot);
   await post(customer,'/api/bookings',409,slot);
   await request(other,'/api/bookings/'+first,404);
   await post(other,'/api/bookings/'+first+'/cancel',404);
   await post(customer,'/api/bookings/'+first+'/cancel',200);
+  await verifyReadOnlyServices(customer, first);
   await post(customer,'/api/payments/'+first+'/pay',409);
   await post(customer,'/api/payments/'+first+'/services/DV01/remove',409);
   const second = await book();
@@ -309,16 +503,19 @@ async function exercise() {
   const pay = '/api/payments/'+second+'/pay';
   await request(other,'/api/payments/'+second,404);
   await post(customer,pay,409);
+  await verifyReadOnlyServices(customer, second);
   await post(customer,'/api/payments/'+second+'/services',409,{serviceId:'DV01',quantity:1});
   await post(customer,'/api/payments/'+second+'/services/DV01/remove',409);
   await post(owner,'/api/owners/bookings/'+second+'/confirm',200);
-  for (const [actor, status] of [[other, 404], [owner, 403]]) {
+  for (const [actor, status] of [[other, 404], [owner, 403], [admin, 403]]) {
+    await request(actor, '/dat-san/' + second + '/dich-vu', status);
     await post(actor,'/api/payments/'+second+'/services',status,{serviceId:'DV01',quantity:1});
     await post(actor,'/api/payments/'+second+'/services/DV01/remove',status);
     await post(actor,pay,status);
   }
   await verifyPrices(customer, second, post);
   await post(customer,pay,200);
+  await verifyReadOnlyServices(customer, second);
   await post(customer,'/api/payments/'+second+'/services',409,{serviceId:'DV01',quantity:1});
   await post(customer,pay,409);
   await post(customer,'/api/bookings/'+second+'/cancel',409);
@@ -342,10 +539,11 @@ async function exercise() {
   } finally {
     await price(200000);
   }
-  if (process.argv.includes('--browser')) await browserBaseline({customer,owner,admin});
+  if (process.argv.includes('--browser')) await browserBaseline({customer,owner,admin}, slot, post);
   const stale = {cookie:customer.cookie};
   await post(customer,'/dang-xuat',302);
   await request(stale,'/api/auth/me',401);
+  await request(stale,'/dat-san/' + second + '/dich-vu',302);
   console.log('PASS HTTP');
 }
 

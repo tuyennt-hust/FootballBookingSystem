@@ -51,7 +51,7 @@ function mapBooking(record, now = new Date()) {
 function mapFunctionError(error) {
   if (error.code === '23505' && error.constraint === 'uq_dat_san_active_slot') {
     return new AppError(
-      'Khung giờ vừa được người khác đặt. Vui lòng chọn lại khung giờ khác.',
+      'Ca này vừa có người đặt. Yêu cầu chưa được tạo.',
       409,
       'TIME_SLOT_UNAVAILABLE',
     );
@@ -61,7 +61,7 @@ function mapFunctionError(error) {
 
   if (message.includes('San da duoc dat') || message.includes('trung lich')) {
     return new AppError(
-      'Khung giờ vừa được người khác đặt. Vui lòng chọn lại khung giờ khác.',
+      'Ca này vừa có người đặt. Yêu cầu chưa được tạo.',
       409,
       'TIME_SLOT_UNAVAILABLE',
     );
@@ -99,7 +99,7 @@ module.exports = {
     return bookingRepository.healthCheck();
   },
 
-  async prepareBooking(query, currentUser) {
+  async prepareBooking(query, currentUser, hasUpload) {
     const user = requireCustomer(currentUser);
     const selection = await pitchService.getBookingSelection({
       pitchId: query.pitchId,
@@ -109,6 +109,8 @@ module.exports = {
 
     return {
       ...selection,
+      ...pitchService.checkoutLinks(query),
+      pitch: await pitchService.getCheckoutPitch(selection.pitch, hasUpload),
       customer: {
         customerId: user.customerId,
         fullName: user.fullName,

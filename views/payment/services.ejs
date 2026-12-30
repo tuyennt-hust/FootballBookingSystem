@@ -1,0 +1,82 @@
+<%
+  const bookingPath = '/dat-san/' + encodeURIComponent(invoice.ma_dat_san);
+  const path = bookingPath + '/dich-vu';
+  const prices = Object.fromEntries(serviceCatalog.map(s => [s.ma_dich_vu, s.don_gia]));
+  const quantities = new Map(groups.map(g => [g.id, g.quantity]));
+  const removal = editable && groups.find(g => g.id === removeId);
+%>
+<section class="fb-services" data-ui="d3">
+  <div class="fb-container">
+    <a class="fb-link" href="<%= bookingPath %>/hoa-don">← Về hóa đơn</a>
+    <h1 class="fb-heading">Dịch vụ tại sân</h1>
+    <p class="fb-context"><%= invoice.ten_san %> · <%= invoice.ma_dat_san %></p>
+    <% if (notice) { %><p role="alert" class="fb-notice"><%= notice %></p><% } %>
+    <% if (removal) { %>
+      <div class="fb-sheet fb-removal">
+        <%- include('remove-service', { group: removal, path, removePath: path + '/' + encodeURIComponent(removal.id) + '/xoa' }) %>
+      </div>
+    <% } else { %>
+      <div class="fb-services-grid">
+        <% if (editable && serviceCatalog.length) { %>
+          <form class="fb-sheet fb-add-service" method="post" action="<%= path %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="expectedTotal" value="<%= invoice.tong_tien %>">
+            <input type="hidden" name="expectedPrices" value="<%= JSON.stringify(prices) %>">
+            <label for="serviceId">Dịch vụ</label>
+            <select class="fb-input" id="serviceId" name="serviceId" required>
+              <% serviceCatalog.forEach(service => { %>
+                <option value="<%= service.ma_dich_vu %>" data-owned="<%= quantities.get(service.ma_dich_vu) || 0 %>" <%= selectedId === service.ma_dich_vu ? 'selected' : '' %>><%= service.ten_dv %> · <%= formatMoney(service.don_gia) %></option>
+              <% }) %>
+            </select>
+            <p class="fb-note" data-rate hidden></p>
+            <label for="quantity">Số lượng thêm (1–20)</label>
+            <div class="fb-stepper">
+              <button type="button" data-step="-1" aria-label="Giảm số lượng" hidden>−</button>
+              <input class="fb-input" id="quantity" type="text" name="quantity" inputmode="numeric" value="<%= quantity %>" required aria-describedby="service-error" aria-invalid="<%= Boolean(quantityError) %>">
+              <button type="button" data-step="1" aria-label="Tăng số lượng" hidden>+</button>
+            </div>
+            <p id="service-error" role="alert"><%= quantityError %></p>
+            <div class="fb-pricing">
+              <div class="fb-sum">Tổng hiện tại <strong><%= formatMoney(invoice.tong_tien) %></strong></div>
+              <div data-preview hidden>
+                <div class="fb-sum">Thêm lần này <strong data-increment></strong></div>
+                <div class="fb-sum fb-result">Tổng sau khi thêm <strong data-result></strong></div>
+              </div>
+              <span class="fb-announcement" role="status"></span>
+            </div>
+            <button type="submit" class="fb-btn">Thêm vào đơn</button>
+          </form>
+        <% } else { %>
+          <p class="fb-sheet" role="status"><%= editable ? 'Hiện chưa có dịch vụ tại sân.' : actionState.reason %></p>
+        <% } %>
+        <section class="fb-sheet fb-saved">
+          <h2 class="fb-title"><%= invoice.trang_thai_dat === 'Da huy' ? 'Lịch sử dịch vụ trước khi hủy' : 'Dịch vụ đã thêm' %></h2>
+          <% if (invoice.trang_thai_dat === 'Da huy') { %><p>Đơn đã hủy. Không cần thanh toán.</p><% } %>
+          <% if (!groups.length) { %><p class="fb-note">Chưa có dịch vụ nào.</p><% } %>
+          <% groups.forEach(group => { const removePath = path + '/' + encodeURIComponent(group.id) + '/xoa'; %>
+            <article>
+              <div class="fb-sum">
+                <h3><%= group.name %> · <%= group.quantity %></h3>
+                <strong><%= formatMoney(group.amount) %></strong>
+              </div>
+              <% group.lines.forEach(line => { %>
+                <div class="fb-sum fb-note">
+                  <span><%= line.so_luong %> × <%= formatMoney(line.don_gia) %></span>
+                  <span><%= formatMoney(line.thanh_tien) %></span>
+                </div>
+              <% }) %>
+              <% if (editable) { %>
+                <a class="fb-link" href="<%= removePath %>" data-remove aria-haspopup="dialog" aria-label="Xóa toàn bộ <%= group.name %>">Xóa dịch vụ</a>
+                <dialog aria-labelledby="remove-<%= group.id %>">
+                  <%- include('remove-service', { group, path, removePath }) %>
+                </dialog>
+              <% } %>
+            </article>
+          <% }) %>
+          <div class="fb-sum">Tiền sân <strong><%= formatMoney(invoice.tong_tien_san) %></strong></div>
+          <div class="fb-sum">Dịch vụ (<%= groups.length %>) <strong><%= formatMoney(invoice.tong_tien_dich_vu) %></strong></div>
+        </section>
+      </div>
+    <% } %>
+  </div>
+</section>

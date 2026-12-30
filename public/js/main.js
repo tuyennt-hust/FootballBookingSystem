@@ -114,15 +114,32 @@
     const selectedTime = slotForm.querySelector('[data-selected-time]');
     const selectedPrice = slotForm.querySelector('[data-selected-price]');
     const summary = slotForm.querySelector('[data-selection-summary]');
+    const date = document.getElementById('booking-date');
+    const dateChanged = () => date && date.value !== slotForm.elements.date.value;
 
     const updateSelection = (input) => {
-      if (!input) return;
+      if (dateChanged() || !input) {
+        slotInputs.forEach(slot => { slot.checked = false; });
+        summary?.classList.remove('has-selection');
+        if (submitButton) submitButton.disabled = true;
+        return;
+      }
       if (selectedTime) selectedTime.textContent = input.dataset.timeLabel || input.value;
       if (selectedPrice) selectedPrice.textContent = input.dataset.priceLabel || '—';
       if (submitButton) submitButton.disabled = false;
       summary?.classList.add('has-selection');
     };
 
+    const syncSelection = () => updateSelection(slotInputs.find(input => input.checked));
+    date?.addEventListener('input', syncSelection);
+    window.addEventListener('pageshow', syncSelection);
+    slotForm.addEventListener('submit', event => {
+      if (dateChanged()) {
+        event.preventDefault();
+        syncSelection();
+        date.focus();
+      }
+    });
     slotInputs.forEach((input) => {
       input.addEventListener('change', () => updateSelection(input));
       if (input.checked) updateSelection(input);

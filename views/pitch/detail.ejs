@@ -58,11 +58,15 @@
           <% if (canBook) { %>
             <input type="hidden" name="pitchId" value="<%= pitch.ma_san %>">
             <input type="hidden" name="date" value="<%= selectedDate %>">
+            <% for (const [key, value] of listingParams) { %>
+              <input type="hidden" name="<%= key %>" value="<%= value %>">
+            <% } %>
           <% } %>
           <div class="fb-times" role="radiogroup" aria-label="Khung giờ đặt sân">
             <% for (const slot of availability) { %>
               <label class="fb-time" data-state="<%= slot.state %>">
                 <input type="radio" name="slotId" value="<%= slot.ma_khung_gio %>"
+                  <% if (canBook && selectedSlotId === slot.ma_khung_gio) { %>checked<% } %>
                   data-time-label="<%= slot.timeLabel %>" data-price-label="<%= formatMoney(slot.gia_ca) %>"
                   <%= canBook && slot.available ? 'required' : 'disabled' %>>
                 <strong><%= slot.timeLabel %></strong>

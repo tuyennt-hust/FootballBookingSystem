@@ -1,0 +1,101 @@
+.fb-checkout[data-ui="d3"] {
+  --fb-width: 1160px;
+  --panel: clamp(20px, 2.3vw, 32px);
+  --line: 1px solid var(--fb-divider);
+  padding-block: 18px 54px;
+  background: var(--fb-canvas);
+}
+.fb-checkout .checkout-small { display: none; }
+.fb-checkout p, .fb-checkout dd { margin: 0; }
+.fb-checkout .fb-breadcrumb { margin-bottom: 12px; }
+.fb-checkout h1.fb-heading { font-size: 2rem; }
+.checkout-header { margin-bottom: 20px; }
+.checkout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  gap: clamp(20px, 3vw, 44px);
+  align-items: start;
+}
+.checkout-info, .checkout-cost, .checkout-error {
+  padding: var(--panel);
+  border: var(--line);
+  border-radius: 8px;
+  background: var(--fb-surface);
+}
+.checkout-pitch {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  font-size: .9375rem;
+}
+.checkout-pitch img { width: 100%; height: auto; aspect-ratio: 1.58; border-radius: var(--fb-radius); object-fit: cover; }
+.checkout-pitch .checkout-type { color: var(--fb-green); font-size: var(--fb-small); font-weight: 600; }
+.fb-checkout .checkout-pitch h2 { font-size: 1.5rem; margin-block: 8px; }
+.checkout-time {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+  margin: 22px 0 16px;
+  padding-block: 18px;
+  border-block: var(--line);
+}
+.checkout-time dt { color: var(--fb-secondary); font-size: var(--fb-small); margin-bottom: 6px; }
+.checkout-time dd { font-weight: 600; }
+.checkout-time dd > span {
+  display: inline-block;
+  color: var(--fb-warning);
+  background: #fff1c9;
+  font-size: .8125rem;
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+.checkout-note { margin-top: 16px; padding: 16px 18px; border-left: 3px solid var(--fb-green); background: #edf6ea; }
+.checkout-note p { margin-top: 4px; font-size: .9375rem; }
+.checkout-cost { border-top: 4px solid var(--fb-green); }
+.checkout-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-block: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.checkout-row strong:last-child { margin-left: auto; }
+.checkout-row + .fb-note { margin-top: -12px; }
+.checkout-total { border-top: var(--line); }
+.checkout-total strong:last-child { color: var(--fb-green); font-size: 1.5rem; }
+.fb-checkout .fb-btn { font-size: 1rem; min-height: 50px; }
+.checkout-cost .fb-btn { width: 100%; }
+.checkout-cost form p { margin-top: 8px; text-align: center; }
+.checkout-error { max-width: 660px; margin-inline: auto; }
+.checkout-error p { margin-block: 20px; color: var(--fb-error); }
+@media (max-width: 959px) {
+  .checkout-pitch { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
+  .checkout-pitch img { aspect-ratio: 1; }
+  .fb-checkout .checkout-pitch h2 { font-size: 1.25rem; }
+}
+@media (max-width: 759px) {
+  .fb-checkout[data-ui="d3"] { padding-block: 2px 36px; --fb-width: 560px; }
+  .fb-checkout .checkout-wide { display: none; }
+  .fb-checkout .checkout-small { display: inline; }
+  .fb-checkout a.checkout-small { display: inline-flex; }
+  .fb-checkout .fb-breadcrumb { margin-bottom: 0; }
+  .checkout-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .fb-checkout h1.fb-heading { font-size: 1.625rem; }
+  .checkout-grid { display: block; }
+  .checkout-info, .checkout-cost { padding: 0; border: 0; background: transparent; }
+  .checkout-pitch { grid-template-columns: min(23%, 78px) minmax(0, 1fr); font-size: var(--fb-small); }
+  .checkout-pitch > div { display: flex; flex-direction: column; gap: 3px; }
+  .fb-checkout .checkout-pitch h2 { order: -1; font-size: 1.125rem; margin: 0; }
+  .checkout-time { margin: 14px 0 0; padding-block: 12px; gap: 8px; font-size: .9375rem; }
+  .fb-checkout details.checkout-small { display: block; border-bottom: var(--line); }
+  .checkout-info summary { padding-block: 12px; font-weight: 600; cursor: pointer; color: var(--fb-brand); }
+  .checkout-info summary:focus-visible { outline: 3px solid var(--fb-focus); }
+  .checkout-note { background: transparent; padding: 14px 0; margin: 0; border: 0; }
+  .checkout-note p { margin: 0; }
+  .checkout-row { padding-block: 12px; }
+  .checkout-total { font-size: var(--fb-title); }
+  .checkout-total strong:last-child { font-size: 1.1875rem; }
+}

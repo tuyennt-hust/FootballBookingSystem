@@ -3,7 +3,11 @@
     <div>
       <span class="section-kicker section-kicker-light">Chi tiết đơn đặt sân</span>
       <h1><%= booking.ma_dat_san %></h1>
-      <p>Đơn được bảo vệ theo tài khoản khách hàng đang đăng nhập.</p>
+      <% if (booking.bookingStatus.key === 'pending') { %>
+        <p>Bạn có thể thêm dịch vụ và thanh toán sau khi chủ sân xác nhận.</p>
+      <% } else { %>
+        <p>Đơn được bảo vệ theo tài khoản khách hàng đang đăng nhập.</p>
+      <% } %>
     </div>
     <span class="booking-status-badge booking-status-badge-large <%= booking.bookingStatus.className %>"><%= booking.bookingStatus.label %></span>
   </div>

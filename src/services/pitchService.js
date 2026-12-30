@@ -64,6 +64,20 @@ function normalizePitchId(value) {
   return pitchId;
 }
 
+function checkoutLinks(input) {
+  const listingParams = listingContext(input);
+  const listingUrl = listingParams.size ? '/san-bong?' + listingParams : '/san-bong';
+  const pitchId = typeof input.pitchId === 'string' ? input.pitchId.trim().toUpperCase() : '';
+  if (!/^[A-Z0-9_-]{1,20}$/.test(pitchId)) return { listingParams, listingUrl, changeUrl: listingUrl };
+  const params = new URLSearchParams(listingParams);
+  if (typeof input.date === 'string' && parseDateInput(input.date)) {
+    params.set('date', input.date);
+    if (typeof input.slotId === 'string') params.set('slotId', input.slotId);
+  }
+  const changeUrl = '/san-bong/' + pitchId + (params.size ? '?' + params : '') + '#lich-trong';
+  return { listingParams, listingUrl, changeUrl };
+}
+
 function mapCards(rows, demoRows, hasUpload) {
   const resolveImage = createFeaturedImageResolver(demoRows, hasUpload);
   return rows.map(pitch => ({
@@ -169,6 +183,9 @@ async function getPitchDetailData(pitchId, query = {}, now = new Date(), hasUplo
     pitch,
     pitchTypeLabel,
     relatedPitches,
+    selectedSlotId: query.date === data.selectedDate
+      ? data.availability.find(slot => slot.available && slot.ma_khung_gio === query.slotId)?.ma_khung_gio ?? null
+      : null,
     listingParams,
     listingUrl: listingParams.size ? '/san-bong?' + listingParams : '/san-bong',
     tomorrow: formatDateInput(addDays(now, 1)),
@@ -178,6 +195,15 @@ async function getPitchDetailData(pitchId, query = {}, now = new Date(), hasUplo
 }
 
 async function getBookingSelection({ pitchId, date, slotId }, now = new Date()) {
+  if (typeof date !== 'string' || !parseDateInput(date)) {
+    throw new AppError('Ngày đặt sân không hợp lệ.', 400, 'INVALID_BOOKING_DATE');
+  }
+  if (typeof pitchId !== 'string' || pitchId.trim().length > 20) {
+    throw new AppError('Mã sân không hợp lệ.', 400, 'INVALID_PITCH_ID');
+  }
+  if (typeof slotId !== 'string' || slotId.trim().length > 20) {
+    throw new AppError('Khung giờ đã chọn không tồn tại.', 400, 'INVALID_TIME_SLOT');
+  }
   const detail = await readSchedule(pitchId, { date }, now);
   const normalizedSlotId = normalizeText(slotId, 20).toUpperCase();
   const slot = detail.availability.find((item) => item.ma_khung_gio === normalizedSlotId);
@@ -187,7 +213,10 @@ async function getBookingSelection({ pitchId, date, slotId }, now = new Date()) 
   }
 
   if (!slot.available) {
-    throw new AppError('Khung giờ này không còn khả dụng. Vui lòng chọn khung giờ khác.', 409, 'TIME_SLOT_UNAVAILABLE');
+    if (slot.state === 'past') {
+      throw new AppError('Ca này đã qua giờ bắt đầu. Yêu cầu chưa được tạo.', 409, 'TIME_SLOT_UNAVAILABLE');
+    }
+    throw new AppError('Ca này vừa có người đặt. Yêu cầu chưa được tạo.', 409, 'TIME_SLOT_UNAVAILABLE');
   }
 
   return {
@@ -255,6 +284,13 @@ module.exports = {
   },
 
   getBookingSelection,
+  checkoutLinks,
+
+  async getCheckoutPitch(pitch, hasUpload) {
+    const rows = demoEnabled(config) ? await pitchRepository.findDemoIdentities() : [];
+    const [card] = mapCards([pitch], rows, hasUpload);
+    return { ...card, typeLabel: pitchTypeLabel(pitch.loai_san) };
+  },
 
   _private: {
     getBookingWindow,

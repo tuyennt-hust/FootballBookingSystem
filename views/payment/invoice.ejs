@@ -26,35 +26,9 @@
         </div>
       </article>
 
-      <article class="payment-service-section">
-        <div class="payment-section-heading">
-          <div>
-            <span class="section-kicker">Dịch vụ bổ sung</span>
-            <h2>Chọn dịch vụ cho trận đấu</h2>
-          </div>
-          <% if (!actionState.canEditServices) { %>
-            <span class="payment-lock-note">🔒 <%= actionState.reason %></span>
-          <% } %>
-        </div>
-
-        <div class="service-catalog-grid">
-          <% serviceCatalog.forEach((service) => { %>
-            <article class="service-card <%= !actionState.canEditServices ? 'service-card-disabled' : '' %>">
-              <div class="service-icon" aria-hidden="true"><%= service.icon %></div>
-              <div class="service-card-info">
-                <strong><%= service.ten_dv %></strong>
-                <span><%= formatMoney(service.don_gia) %> / đơn vị</span>
-              </div>
-              <form action="/dat-san/<%= encodeURIComponent(invoice.ma_dat_san) %>/dich-vu" method="post">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                <input type="hidden" name="serviceId" value="<%= service.ma_dich_vu %>">
-                <input type="number" name="quantity" min="1" max="20" step="1" value="1" aria-label="Số lượng <%= service.ten_dv %>" <%= actionState.canEditServices ? '' : 'disabled' %>>
-                <button class="button button-outline" type="submit" <%= actionState.canEditServices ? '' : 'disabled' %>>Thêm</button>
-              </form>
-            </article>
-          <% }) %>
-        </div>
-      </article>
+      <% if (actionState.canEditServices && invoice.totalsValid) { %>
+        <a class="button button-outline button-block" href="/dat-san/<%= encodeURIComponent(invoice.ma_dat_san) %>/dich-vu">Dịch vụ tại sân</a>
+      <% } %>
     </div>
 
     <aside class="invoice-card-sticky">
@@ -78,11 +52,8 @@
               </div>
               <div class="invoice-service-price">
                 <strong><%= formatMoney(service.thanh_tien) %></strong>
-                <% if (actionState.canEditServices && selectedServices[index + 1]?.ma_dich_vu !== service.ma_dich_vu) { %>
-                  <form action="/dat-san/<%= encodeURIComponent(invoice.ma_dat_san) %>/dich-vu/<%= encodeURIComponent(service.ma_dich_vu) %>/xoa" method="post" data-confirm="Xóa toàn bộ <%= service.ten_dv %> ở mọi mức giá khỏi hóa đơn?">
-                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                    <button type="submit" class="invoice-remove-button">Xóa tất cả <%= service.ten_dv %></button>
-                  </form>
+                <% if (actionState.canEditServices && invoice.totalsValid && selectedServices[index + 1]?.ma_dich_vu !== service.ma_dich_vu) { %>
+                  <a class="invoice-remove-button" href="/dat-san/<%= encodeURIComponent(invoice.ma_dat_san) %>/dich-vu/<%= encodeURIComponent(service.ma_dich_vu) %>/xoa">Xóa tất cả <%= service.ten_dv %></a>
                 <% } %>
               </div>
             </div>

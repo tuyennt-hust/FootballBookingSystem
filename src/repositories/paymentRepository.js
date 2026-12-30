@@ -72,6 +72,7 @@ async function lockEditableInvoice(client, bookingId, customerId) {
      SELECT
        ds.ma_dat_san,
        ds.trang_thai_dat,
+       tt.tong_tien,
        tt.trang_thai_thanh_toan
      FROM booking ds
      JOIN thanh_toan tt ON tt.ma_dat_san = ds.ma_dat_san
@@ -111,6 +112,20 @@ async function lockEditableInvoice(client, bookingId, customerId) {
   return invoice;
 }
 
+// Form amounts are preconditions only. PostgreSQL still prices every write.
+function requireMatch(matches) {
+  if (!matches) {
+    const error = new Error('Stale invoice preview');
+    error.code = 'STALE_PREVIEW';
+    throw error;
+  }
+}
+
+function verifyResult(invoice, total, unit, quantity) {
+  const cents = value => Math.round(Number(value) * 100);
+  requireMatch(invoice.totalsValid && cents(invoice.tong_tien) === cents(total) + cents(unit) * quantity);
+}
+
 module.exports = {
   healthCheck: db.healthCheck,
 
@@ -136,10 +151,17 @@ module.exports = {
     });
   },
 
-  async addService({ bookingId, customerId, serviceId, quantity }) {
+  async addService({ bookingId, customerId, serviceId, quantity, review }) {
     return db.withTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`invoice:${bookingId}`]);
-      await lockEditableInvoice(client, bookingId, customerId);
+      const invoice = await lockEditableInvoice(client, bookingId, customerId);
+      if (review) {
+        requireMatch(review.total === Number(invoice.tong_tien));
+        const { rows } = await client.query(
+          'SELECT don_gia FROM dich_vu WHERE ma_dich_vu = $1 FOR SHARE', [serviceId],
+        );
+        requireMatch(rows.length && review.price === Number(rows[0].don_gia));
+      }
 
       const functionResult = await client.query(
         'SELECT fn_them_dich_vu_cho_don($1, $2, $3) AS result',
@@ -157,14 +179,25 @@ module.exports = {
         invoice: await findInvoice(bookingId, customerId, client),
         services: await findSelectedServices(bookingId, client),
       };
+      if (review) verifyResult(bundle.invoice, review.total, review.price, quantity);
       return bundle;
     });
   },
 
-  async removeService({ bookingId, customerId, serviceId }) {
+  async removeService({ bookingId, customerId, serviceId, review }) {
     return db.withTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`invoice:${bookingId}`]);
-      await lockEditableInvoice(client, bookingId, customerId);
+      const invoice = await lockEditableInvoice(client, bookingId, customerId);
+      if (review) {
+        requireMatch(review.total === Number(invoice.tong_tien));
+        const { rows: [saved] } = await client.query(
+          `SELECT sum(so_luong) AS quantity, sum(thanh_tien) AS amount
+           FROM chi_tiet_dich_vu WHERE ma_dat_san=$1 AND ma_dich_vu=$2`,
+          [bookingId, serviceId],
+        );
+        requireMatch(saved.quantity !== null && review.quantity === Number(saved.quantity)
+          && review.amount === Number(saved.amount));
+      }
 
       const result = await client.query(
         `DELETE FROM chi_tiet_dich_vu
@@ -182,6 +215,7 @@ module.exports = {
         invoice: await findInvoice(bookingId, customerId, client),
         services: await findSelectedServices(bookingId, client),
       };
+      if (review) verifyResult(bundle.invoice, review.total, review.amount, -1);
       return bundle;
     });
   },

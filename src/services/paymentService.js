@@ -40,6 +40,9 @@ function mapService(record) {
 }
 
 function repositoryError(error) {
+  if (error.code === 'STALE_PREVIEW') {
+    return new AppError('Giá hoặc hóa đơn đã thay đổi. Vui lòng kiểm tra lại trước khi tiếp tục.', 409, error.code);
+  }
   if (error.code === '22003') {
     return new AppError('Số lượng hoặc số tiền vượt quá giới hạn cho phép.', 422, 'INVOICE_LIMIT_EXCEEDED');
   }
@@ -88,7 +91,7 @@ module.exports = {
 
   getInvoiceData,
 
-  async addService(rawBookingId, payload, currentUser) {
+  async addService(rawBookingId, payload, currentUser, review) {
     const user = requireCustomer(currentUser);
     const bookingId = validateBookingId(rawBookingId);
     const serviceId = normalizeServiceId(payload.serviceId);
@@ -101,13 +104,14 @@ module.exports = {
         customerId: user.customerId,
         serviceId,
         quantity,
+        ...(review && { review }),
       });
     } catch (error) {
       throw repositoryError(error);
     }
   },
 
-  async removeService(rawBookingId, rawServiceId, currentUser) {
+  async removeService(rawBookingId, rawServiceId, currentUser, review) {
     const user = requireCustomer(currentUser);
     const bookingId = validateBookingId(rawBookingId);
     const serviceId = normalizeServiceId(rawServiceId);
@@ -115,6 +119,7 @@ module.exports = {
 
     try {
       return await paymentRepository.removeService({
+        ...(review && { review }),
         bookingId,
         customerId: user.customerId,
         serviceId,
