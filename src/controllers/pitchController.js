@@ -1,12 +1,13 @@
 const { jsonHandler, moduleStatus } = require('../utils/httpHandlers');
 const pitchService = require('../services/pitchService');
+const { hasPitchImage } = require('../middlewares/uploadMiddleware');
 
 module.exports = {
   status: moduleStatus('pitch', pitchService),
 
   async listPage(req, res, next) {
     try {
-      const data = await pitchService.getPublicPitchList(req.query);
+      const data = await pitchService.getPublicPitchList(req.query, hasPitchImage);
       res.render('pitch/list', {
         title: 'Danh sách sân bóng',
         pageDescription: 'Danh sách sân bóng đang hoạt động trong hệ thống.',

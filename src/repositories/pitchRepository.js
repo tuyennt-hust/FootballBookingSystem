@@ -79,13 +79,14 @@ module.exports = {
 
     const whereSql = conditions.join(' AND ');
     // sortSql comes from the fixed SORT_OPTIONS mapping in pitchService.
+    const readSlice = start => pageRows(
+      `${BASE_PUBLIC_SELECT}
+       WHERE ${whereSql}
+       ORDER BY ${sortSql}`,
+      filterParams, limit, start,
+    );
     const [dataResult, countResult] = await Promise.all([
-      pageRows(
-        `${BASE_PUBLIC_SELECT}
-         WHERE ${whereSql}
-         ORDER BY ${sortSql}`,
-        filterParams, limit, offset,
-      ),
+      readSlice(offset),
       db.query(
         `SELECT COUNT(*)::INTEGER AS total
          FROM san_bong sb
@@ -95,10 +96,13 @@ module.exports = {
       ),
     ]);
 
-    return {
-      rows: dataResult.rows,
-      total: Number(countResult.rows[0].total),
-    };
+    const total = Number(countResult.rows[0].total);
+    // A stale bookmark only needs a new slice, not a second count.
+    if (total > 0 && offset >= total) {
+      const last = await readSlice(Math.floor((total - 1) / limit) * limit);
+      return { rows: last.rows, total };
+    }
+    return { rows: dataResult.rows, total };
   },
 
   async findPublicById(pitchId) {

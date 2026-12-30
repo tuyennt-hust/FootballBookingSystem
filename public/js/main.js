@@ -3,6 +3,20 @@
   if (document[initialized]) return;
   document[initialized] = true;
 
+  const options = document.querySelector('.fb-options');
+  if (options) {
+    const wide = window.matchMedia('(min-width: 960px)');
+    const adapt = () => {
+      if (!wide.matches && options.contains(document.activeElement)) {
+        options.querySelector('summary').focus();
+      }
+      options.open = wide.matches;
+    };
+    adapt();
+    options.dataset.ready = 'true';
+    wide.addEventListener('change', adapt);
+  }
+
   const toggle = document.querySelector('[data-nav-toggle]');
   const navigation = document.querySelector('[data-nav]');
 

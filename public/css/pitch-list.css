@@ -1,0 +1,91 @@
+/* Listing only. Cards, controls and responsive image sizes follow the homepage. */
+.fb-listing {
+  padding-block: clamp(20px, 2.25vw, 36px) var(--fb-section);
+}
+.fb-listing form { margin-top: clamp(16px, 1.6vw, 24px); }
+.fb-criteria, .fb-choices {
+  display: grid;
+  align-items: end;
+  gap: 16px;
+}
+.fb-criteria { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); }
+.fb-criteria:has(.fb-reset) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) auto; }
+.fb-choices { grid-template-columns: 1.25fr 1fr auto; }
+.fb-listing .fb-field { margin: 0; }
+.fb-listing .fb-input { height: 46px; }
+.fb-listing .fb-criteria .fb-btn { min-height: 46px; font-size: 1rem; }
+.fb-listing .fb-quick, .fb-listing .fb-options[open] summary,
+.fb-listing .fb-apply span:last-child { display: none; }
+.fb-listing .fb-options summary { width: 100%; border-color: var(--fb-boundary); }
+.fb-options summary::-webkit-details-marker { display: none; }
+.fb-listing .fb-reset { font-size: 1rem; text-decoration: none; }
+.fb-listing .fb-reset:hover { text-decoration: underline; }
+.fb-listing .fb-applied { margin: 12px 0 0; color: var(--fb-secondary); font-size: var(--fb-small); }
+.fb-results, .fb-sort, .fb-pages {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fb-results {
+  margin: 24px 0 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--fb-divider);
+}
+.fb-listing .fb-results h2 { font-size: clamp(1.25rem, 1.8vw, 1.625rem); }
+.fb-listing .fb-sort {
+  margin: 0 0 0 auto;
+  color: var(--fb-secondary);
+  font-size: var(--fb-small);
+  font-weight: var(--fb-semibold);
+}
+.fb-listing .fb-sort select { width: auto; }
+.fb-listing .fb-sort label { margin: 0; font: inherit; color: inherit; }
+.fb-listing .fb-results .fb-btn { min-height: 46px; border-color: var(--fb-boundary); }
+.fb-listing .fb-pages { margin-top: 32px; justify-content: center; }
+.fb-listing .fb-page-total { display: none; }
+.fb-listing .fb-page[aria-disabled] { color: var(--fb-muted); border-color: var(--fb-divider); cursor: default; }
+.fb-no-results { padding-block: 32px; text-align: center; }
+.fb-listing .fb-no-results p { margin: 8px 0 20px; color: var(--fb-secondary); }
+
+/* Reserve the collapsed layout before the deferred script runs. With
+   scripting disabled the native disclosure starts open and stays usable. */
+@media (width < 960px) and (scripting: enabled) {
+  .fb-options:not([data-ready]):not(:focus-within) .fb-choices { display: none; }
+}
+@media (width < 960px) {
+  .fb-listing .fb-criteria {
+    --quick-width: 7.375rem;
+    grid-template-columns: minmax(0, 1fr) var(--quick-width);
+    gap: 10px;
+  }
+  .fb-listing .fb-quick, .fb-listing .fb-options[open] summary { display: inline-flex; }
+  .fb-listing .fb-quick { padding-inline: 12px; }
+  .fb-listing .fb-apply svg, .fb-listing .fb-apply span:first-of-type { display: none; }
+  .fb-listing .fb-apply span:last-child { display: inline; }
+  .fb-options { grid-area: 2 / 1 / 3 / -1; }
+  .fb-criteria:has(.fb-reset) summary { width: calc(100% - var(--quick-width) - 10px); }
+  .fb-listing .fb-reset { grid-area: 2 / 2; align-self: start; }
+  .fb-choices { gap: 12px; margin-top: 14px; }
+  .fb-results { margin: 18px 0 14px; padding: 0; border: 0; }
+}
+@media (width < 640px) {
+  .fb-listing .fb-pages-long > :not([rel], [aria-disabled], [aria-current]) { display: none; }
+  .fb-listing .fb-pages-long .fb-page-total { display: inline; }
+  .fb-choices { grid-template-columns: 1fr; }
+  .fb-listing .fb-pages { gap: 4px; margin-top: 20px; }
+  .fb-listing .fb-sort { gap: 6px; }
+  .fb-listing .fb-sort select { padding-inline: 6px; }
+  .fb-listing .fb-detail .fb-title { flex-basis: 10rem; }
+}
+@media (width < 390px) {
+  .fb-listing #filter-q { padding-inline: 8px; }
+  .fb-listing #filter-q::placeholder { font-size: .875rem; }
+}
+@media (width < 360px) {
+  .fb-listing .fb-criteria { --quick-width: 5.625rem; }
+  .fb-listing .fb-quick svg { display: none; }
+  .fb-listing .fb-sort { font-size: .8125rem; gap: 4px; }
+  .fb-listing .fb-results { gap: 4px; }
+  .fb-listing .fb-results h2 { font-size: 1.125rem; }
+}

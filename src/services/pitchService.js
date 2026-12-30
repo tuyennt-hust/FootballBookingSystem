@@ -36,6 +36,15 @@ function normalizePitchId(value) {
   return pitchId;
 }
 
+function mapCards(rows, demoRows, hasUpload) {
+  const resolveImage = createFeaturedImageResolver(demoRows, hasUpload);
+  return rows.map(pitch => ({
+    ...pitch,
+    gia_thue: Number(pitch.gia_thue),
+    ...resolveImage(pitch),
+  }));
+}
+
 function mapPitch(pitch) {
   return {
     ...pitch,
@@ -156,20 +165,15 @@ module.exports = {
       demoEnabled(config) ? pitchRepository.findDemoIdentities() : [],
     ]);
 
-    const resolveImage = createFeaturedImageResolver(demoRows, hasUpload);
     return {
       pitchTypeLabel,
-      featuredPitches: featuredPitches.map(pitch => ({
-        ...pitch,
-        gia_thue: Number(pitch.gia_thue),
-        ...resolveImage(pitch),
-      })),
+      featuredPitches: mapCards(featuredPitches, demoRows, hasUpload),
       areas,
       pitchTypes: PITCH_TYPES,
     };
   },
 
-  async getPublicPitchList(query = {}) {
+  async getPublicPitchList(query = {}, hasUpload) {
     // Apply the existing 100 UTF-16 unit limit after canonical composition.
     // Never send a split surrogate or an embedded NUL to PostgreSQL.
     const keyword = typeof query.q === 'string'
@@ -180,9 +184,9 @@ module.exports = {
     const pitchType = PITCH_TYPES.includes(requestedPitchType) ? requestedPitchType : '';
     const requestedSort = normalizeText(query.sort, 20) || 'default';
     const sort = Object.prototype.hasOwnProperty.call(SORT_OPTIONS, requestedSort) ? requestedSort : 'default';
-    const page = normalizePage(query.page);
+    const page = Math.min(normalizePage(query.page), Math.ceil(Number.MAX_SAFE_INTEGER / PAGE_SIZE));
 
-    const [pitchResult, areas] = await Promise.all([
+    const [pitchResult, areas, demoRows] = await Promise.all([
       pitchRepository.findPublicPitches({
         keyword,
         areaId,
@@ -191,17 +195,17 @@ module.exports = {
         ...pageBounds(page, PAGE_SIZE),
       }),
       pitchRepository.findAreas(),
+      demoEnabled(config) ? pitchRepository.findDemoIdentities() : [],
     ]);
 
     const totalItems = pitchResult.total;
     const pagination = pageMetadata(page, PAGE_SIZE, totalItems);
 
-    if (page > pagination.totalPages && totalItems > 0) {
-      return this.getPublicPitchList({ ...query, page: pagination.totalPages });
-    }
+    if (page > pagination.totalPages && totalItems > 0) pagination.page = pagination.totalPages;
 
     return {
-      pitches: pitchResult.rows.map(mapPitch),
+      pitchTypeLabel,
+      pitches: mapCards(pitchResult.rows, demoRows, hasUpload),
       areas,
       pitchTypes: PITCH_TYPES,
       filters: { keyword, areaId, pitchType, sort },
