@@ -83,7 +83,7 @@ Database tạo mới bằng `init/01_schema.sql` và `init/03_functions.sql` đ�
 
 ## Final integrity check
 
-Sau 004, áp dụng 005 trên database cũ theo [quy trình nâng cấp và đối soát](../docs/Deployment.md#upgrade). Khi dùng hàm SQL, xác nhận đơn trước khi thêm dịch vụ và thanh toán sau cùng. Không dùng fixture để sửa dữ liệu lịch sử.
+Sau 004, áp dụng 005 rồi 006 trên database cũ theo [quy trình nâng cấp và đối soát](../docs/Deployment.md#upgrade). Cần hoàn thành 006 trước khi chạy tìm kiếm mới. Khi dùng hàm SQL, xác nhận đơn trước khi thêm dịch vụ và thanh toán sau cùng. Không dùng fixture để sửa dữ liệu lịch sử.
 
 ```powershell
 npm run db:check

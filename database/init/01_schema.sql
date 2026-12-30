@@ -213,3 +213,18 @@ ON thanh_toan(trang_thai_thanh_toan);
 CREATE UNIQUE INDEX uq_dat_san_active_slot
 ON dat_san (ma_san, ngay_dat, ma_khung_gio)
 WHERE trang_thai_dat IS DISTINCT FROM 'Da huy';
+
+-- Keep in sync with 006. Map both cases explicitly for C locales.
+-- Fold each field separately so a match cannot cross a column boundary.
+CREATE FUNCTION public.fn_pitch_search(text)
+RETURNS text LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+RETURN btrim(regexp_replace(lower(translate(normalize($1, NFC),
+    'áàảãạăắằẳẵặâấầẩẫậéèẻẽẹêếềểễệíìỉĩịóòỏõọôốồổỗộơớờởỡợúùủũụưứừửữựýỳỷỹỵđÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬÉÈẺẼẸÊẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÝỲỶỸỴĐI',
+    'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyydaaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyydi')), E'[[:space:]\u00a0\u202f]+', ' ', 'g'));
+
+ALTER TABLE public.san_bong
+    ADD COLUMN ten_san_search text GENERATED ALWAYS AS (public.fn_pitch_search(ten_san)) STORED,
+    ADD COLUMN dia_chi_search text GENERATED ALWAYS AS (public.fn_pitch_search(dia_chi)) STORED;
+ALTER TABLE public.khu_vuc
+    ADD COLUMN ten_khu_vuc_search text GENERATED ALWAYS AS (public.fn_pitch_search(ten_khu_vuc)) STORED,
+    ADD COLUMN quan_huyen_search text GENERATED ALWAYS AS (public.fn_pitch_search(quan_huyen)) STORED;

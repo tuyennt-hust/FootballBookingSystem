@@ -1,5 +1,4 @@
 const assert = require('node:assert/strict');
-const { pitchSearchText } = require('../../src/repositories/pitchSearch');
 const pitchService = require('../../src/services/pitchService');
 
 // Generate from vowel shapes and tone marks independently of the SQL mapping.
@@ -19,7 +18,7 @@ async function checkAlphabet(db) {
   cases.push([null, null], ["  ĐỖ\t  10-B.C_%\\O'Brien ", "do 10-b.c_%\\o'brien"],
     ['Khánh\u00a0\u202fHòa', 'khanh hoa'], ['ñ 日本語', 'ñ 日本語']);
   const { rows } = await db.query(
-    `SELECT ${pitchSearchText('value')} AS folded, ${pitchSearchText('value COLLATE "C"')} AS portable
+    `SELECT public.fn_pitch_search(value) AS folded, public.fn_pitch_search(value COLLATE "C") AS portable
      FROM unnest($1::text[]) WITH ORDINALITY AS t(value, n) ORDER BY n`,
     [cases.map(([input]) => input)],
   );
@@ -38,8 +37,50 @@ async function checkPages(query, expected) {
   }
 }
 
+// Only called after pagination.js verifies the disposable demo database.
+async function checkSearchWrites(db) {
+  const expect = async (q, visible = true) => checkPages({ q }, visible ? ['TEST006'] : []);
+  await db.query("INSERT INTO khu_vuc(ma_khu_vuc, ten_khu_vuc, quan_huyen) VALUES ('KV006','Vùng006','Quận006')");
+  await db.query(`
+    INSERT INTO san_bong(ma_san, ten_san, dia_chi, loai_san, gia_thue, trang_thai, ma_chu_san, ma_khu_vuc)
+    SELECT 'TEST006','Đầm  006',NULL,loai_san,gia_thue,'Hoat dong',ma_chu_san,ma_khu_vuc
+    FROM san_bong WHERE ma_san='S01'`);
+  await expect('Đầm 006');
+  await expect('dam 006');
+  await expect('vung006', false);
+  await db.query("UPDATE san_bong SET ten_san='Đồi006' WHERE ma_san='TEST006'");
+  await expect('dam 006', false);
+  await expect('doi006');
+  await db.query("UPDATE san_bong SET dia_chi=$1, ma_khu_vuc='KV006' WHERE ma_san='TEST006'", ["Ngõ%_\\O'Brien"]);
+  await expect("ngo%_\\o'brien");
+  await expect('vung006');
+  await expect('quan006');
+  await db.query("UPDATE khu_vuc SET ten_khu_vuc='Bãi006', quan_huyen='Huyện006' WHERE ma_khu_vuc='KV006'");
+  await expect('vung006', false);
+  await expect('quan006', false);
+  await expect('bai006');
+  await expect('huyen006');
+  const rollback = new Error('rollback search test');
+  await assert.rejects(db.withTransaction(async client => {
+    const { rows } = await client.query("UPDATE san_bong SET ten_san='Hồ006' WHERE ma_san='TEST006' RETURNING ten_san_search");
+    assert.deepEqual(rows, [{ ten_san_search: 'ho006' }]);
+    throw rollback;
+  }), error => error === rollback);
+  await expect('doi006');
+  await expect('ho006', false);
+  await db.query("UPDATE san_bong SET trang_thai='Bao tri' WHERE ma_san='TEST006'");
+  await expect('doi006', false);
+  await db.query("UPDATE san_bong SET trang_thai='Hoat dong' WHERE ma_san='TEST006'");
+  await expect('doi006');
+  await db.query("DELETE FROM san_bong WHERE ma_san='TEST006'");
+  await expect('doi006', false);
+  await db.query("DELETE FROM khu_vuc WHERE ma_khu_vuc='KV006'");
+  console.log('PASS stored pitch and area search updates, rollback, visibility and deletion');
+}
+
 module.exports = async function checkPitchSearch(db, large) {
   await checkAlphabet(db);
+  if (!large) await checkSearchWrites(db);
   const { rows: [baseline] } = await db.query(`
     SELECT (SELECT count(*)::int FROM dat_san) AS bookings,
            count(*)::int AS invoices,

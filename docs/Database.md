@@ -139,7 +139,9 @@ Các migration hiện tại:
 - `database/migrations/002_customer_id_sequence.sql`: bổ sung sequence `seq_khach_hang_id` (`BIGINT`, `MAXVALUE 999999999999999`, `NO CYCLE`), hàm `fn_sync_khach_hang_seq()` và cập nhật `fn_dang_ky_khach_hang` để cấp phát mã `KH<n>` / `TK_KH<n>` nguyên tử, không cắt cụt từ 100 trở lên.
 - `database/migrations/003_active_booking_unique_index.sql`: preflight dữ liệu trùng và tạo partial unique index `uq_dat_san_active_slot` trên `dat_san (ma_san, ngay_dat, ma_khung_gio) WHERE trang_thai_dat IS DISTINCT FROM 'Da huy'`. Tự động hủy an toàn (không xóa/sửa dữ liệu) nếu phát hiện slot hoạt động trùng.
 - `database/migrations/004_booking_null_occupancy.sql` đồng bộ hàm đặt sân và trigger với index. Trạng thái NULL giữ chỗ. Báo cáo và điều kiện thanh toán vẫn xét trạng thái theo nghiệp vụ.
-- `npm run db:check` chạy giao dịch chỉ đọc trên public, kiểm tra 10 bảng, cột, khóa, 14 view, 15 chữ ký hàm, 5 trigger cùng hàm tương ứng, index giữ chỗ và cấu hình, mốc sequence. Không tính extension, bảng phiên hay đối tượng phụ. Kiểm tra catalog không chứng minh nội dung hàm đúng, cần chạy regression trên bản sao cô lập.
+- `database/migrations/005_payment_service_guards.sql` đồng bộ các điều kiện xác nhận, hủy, thêm dịch vụ và thanh toán.
+- `database/migrations/006_pitch_search.sql` thêm hàm chuẩn hóa và bốn cột sinh lưu riêng trên sân và khu vực. Xem [hướng dẫn nâng cấp](Deployment.md#upgrade) trước khi triển khai.
+- `npm run db:check` chạy giao dịch chỉ đọc trên public, kiểm tra 10 bảng, cột, khóa, 14 view, 16 chữ ký hàm, 5 trigger cùng hàm tương ứng, index giữ chỗ và cấu hình, mốc sequence. Không tính extension, bảng phiên hay đối tượng phụ. Kiểm tra catalog không chứng minh nội dung hàm đúng, cần chạy regression trên bản sao cô lập.
 
 Sau khi import thủ công hoặc nạp fixture chứa mã `KH<n>` / `TK_KH<n>`, chạy `SELECT fn_sync_khach_hang_seq();` để đẩy sequence lên ít nhất bằng hậu tố số lớn nhất hiện có (không bao giờ tua lui giá trị đã cấp).
 

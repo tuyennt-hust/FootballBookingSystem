@@ -154,6 +154,30 @@ async function main() {
   assert.deepEqual(restored.rows, [{ image_url: null }]);
   assert.deepEqual(await counts(), before);
   console.log('PASS migration 001 preserves business records and tolerates replay');
+
+  // Reconstruct the pre-006 layout on this disposable production fixture.
+  const searchBody = async () => (await db.query(
+    "SELECT pg_get_function_sqlbody('public.fn_pitch_search(text)'::regprocedure) AS body",
+  )).rows[0].body;
+  const freshBody = await searchBody();
+  await db.query(`
+    ALTER TABLE san_bong DROP COLUMN ten_san_search, DROP COLUMN dia_chi_search;
+    ALTER TABLE khu_vuc DROP COLUMN ten_khu_vuc_search, DROP COLUMN quan_huyen_search;
+    DROP FUNCTION public.fn_pitch_search(text);
+  `);
+  const searchMigration = fs.readFileSync('database/migrations/006_pitch_search.sql', 'utf8');
+  await db.query(searchMigration);
+  await db.query(searchMigration);
+  assert.equal(await searchBody(), freshBody);
+  const backfill = await db.query(`
+    SELECT ten_san_search, dia_chi_search, ten_khu_vuc_search, quan_huyen_search
+    FROM san_bong JOIN khu_vuc USING (ma_khu_vuc) WHERE ma_san=$1`, [pitch.ma_san]);
+  assert.deepEqual(backfill.rows, [{
+    ten_san_search: 'test pitch', dia_chi_search: 'test street',
+    ten_khu_vuc_search: 'test area', quan_huyen_search: 'test district',
+  }]);
+  assert.deepEqual(await counts(), before);
+  console.log('PASS migration 006 backfill and replay preserve business records');
 }
 
 main().catch(error => {

@@ -6,10 +6,10 @@ const tables = {
   tai_khoan: 'ma_tai_khoan ten_dang_nhap mat_khau vai_tro trang_thai',
   khach_hang: 'ma_khach_hang ho_va_ten sdt ma_tai_khoan',
   chu_san: 'ma_chu_san ho_va_ten sdt ma_tai_khoan',
-  khu_vuc: 'ma_khu_vuc ten_khu_vuc quan_huyen',
+  khu_vuc: 'ma_khu_vuc ten_khu_vuc quan_huyen ten_khu_vuc_search quan_huyen_search',
   khung_gio: 'ma_khung_gio gio_bat_dau gio_ket_thuc la_gio_diem',
   dich_vu: 'ma_dich_vu ten_dv don_gia',
-  san_bong: 'ma_san ten_san dia_chi loai_san gia_thue trang_thai ma_chu_san ma_khu_vuc image_url',
+  san_bong: 'ma_san ten_san dia_chi loai_san gia_thue trang_thai ma_chu_san ma_khu_vuc image_url ten_san_search dia_chi_search',
   dat_san: 'ma_dat_san ngay_dat trang_thai_dat tien_san ma_san ma_khach_hang ma_khung_gio',
   thanh_toan: 'ma_thanh_toan tong_tien_san tong_tien_dich_vu tong_tien trang_thai_thanh_toan ma_dat_san',
   chi_tiet_dich_vu: 'ma_dat_san ma_dich_vu so_luong don_gia thanh_tien',
@@ -21,6 +21,7 @@ const views = [
   'v_don_bi_huy', 'v_ty_le_huy_san', 'v_chi_tiet_hoa_don', 'v_trang_thai_san_hien_tai',
 ];
 const functions = {
+  'fn_pitch_search(text)': 'text',
   'fn_sync_khach_hang_seq()': 'bigint',
   'fn_dang_ky_khach_hang(varchar,varchar,varchar,varchar)': 'text',
   'fn_dang_nhap(varchar,varchar)': 'setof record',
@@ -52,7 +53,7 @@ function requireObject(valid, name) {
 
 async function catalog(db) {
   const { rows } = await db.query(`
-    SELECT c.relname, c.relkind, a.attname, a.attnotnull
+    SELECT c.relname, c.relkind, a.attname, a.attnotnull, a.attgenerated
     FROM pg_class c LEFT JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
     WHERE c.relnamespace='public'::regnamespace AND c.relname=ANY($1::text[])`,
   [[...Object.keys(tables), ...views, 'seq_khach_hang_id']]);
@@ -77,6 +78,7 @@ async function catalog(db) {
     const columns = names.split(' ');
     for (const name of columns) {
       requireObject(rows.some(r => r.relname === table && r.relkind === 'r' && r.attname === name &&
+        (!name.endsWith('_search') || r.attgenerated === 's') &&
         (table !== 'dat_san' || !['ma_san','ngay_dat','ma_khung_gio'].includes(name) || r.attnotnull)),
       table + '.' + name);
     }
@@ -108,7 +110,7 @@ async function catalog(db) {
     ['public.' + table, 'tg_' + suffix, type, 'public.trg_' + suffix + '()']);
     requireObject(found.rowCount, table + '.tg_' + suffix + ' -> trg_' + suffix);
   }
-  console.log('[DB CHECK] 10 tables, 14 views, 15 functions, 5 trigger bindings, PK/FK/unique keys: OK');
+  console.log('[DB CHECK] 10 tables, 14 views, 16 functions, 5 trigger bindings, PK/FK/unique keys: OK');
 }
 
 async function assertZero(db, label, sql) {

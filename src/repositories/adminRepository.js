@@ -128,19 +128,19 @@ async function createArea({ name, district }) {
     await client.query("SELECT pg_advisory_xact_lock(hashtext('area-id-generation'))");
     const next = await client.query(`SELECT COALESCE(MAX(NULLIF(regexp_replace(ma_khu_vuc, '\\D', '', 'g'), '')::INTEGER),0)+1 AS n FROM khu_vuc`);
     const areaId = `KV${String(next.rows[0].n).padStart(2, '0')}`;
-    const result = await client.query('INSERT INTO khu_vuc(ma_khu_vuc, ten_khu_vuc, quan_huyen) VALUES($1,$2,$3) RETURNING *', [areaId, name, district]);
+    const result = await client.query('INSERT INTO khu_vuc(ma_khu_vuc, ten_khu_vuc, quan_huyen) VALUES($1,$2,$3) RETURNING ma_khu_vuc, ten_khu_vuc, quan_huyen', [areaId, name, district]);
     return result.rows[0];
   });
 }
 
 async function updateArea({ areaId, name, district }) {
-  const result = await db.query('UPDATE khu_vuc SET ten_khu_vuc=$2, quan_huyen=$3 WHERE ma_khu_vuc=$1 RETURNING *', [areaId, name, district]);
+  const result = await db.query('UPDATE khu_vuc SET ten_khu_vuc=$2, quan_huyen=$3 WHERE ma_khu_vuc=$1 RETURNING ma_khu_vuc, ten_khu_vuc, quan_huyen', [areaId, name, district]);
   return result.rows[0] || null;
 }
 
 async function deleteArea(areaId) {
   return db.withTransaction(async (client) => {
-    const locked = await client.query('SELECT * FROM khu_vuc WHERE ma_khu_vuc=$1 FOR UPDATE', [areaId]);
+    const locked = await client.query('SELECT ma_khu_vuc, ten_khu_vuc, quan_huyen FROM khu_vuc WHERE ma_khu_vuc=$1 FOR UPDATE', [areaId]);
     if (!locked.rowCount) {
       const error = new Error('Không tìm thấy khu vực.'); error.code = 'AREA_NOT_FOUND'; throw error;
     }
@@ -167,7 +167,8 @@ async function findPitches({ q, status, type, limit, offset }) {
   const where = whereClause(conditions);
   return readPage(
     `SELECT COUNT(*)::INTEGER AS total ${from} ${where}`,
-    `SELECT sb.*, cs.ho_va_ten AS ten_chu_san, kv.ten_khu_vuc, kv.quan_huyen,
+    `SELECT sb.ma_san, sb.ten_san, sb.dia_chi, sb.loai_san, sb.gia_thue, sb.trang_thai,
+            sb.ma_chu_san, sb.ma_khu_vuc, sb.image_url, cs.ho_va_ten AS ten_chu_san, kv.ten_khu_vuc, kv.quan_huyen,
             (SELECT COUNT(*)::INTEGER FROM dat_san ds WHERE ds.ma_san = sb.ma_san) AS so_luot_dat
      ${from}
      JOIN khu_vuc kv ON kv.ma_khu_vuc = sb.ma_khu_vuc

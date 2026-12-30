@@ -1,6 +1,5 @@
 const db = require('../config/database');
 const { bind, pageRows } = require('./pagination');
-const { pitchSearchText } = require('./pitchSearch');
 
 const BASE_PUBLIC_SELECT = `
   SELECT
@@ -69,9 +68,9 @@ module.exports = {
     const filterParams = [];
 
     if (keyword) {
-      const term = `NULLIF(${pitchSearchText(bind(filterParams, keyword))}, '')`;
-      const fields = ['sb.ten_san', 'sb.dia_chi', 'kv.ten_khu_vuc', 'kv.quan_huyen'];
-      const matches = fields.map(field => `strpos(${pitchSearchText(field)}, ${term}) > 0`);
+      const term = `NULLIF(public.fn_pitch_search(${bind(filterParams, keyword)}), '')`;
+      const fields = ['sb.ten_san_search', 'sb.dia_chi_search', 'kv.ten_khu_vuc_search', 'kv.quan_huyen_search'];
+      const matches = fields.map(field => `strpos(${field}, ${term}) > 0`);
       conditions.push(`(${matches.join(' OR ')})`);
     }
 

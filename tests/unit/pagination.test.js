@@ -93,6 +93,21 @@ test('public pitch search binds literal text once and shares the complete predic
   assert(!list.sql.includes(keyword));
 });
 
+test('search reads stored fields and folds only the bound keyword in both queries', async t => {
+  const calls = recordQueries(t);
+  await pitchService.getPublicPitchList({ q: 'Đống  Đa' });
+  const searches = calls.filter(c => c.sql.includes('FROM san_bong sb'));
+  assert.equal(searches.length, 2);
+  for (const { sql, params } of searches) {
+    assert.equal(params[0], 'Đống  Đa');
+    for (const field of ['sb.ten_san', 'sb.dia_chi', 'kv.ten_khu_vuc', 'kv.quan_huyen']) {
+      assert.ok(sql.includes(field + '_search'));
+    }
+    assert.match(sql, /fn_pitch_search\(\$1\)/);
+    assert.doesNotMatch(sql, /normalize\(|translate\(|regexp_replace\(/i);
+  }
+});
+
 test('public pitch keywords retain readable accents, bound length and ignore non-string values', async t => {
   const calls = recordQueries(t);
   for (const [q, expected] of [
