@@ -93,7 +93,13 @@ async function browserCheckout(browser, { customer, owner }, slot, post) {
   assert.equal(await page.inputValue('#quantity'), '2');
   assert.match(await page.textContent('[data-increment]'), /20\.000/);
   assert.match(await page.textContent('[data-result]'), /260\.000/);
-  await page.getByRole('button', { name: 'Thêm vào đơn' }).press('Enter');
+  // The redirect returns to the same URL. The remove link is present in the
+  // HTML before the deferred script binds its keyboard-accessible dialog.
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+    page.getByRole('button', { name: 'Thêm vào đơn' }).press('Enter'),
+  ]);
+  assert.equal(page.url(), services);
   const remove = page.locator('[data-remove]');
   await remove.press('Enter');
   await page.locator('dialog[open]').waitFor();
@@ -105,7 +111,8 @@ async function browserCheckout(browser, { customer, owner }, slot, post) {
   assert.equal(page.url(), services);
   await page.goForward();
   assert.equal(page.url(), receipt);
-  const pay = page.locator('[data-open="pay"]');
+  // transaction.js adds aria-haspopup when it enhances the fallback link.
+  const pay = page.locator('[data-open="pay"][aria-haspopup="dialog"]');
   await pay.press('Enter');
   const dialog = page.locator('dialog[open]');
   await dialog.waitFor();
