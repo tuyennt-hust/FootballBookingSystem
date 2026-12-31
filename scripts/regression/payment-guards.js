@@ -254,6 +254,7 @@ module.exports = async function paymentGuards(pool) {
   const fresh = (await pool.query(definitions)).rows;
   await pool.query(fs.readFileSync('database/migrations/005_payment_service_guards.sql', 'utf8'));
   await pool.query(fs.readFileSync('database/migrations/007_service_price_history.sql', 'utf8'));
+  await pool.query(fs.readFileSync('database/migrations/008_booking_payment_lifecycle.sql', 'utf8'));
   assert.deepEqual((await pool.query(definitions)).rows, fresh);
 
   await rejectBoth(pool, 'MISSING', /khong ton tai/);

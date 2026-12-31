@@ -365,16 +365,16 @@ BEGIN
         ROW_NUMBER() OVER (ORDER BY SUM(tt.tong_tien) DESC) AS xep_hang,
         kh.ma_khach_hang,
         kh.ho_va_ten,
-        kh.sdt,
+        NULL::VARCHAR AS sdt,
         SUM(tt.tong_tien) AS tong_chi_tieu
     FROM khach_hang kh
     JOIN dat_san ds
         ON kh.ma_khach_hang = ds.ma_khach_hang
-    JOIN thanh_toan tt
+    JOIN v_doi_soat_hoa_don tt
         ON ds.ma_dat_san = tt.ma_dat_san
-    WHERE tt.trang_thai_thanh_toan = 'Da thanh toan'
+    WHERE tt.financial_state = 'paid'
       AND ds.trang_thai_dat <> 'Da huy'
-    GROUP BY kh.ma_khach_hang, kh.ho_va_ten, kh.sdt
+    GROUP BY kh.ma_khach_hang, kh.ho_va_ten
     ORDER BY tong_chi_tieu DESC
     LIMIT 10;
 END;
@@ -397,7 +397,7 @@ BEGIN
     SELECT
         kh.ma_khach_hang,
         kh.ho_va_ten,
-        kh.sdt,
+        NULL::VARCHAR AS sdt,
         COALESCE(SUM(tt.tong_tien), 0) AS tong_chi_tieu,
         CASE
             WHEN COALESCE(SUM(tt.tong_tien), 0) >= 2000000 THEN 'VIP'
@@ -408,10 +408,10 @@ BEGIN
     LEFT JOIN dat_san ds
         ON kh.ma_khach_hang = ds.ma_khach_hang
        AND ds.trang_thai_dat <> 'Da huy'
-    LEFT JOIN thanh_toan tt
+    LEFT JOIN v_doi_soat_hoa_don tt
         ON ds.ma_dat_san = tt.ma_dat_san
-       AND tt.trang_thai_thanh_toan = 'Da thanh toan'
-    GROUP BY kh.ma_khach_hang, kh.ho_va_ten, kh.sdt
+       AND tt.financial_state = 'paid'
+    GROUP BY kh.ma_khach_hang, kh.ho_va_ten
     ORDER BY tong_chi_tieu DESC;
 END;
 $$;
@@ -549,12 +549,15 @@ BEGIN
         RETURN 'Khach hang khong ton tai';
     END IF;
 
-    IF NOT EXISTS (
-        SELECT 1
-        FROM san_bong
-        WHERE ma_san = p_ma_san
-          AND trang_thai = 'Hoat dong'
-    ) THEN
+    -- Shared locks allow competing slot requests, but serialize with maintenance and account locks.
+    PERFORM 1
+    FROM san_bong sb
+    JOIN chu_san cs ON cs.ma_chu_san = sb.ma_chu_san
+    JOIN tai_khoan tk ON tk.ma_tai_khoan = cs.ma_tai_khoan
+    WHERE sb.ma_san = p_ma_san AND sb.trang_thai = 'Hoat dong'
+      AND tk.vai_tro = 'Chu san' AND tk.trang_thai = 'Hoat dong'
+    FOR SHARE OF sb, cs, tk;
+    IF NOT FOUND THEN
         RETURN 'San khong ton tai hoac khong hoat dong';
     END IF;
 
@@ -645,6 +648,23 @@ END;
 $$;
 
 
+-- Times are local wall times in Asia/Ho_Chi_Minh. Only pending is actionable.
+CREATE OR REPLACE FUNCTION fn_owner_booking_state(
+    p_status VARCHAR, p_operational BOOLEAN,
+    p_start TIMESTAMP, p_end TIMESTAMP, p_now TIMESTAMP
+)
+RETURNS TEXT LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE
+        WHEN p_status = 'Da huy' THEN 'cancelled'
+        WHEN p_status = 'Da xac nhan' THEN 'confirmed'
+        WHEN p_status IS DISTINCT FROM 'Cho xac nhan' THEN 'unknown'
+        WHEN p_now >= p_end THEN 'ended'
+        WHEN p_now >= p_start THEN 'started'
+        WHEN p_operational AND p_now < p_start THEN 'pending'
+        ELSE 'unknown'
+    END;
+$$;
+
 -- 18. Xac nhan don dat san
 CREATE OR REPLACE FUNCTION fn_xac_nhan_don_dat_san(
     p_ma_dat_san VARCHAR
@@ -652,19 +672,38 @@ CREATE OR REPLACE FUNCTION fn_xac_nhan_don_dat_san(
 RETURNS TEXT
 LANGUAGE plpgsql
 AS $$
+DECLARE
+    v_booking dat_san%ROWTYPE;
+    v_slot khung_gio%ROWTYPE;
 BEGIN
-    PERFORM 1 FROM dat_san WHERE ma_dat_san = p_ma_dat_san FOR UPDATE;
+    SELECT * INTO v_booking FROM dat_san WHERE ma_dat_san = p_ma_dat_san FOR UPDATE;
     IF NOT FOUND THEN
         RETURN 'Don dat san khong ton tai';
     END IF;
 
-    IF EXISTS (
-        SELECT 1
-        FROM dat_san
-        WHERE ma_dat_san = p_ma_dat_san
-          AND trang_thai_dat = 'Da huy'
-    ) THEN
+    IF v_booking.trang_thai_dat = 'Da huy' THEN
         RETURN 'Khong the xac nhan don da huy';
+    END IF;
+    IF v_booking.trang_thai_dat IS DISTINCT FROM 'Cho xac nhan' THEN
+        RETURN 'Don khong cho xac nhan';
+    END IF;
+
+    PERFORM 1
+    FROM san_bong sb
+    JOIN chu_san cs ON cs.ma_chu_san = sb.ma_chu_san
+    JOIN tai_khoan tk ON tk.ma_tai_khoan = cs.ma_tai_khoan
+    WHERE sb.ma_san = v_booking.ma_san AND sb.trang_thai = 'Hoat dong'
+      AND tk.vai_tro = 'Chu san' AND tk.trang_thai = 'Hoat dong'
+    FOR SHARE OF sb, cs, tk;
+    IF NOT FOUND THEN
+        RETURN 'San khong ton tai hoac khong hoat dong';
+    END IF;
+    SELECT * INTO v_slot FROM khung_gio WHERE ma_khung_gio = v_booking.ma_khung_gio FOR SHARE;
+    -- Read the clock only after all lock waits, not at transaction start.
+    IF fn_owner_booking_state(v_booking.trang_thai_dat, TRUE,
+          v_booking.ngay_dat + v_slot.gio_bat_dau, v_booking.ngay_dat + v_slot.gio_ket_thuc,
+          clock_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh') <> 'pending' THEN
+        RETURN 'Don da den gio bat dau';
     END IF;
 
     UPDATE dat_san

@@ -10,11 +10,12 @@ const tables = {
   khung_gio: 'ma_khung_gio gio_bat_dau gio_ket_thuc la_gio_diem',
   dich_vu: 'ma_dich_vu ten_dv don_gia',
   san_bong: 'ma_san ten_san dia_chi loai_san gia_thue trang_thai ma_chu_san ma_khu_vuc image_url ten_san_search dia_chi_search',
-  dat_san: 'ma_dat_san ngay_dat trang_thai_dat tien_san ma_san ma_khach_hang ma_khung_gio',
-  thanh_toan: 'ma_thanh_toan tong_tien_san tong_tien_dich_vu tong_tien trang_thai_thanh_toan ma_dat_san',
+  dat_san: 'ma_dat_san ngay_dat trang_thai_dat tien_san ma_san ma_khach_hang ma_khung_gio thoi_diem_tao thoi_diem_xac_nhan thoi_diem_huy',
+  thanh_toan: 'ma_thanh_toan tong_tien_san tong_tien_dich_vu tong_tien trang_thai_thanh_toan ma_dat_san thoi_diem_thanh_toan',
   chi_tiet_dich_vu: 'ma_dat_san ma_dich_vu so_luong don_gia thanh_tien',
 };
 const views = [
+  'v_doi_soat_hoa_don',
   'v_lich_dat_san_chi_tiet', 'v_doanh_thu_theo_san', 'v_doanh_thu_theo_ngay',
   'v_doanh_thu_theo_ngay_tung_san', 'v_doanh_thu_theo_thang', 'v_doanh_thu_theo_khu_vuc',
   'v_khung_gio_duoc_dat_nhieu', 'v_dich_vu_ban_chay', 'v_san_it_dat', 'v_don_chua_thanh_toan',
@@ -35,11 +36,14 @@ const functions = {
   'fn_dat_san_bong(varchar,varchar,varchar,varchar,date)': 'text',
   'fn_huy_don_dat_san(varchar)': 'text',
   'fn_xac_nhan_don_dat_san(varchar)': 'text',
+  'fn_owner_booking_state(varchar,boolean,timestamp,timestamp,timestamp)': 'text',
   'fn_them_dich_vu_cho_don(varchar,varchar,integer)': 'text',
   'fn_thanh_toan_hoa_don(varchar)': 'text',
 };
 // pg_trigger.tgtype bits: row 1, before 2, insert 4, delete 8, update 16.
 const triggers = {
+  thoi_diem_dat_san: ['dat_san', 23],
+  thoi_diem_thanh_toan: ['thanh_toan', 23],
   kiem_tra_trung_lich: ['dat_san', 23],
   tinh_tien_san: ['dat_san', 7],
   tao_hoa_don: ['dat_san', 5],
@@ -53,7 +57,9 @@ function requireObject(valid, name) {
 
 async function catalog(db) {
   const { rows } = await db.query(`
-    SELECT c.relname, c.relkind, a.attname, a.attnotnull, a.attgenerated
+    SELECT c.relname, c.relkind, a.attname, a.attnotnull, a.attgenerated,
+           a.atttypid = 'timestamptz'::regtype AND a.atttypmod = -1 AND NOT a.atthasdef
+             AND NOT a.attnotnull AS event_time
     FROM pg_class c LEFT JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
     WHERE c.relnamespace='public'::regnamespace AND c.relname=ANY($1::text[])`,
   [[...Object.keys(tables), ...views, 'seq_khach_hang_id']]);
@@ -79,6 +85,7 @@ async function catalog(db) {
     for (const name of columns) {
       requireObject(rows.some(r => r.relname === table && r.relkind === 'r' && r.attname === name &&
         (!name.endsWith('_search') || r.attgenerated === 's') &&
+        (!name.startsWith('thoi_diem_') || r.event_time) &&
         (table !== 'dat_san' || !['ma_san','ngay_dat','ma_khung_gio'].includes(name) || r.attnotnull)),
       table + '.' + name);
     }
@@ -110,7 +117,7 @@ async function catalog(db) {
     ['public.' + table, 'tg_' + suffix, type, 'public.trg_' + suffix + '()']);
     requireObject(found.rowCount, table + '.tg_' + suffix + ' -> trg_' + suffix);
   }
-  console.log('[DB CHECK] 10 tables, 14 views, 16 functions, 5 trigger bindings, PK/FK/unique keys: OK');
+  console.log(`[DB CHECK] 10 tables, ${views.length} views, ${Object.keys(functions).length} functions, ${Object.keys(triggers).length} trigger bindings, PK/FK/unique keys: OK`);
 }
 
 async function assertZero(db, label, sql) {

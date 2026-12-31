@@ -27,6 +27,42 @@ DROP VIEW IF EXISTS v_trang_thai_san_hien_tai;
 -- 1. View lich dat san chi tiet
 -- =====================================================
 
+-- One row per booking. Historical rates are snapshots, not today's catalogue prices.
+-- Cancellation retains service lines but has no payable balance.
+CREATE OR REPLACE VIEW v_doi_soat_hoa_don AS
+SELECT ds.ma_dat_san, ds.ngay_dat, ds.ma_san, ds.ma_khach_hang,
+       ds.trang_thai_dat, ds.tien_san, tt.ma_thanh_toan,
+       tt.tong_tien_san, tt.tong_tien_dich_vu, tt.tong_tien,
+       tt.trang_thai_thanh_toan, tt.thoi_diem_thanh_toan,
+       CASE
+         WHEN tt.ma_thanh_toan IS NULL THEN 'missing_invoice'
+         WHEN ds.trang_thai_dat IS NULL THEN 'unknown_booking'
+         WHEN tt.trang_thai_thanh_toan IS NULL THEN 'unknown_payment'
+         WHEN ds.trang_thai_dat = 'Da huy' THEN
+           CASE WHEN tt.trang_thai_thanh_toan = 'Da thanh toan' THEN 'ineligible_paid'
+                WHEN tt.tong_tien_san = 0 AND tt.tong_tien_dich_vu = 0 AND tt.tong_tien = 0
+                  THEN 'not_required'
+                ELSE 'invalid_total' END
+         WHEN (ds.tien_san BETWEEN 0.01 AND 9999999999.99
+           AND tt.tong_tien BETWEEN 0.01 AND 9999999999.99
+           AND tt.tong_tien_san = ds.tien_san
+           AND tt.tong_tien = tt.tong_tien_san + tt.tong_tien_dich_vu
+           AND tt.tong_tien_dich_vu = COALESCE(lines.amount, 0)
+           AND lines.invalid IS NOT TRUE) IS NOT TRUE THEN 'invalid_total'
+         WHEN ds.trang_thai_dat = 'Cho xac nhan' THEN
+           CASE WHEN tt.trang_thai_thanh_toan = 'Da thanh toan' THEN 'ineligible_paid'
+                ELSE 'not_eligible' END
+         WHEN tt.trang_thai_thanh_toan = 'Da thanh toan' THEN 'paid'
+         ELSE 'unpaid'
+       END AS financial_state
+FROM dat_san ds
+LEFT JOIN thanh_toan tt ON tt.ma_dat_san = ds.ma_dat_san
+LEFT JOIN (
+    SELECT ma_dat_san, sum(thanh_tien) AS amount,
+           bool_or(thanh_tien IS DISTINCT FROM so_luong * don_gia) AS invalid
+    FROM chi_tiet_dich_vu GROUP BY ma_dat_san
+) lines ON lines.ma_dat_san = ds.ma_dat_san;
+
 CREATE OR REPLACE VIEW v_lich_dat_san_chi_tiet AS
 SELECT
     ds.ma_dat_san,
@@ -50,7 +86,8 @@ SELECT
     tt.tong_tien_san,
     tt.tong_tien_dich_vu,
     tt.tong_tien,
-    tt.trang_thai_thanh_toan
+    tt.trang_thai_thanh_toan,
+    tt.financial_state
 FROM dat_san ds
 JOIN khach_hang kh
     ON ds.ma_khach_hang = kh.ma_khach_hang
@@ -60,7 +97,7 @@ JOIN khu_vuc kv
     ON sb.ma_khu_vuc = kv.ma_khu_vuc
 JOIN khung_gio kg
     ON ds.ma_khung_gio = kg.ma_khung_gio
-JOIN thanh_toan tt
+JOIN v_doi_soat_hoa_don tt
     ON ds.ma_dat_san = tt.ma_dat_san;
 
 -- =====================================================
@@ -80,10 +117,9 @@ SELECT
 FROM san_bong sb
 JOIN dat_san ds
     ON sb.ma_san = ds.ma_san
-JOIN thanh_toan tt
+JOIN v_doi_soat_hoa_don tt
     ON ds.ma_dat_san = tt.ma_dat_san
-WHERE tt.trang_thai_thanh_toan = 'Da thanh toan'
-  AND ds.trang_thai_dat <> 'Da huy'
+WHERE tt.financial_state = 'paid'
 GROUP BY
     sb.ma_san,
     sb.ten_san,
@@ -102,10 +138,9 @@ SELECT
     SUM(tt.tong_tien_dich_vu) AS doanh_thu_dich_vu,
     SUM(tt.tong_tien) AS tong_doanh_thu
 FROM dat_san ds
-JOIN thanh_toan tt
+JOIN v_doi_soat_hoa_don tt
     ON ds.ma_dat_san = tt.ma_dat_san
-WHERE tt.trang_thai_thanh_toan = 'Da thanh toan'
-  AND ds.trang_thai_dat <> 'Da huy'
+WHERE tt.financial_state = 'paid'
 GROUP BY ds.ngay_dat;
 
 -- =====================================================
@@ -126,10 +161,9 @@ SELECT
 FROM dat_san ds
 JOIN san_bong sb
     ON ds.ma_san = sb.ma_san
-JOIN thanh_toan tt
+JOIN v_doi_soat_hoa_don tt
     ON ds.ma_dat_san = tt.ma_dat_san
-WHERE tt.trang_thai_thanh_toan = 'Da thanh toan'
-  AND ds.trang_thai_dat <> 'Da huy'
+WHERE tt.financial_state = 'paid'
 GROUP BY
     ds.ngay_dat,
     sb.ma_san,
@@ -149,10 +183,9 @@ SELECT
     SUM(tt.tong_tien_dich_vu) AS doanh_thu_dich_vu,
     SUM(tt.tong_tien) AS tong_doanh_thu
 FROM dat_san ds
-JOIN thanh_toan tt
+JOIN v_doi_soat_hoa_don tt
     ON ds.ma_dat_san = tt.ma_dat_san
-WHERE tt.trang_thai_thanh_toan = 'Da thanh toan'
-  AND ds.trang_thai_dat <> 'Da huy'
+WHERE tt.financial_state = 'paid'
 GROUP BY DATE_TRUNC('month', ds.ngay_dat);
 
 -- =====================================================
@@ -174,10 +207,9 @@ JOIN san_bong sb
     ON kv.ma_khu_vuc = sb.ma_khu_vuc
 JOIN dat_san ds
     ON sb.ma_san = ds.ma_san
-JOIN thanh_toan tt
+JOIN v_doi_soat_hoa_don tt
     ON ds.ma_dat_san = tt.ma_dat_san
-WHERE tt.trang_thai_thanh_toan = 'Da thanh toan'
-  AND ds.trang_thai_dat <> 'Da huy'
+WHERE tt.financial_state = 'paid'
 GROUP BY
     kv.ma_khu_vuc,
     kv.ten_khu_vuc,
@@ -227,10 +259,9 @@ JOIN dich_vu dv
     ON ct.ma_dich_vu = dv.ma_dich_vu
 JOIN dat_san ds
     ON ct.ma_dat_san = ds.ma_dat_san
-JOIN thanh_toan tt
+JOIN v_doi_soat_hoa_don tt
     ON ds.ma_dat_san = tt.ma_dat_san
-WHERE ds.trang_thai_dat = 'Da xac nhan'
-  AND tt.trang_thai_thanh_toan = 'Da thanh toan'
+WHERE tt.financial_state = 'paid'
 GROUP BY
     dv.ma_dich_vu,
     dv.ten_dv,
@@ -279,7 +310,7 @@ SELECT
     tt.tong_tien_dich_vu,
     tt.tong_tien,
     tt.trang_thai_thanh_toan
-FROM thanh_toan tt
+FROM v_doi_soat_hoa_don tt
 JOIN dat_san ds
     ON tt.ma_dat_san = ds.ma_dat_san
 JOIN khach_hang kh
@@ -288,8 +319,7 @@ JOIN san_bong sb
     ON ds.ma_san = sb.ma_san
 JOIN khung_gio kg
     ON ds.ma_khung_gio = kg.ma_khung_gio
-WHERE tt.trang_thai_thanh_toan = 'Chua thanh toan'
-  AND ds.trang_thai_dat <> 'Da huy';
+WHERE tt.financial_state = 'unpaid';
 
 -- =====================================================
 -- 11. View don bi huy
@@ -348,7 +378,8 @@ SELECT
     tt.tong_tien_san,
     tt.tong_tien_dich_vu,
     tt.tong_tien,
-    tt.trang_thai_thanh_toan
+    tt.trang_thai_thanh_toan,
+    tt.financial_state
 FROM dat_san ds
 JOIN khach_hang kh
     ON ds.ma_khach_hang = kh.ma_khach_hang
@@ -356,8 +387,9 @@ JOIN san_bong sb
     ON ds.ma_san = sb.ma_san
 JOIN khung_gio kg
     ON ds.ma_khung_gio = kg.ma_khung_gio
-JOIN thanh_toan tt
-    ON ds.ma_dat_san = tt.ma_dat_san;
+JOIN v_doi_soat_hoa_don tt
+    ON ds.ma_dat_san = tt.ma_dat_san
+WHERE tt.ma_thanh_toan IS NOT NULL;
 
 -- =====================================================
 -- 14. View trang thai san hien tai

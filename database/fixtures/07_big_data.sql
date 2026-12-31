@@ -132,6 +132,11 @@ END;
 $$;
 
 -- 5. Sinh 5.000 don dat san
+-- Disposable historical import only. Owner-only DDL locks out concurrent
+-- writers until both triggers have been restored (or the import rolls back).
+BEGIN;
+ALTER TABLE dat_san DISABLE TRIGGER tg_thoi_diem_dat_san;
+ALTER TABLE thanh_toan DISABLE TRIGGER tg_thoi_diem_thanh_toan;
 -- 100 san * 7 khung gio = 700 don/ngay, 5.000 don can khoang 8 ngay.
 -- Cach phan bo nay khong trung ma_san + ngay_dat + ma_khung_gio.
 DO $$
@@ -235,6 +240,10 @@ WHERE tt.ma_dat_san = ds.ma_dat_san
   AND ds.trang_thai_dat = 'Da xac nhan';
 
 -- 8. Kiem tra so luong du lieu sau khi sinh
+ALTER TABLE dat_san ENABLE TRIGGER tg_thoi_diem_dat_san;
+ALTER TABLE thanh_toan ENABLE TRIGGER tg_thoi_diem_thanh_toan;
+COMMIT;
+
 SELECT 'san_bong' AS bang, COUNT(*) AS so_luong FROM san_bong
 UNION ALL
 SELECT 'dat_san', COUNT(*) FROM dat_san

@@ -98,7 +98,16 @@ BEGIN
         RAISE EXCEPTION 'Rebooked row DS999_REBOOK missing or unexpected state';
     END IF;
 
-    -- 5. Confirm pending booking DS013
+    -- 5. Historic pending rows cannot be confirmed after the start.
+    UPDATE dat_san SET ngay_dat = DATE '2000-06-25' WHERE ma_dat_san = 'DS013';
+    SELECT fn_xac_nhan_don_dat_san('DS013') INTO v_res;
+    IF v_res IS DISTINCT FROM 'Don da den gio bat dau' OR NOT EXISTS (
+        SELECT 1 FROM dat_san WHERE ma_dat_san = 'DS013' AND trang_thai_dat = 'Cho xac nhan'
+    ) THEN
+        RAISE EXCEPTION 'Expired confirmation modified DS013 or returned %', v_res;
+    END IF;
+    -- Use a future date for the existing success and service checks inside this rollback.
+    UPDATE dat_san SET ngay_dat = CURRENT_DATE + 3650 WHERE ma_dat_san = 'DS013';
     SELECT fn_xac_nhan_don_dat_san('DS013') INTO v_res;
     IF v_res <> 'Xac nhan don dat san thanh cong' THEN
         RAISE EXCEPTION 'Expected confirm success for DS013, got %', v_res;
@@ -158,7 +167,7 @@ BEGIN
     )
     VALUES (
         'DS_TEST21',
-        '2026-08-30',
+        CURRENT_DATE + 3651,
         'Cho xac nhan',
         'S01',
         'KH01',

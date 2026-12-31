@@ -80,20 +80,26 @@ Node.js không tự viết lại các quy tắc tính tiền đã có trong data
 
 ## 4. Triggers
 
-`init/04_triggers.sql` chứa 5 trigger chính:
+`init/04_triggers.sql` chứa 7 trigger:
 
 | Trigger | Thời điểm | Mục đích |
 |---|---|---|
 | `tg_kiem_tra_trung_lich` | BEFORE INSERT/UPDATE `dat_san` | Chặn hai đơn hoạt động cùng sân/ngày/khung giờ |
-| `tg_tinh_tien_san` | AFTER thay đổi booking | Tính tiền sân theo giá thường/giờ điểm |
+| `tg_tinh_tien_san` | BEFORE tạo booking | Tính tiền sân theo giá thường/giờ điểm |
 | `tg_tao_hoa_don` | AFTER tạo booking | Tạo hóa đơn tương ứng |
 | `tg_tinh_tien_chi_tiet_dich_vu` | BEFORE ghi chi tiết dịch vụ | Tính `thanh_tien = so_luong * don_gia` |
 | `tg_cap_nhat_tien_dich_vu` | AFTER thay đổi chi tiết dịch vụ | Đồng bộ tổng dịch vụ/tổng hóa đơn |
+| `tg_thoi_diem_dat_san` | BEFORE INSERT/UPDATE `dat_san` | Ghi thời điểm tạo, xác nhận và hủy |
+| `tg_thoi_diem_thanh_toan` | BEFORE INSERT/UPDATE `thanh_toan` | Ghi thời điểm thanh toán nội bộ |
+
+Sau [migration 008](Deployment.md#upgrade), bốn cột TIMESTAMPTZ có thể NULL nếu sự kiện chưa xảy ra hay thiếu mốc lịch sử. `clock_timestamp()` ghi theo đồng hồ máy chủ tại thao tác dòng sau khi chờ khóa, cùng giao dịch với trạng thái. Hủy đơn đã xác nhận vẫn giữ mốc xác nhận. Báo cáo theo lịch dùng ngày đá. Báo cáo tiền thu theo khoảng [đầu kỳ, đầu kỳ sau) tại Asia/Ho_Chi_Minh chỉ phân bổ hóa đơn hợp lệ có mốc thanh toán, thống kê riêng các khoản thiếu mốc.
 
 ## 5. Views
 
 Các view dùng trực tiếp cho báo cáo và màn hình quản trị:
 
+- `v_doi_soat_hoa_don`
+- `v_trang_thai_san_hien_tai`
 - `v_lich_dat_san_chi_tiet`
 - `v_doanh_thu_theo_san`
 - `v_doanh_thu_theo_ngay`
@@ -152,7 +158,7 @@ Chỉ khách sở hữu đơn đã xác nhận và có hóa đơn chưa thanh to
 Gọi `fn_them_dich_vu_cho_don` với số lượng nguyên 1–20 mỗi lần. Giá lấy từ danh mục dưới khóa FOR SHARE. Cộng dồn cùng giá có thể vượt 20. Giá thay đổi tạo nhóm khác, quay lại giá cũ thì cộng vào nhóm cũ. Mảng selectedServices có thể lặp mã dịch vụ. Dùng cả mã và đơn giá khi hiển thị. Xóa theo mã dịch vụ loại bỏ toàn bộ nhóm giá của dịch vụ trên đơn. Không hỗ trợ xóa một phần hay hoàn tiền. Báo cáo đếm đơn phân biệt và cộng thành tiền từng nhóm.
 
 Các luồng ghi khóa đơn rồi hóa đơn trước khi sửa chi tiết. Không dùng câu lệnh upsert theo khóa cũ. Khi quản trị, tách thao tác sửa danh mục khỏi giao dịch thao tác đơn để tránh đảo thứ tự khóa.
-- `npm run db:check` chạy giao dịch chỉ đọc trên public, kiểm tra 10 bảng, cột, khóa, 14 view, 16 chữ ký hàm, 5 trigger cùng hàm tương ứng, index giữ chỗ và cấu hình, mốc sequence. Không tính extension, bảng phiên hay đối tượng phụ. Kiểm tra catalog không chứng minh nội dung hàm đúng, cần chạy regression trên bản sao cô lập.
+- `npm run db:check` chạy giao dịch chỉ đọc trên public, kiểm tra 10 bảng, cột, khóa, 15 view, 17 chữ ký hàm, 7 trigger cùng hàm tương ứng, index giữ chỗ và cấu hình, mốc sequence. Không tính extension, bảng phiên hay đối tượng phụ. Kiểm tra catalog không chứng minh nội dung hàm đúng, cần chạy regression trên bản sao cô lập.
 
 Sau khi import thủ công hoặc nạp fixture chứa mã `KH<n>` / `TK_KH<n>`, chạy `SELECT fn_sync_khach_hang_seq();` để đẩy sequence lên ít nhất bằng hậu tố số lớn nhất hiện có (không bao giờ tua lui giá trị đã cấp).
 

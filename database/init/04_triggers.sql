@@ -239,3 +239,61 @@ CREATE TRIGGER tg_cap_nhat_tien_dich_vu
 AFTER INSERT OR UPDATE OR DELETE ON chi_tiet_dich_vu
 FOR EACH ROW
 EXECUTE FUNCTION trg_cap_nhat_tien_dich_vu();
+
+-- Stamp the first observed event at row-write time, after any row lock wait.
+-- Never accept timestamps supplied by INSERT or UPDATE. A NULL on an old row
+-- stays unknown until a real transition, not a rewrite of the same state.
+CREATE OR REPLACE FUNCTION trg_thoi_diem_dat_san()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    event_time TIMESTAMPTZ := clock_timestamp();
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        NEW.thoi_diem_tao := event_time;
+        NEW.thoi_diem_xac_nhan := CASE WHEN NEW.trang_thai_dat = 'Da xac nhan' THEN event_time END;
+        NEW.thoi_diem_huy := CASE WHEN NEW.trang_thai_dat = 'Da huy' THEN event_time END;
+    ELSE
+        NEW.thoi_diem_tao := OLD.thoi_diem_tao;
+        NEW.thoi_diem_xac_nhan := OLD.thoi_diem_xac_nhan;
+        NEW.thoi_diem_huy := OLD.thoi_diem_huy;
+        IF NEW.trang_thai_dat IS DISTINCT FROM OLD.trang_thai_dat THEN
+            IF NEW.trang_thai_dat = 'Da xac nhan' AND OLD.thoi_diem_xac_nhan IS NULL THEN
+                NEW.thoi_diem_xac_nhan := event_time;
+            ELSIF NEW.trang_thai_dat = 'Da huy' AND OLD.thoi_diem_huy IS NULL THEN
+                NEW.thoi_diem_huy := event_time;
+            END IF;
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER tg_thoi_diem_dat_san
+BEFORE INSERT OR UPDATE ON dat_san
+FOR EACH ROW EXECUTE FUNCTION trg_thoi_diem_dat_san();
+
+CREATE OR REPLACE FUNCTION trg_thoi_diem_thanh_toan()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        NEW.thoi_diem_thanh_toan := CASE WHEN NEW.trang_thai_thanh_toan = 'Da thanh toan'
+            THEN clock_timestamp() END;
+    ELSE
+        NEW.thoi_diem_thanh_toan := OLD.thoi_diem_thanh_toan;
+        IF NEW.trang_thai_thanh_toan = 'Da thanh toan'
+           AND OLD.trang_thai_thanh_toan IS DISTINCT FROM NEW.trang_thai_thanh_toan
+           AND OLD.thoi_diem_thanh_toan IS NULL THEN
+            NEW.thoi_diem_thanh_toan := clock_timestamp();
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER tg_thoi_diem_thanh_toan
+BEFORE INSERT OR UPDATE ON thanh_toan
+FOR EACH ROW EXECUTE FUNCTION trg_thoi_diem_thanh_toan();

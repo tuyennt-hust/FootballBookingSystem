@@ -115,6 +115,9 @@ CREATE TABLE dat_san (
     ma_san VARCHAR(20) NOT NULL,
     ma_khach_hang VARCHAR(20) NOT NULL,
     ma_khung_gio VARCHAR(20) NOT NULL,
+    thoi_diem_tao TIMESTAMPTZ,
+    thoi_diem_xac_nhan TIMESTAMPTZ,
+    thoi_diem_huy TIMESTAMPTZ,
 
     CONSTRAINT fk_dat_san_san_bong
         FOREIGN KEY (ma_san)
@@ -143,6 +146,7 @@ CREATE TABLE thanh_toan (
     tong_tien NUMERIC(12, 2) DEFAULT 0,
     trang_thai_thanh_toan VARCHAR(30) DEFAULT 'Chua thanh toan',
     ma_dat_san VARCHAR(20) NOT NULL UNIQUE,
+    thoi_diem_thanh_toan TIMESTAMPTZ,
 
     CONSTRAINT fk_thanh_toan_dat_san
         FOREIGN KEY (ma_dat_san)

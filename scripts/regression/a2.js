@@ -346,6 +346,12 @@ async function testBigDataFixture(bigDb) {
       LEFT JOIN (SELECT ma_dat_san, sum(thanh_tien) AS amount FROM chi_tiet_dich_vu
                  GROUP BY ma_dat_san) d USING(ma_dat_san)`);
     assert.deepEqual(billing, { bookings: 5120, invoices: 5120, details: 1710, invalid: 0 });
+    const { rows: [history] } = await pool.query(`
+      SELECT count(*) FILTER (WHERE num_nonnulls(thoi_diem_tao, thoi_diem_xac_nhan,
+          thoi_diem_huy, thoi_diem_thanh_toan) > 0)::int AS timestamps,
+          sum(tong_tien) FILTER (WHERE trang_thai_thanh_toan='Da thanh toan')::int AS revenue
+      FROM dat_san JOIN thanh_toan USING(ma_dat_san)`);
+    assert.deepEqual(history, { timestamps: 0, revenue: 1535196000 });
     console.log(`PASS A2 fixture 07_big_data.sql produced 100 distinct pitches (including S100) and 5000 bookings (${bookingStats.s100_bookings} on S100)`);
   } finally {
     await pool.end();
