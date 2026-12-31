@@ -43,6 +43,7 @@
     const closeOutside = (event) => {
       if (isOpen() && !toggle.contains(event.target) && !navigation.contains(event.target)) {
         setOpen(false);
+        if (navigation.contains(document.activeElement)) toggle.focus({ preventScroll: true });
       }
     };
 
@@ -51,6 +52,7 @@
       if (event.target.closest('a')) setOpen(false);
     });
     document.addEventListener('click', closeOutside);
+    document.addEventListener('focusin', closeOutside);
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && desktop.matches && account?.open) {
         account.open = false;

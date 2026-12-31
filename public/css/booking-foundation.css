@@ -264,7 +264,7 @@
   [data-ui="d3"] { --fb-speed: 0s; }
 }
 
-/* Shared header stays in the document flow, including the mobile disclosure. */
+/* The unenhanced mobile navigation stays in flow. Only the toggle opens an overlay. */
 [data-ui="d3"] .fb-bar,
 [data-ui="d3"] .fb-brand,
 [data-ui="d3"] .fb-actions {
@@ -285,9 +285,26 @@
 [data-ui="d3"] .fb-brand img { width: 30px; height: auto; }
 [data-ui="d3"] .fb-menu { width: 100%; padding-bottom: var(--fb-inset); }
 @media (width < 1100px) {
+  [data-ui="d3"] .fb-bar { position: relative; }
+  [data-ui="d3"] .fb-bar .fb-brand { max-width: calc(100% - var(--fb-control) - var(--fb-gap)); }
   [data-ui="d3"] .fb-toggle:not([data-ready]),
   [data-ui="d3"] .fb-toggle[data-ready][aria-expanded="false"] + .fb-menu { display: none; }
+  [data-ui="d3"] .fb-toggle[data-ready] + .fb-menu {
+    position: absolute;
+    inset: 100% 0 auto auto;
+    z-index: 30;
+    width: min(100%, 22rem);
+    max-height: max(80px, 100dvh - 100% - var(--fb-gap));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px var(--fb-inset) var(--fb-inset);
+    border: 1px solid var(--fb-divider);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: 0 10px 22px #012f0c14;
+  }
   [data-ui="d3"] .fb-toggle[data-ready] + .fb-menu .fb-account summary { display: none; }
+  [data-ui="d3"] .fb-actions { flex-wrap: wrap; }
 }
 [data-ui="d3"] .fb-toggle[aria-expanded="true"] path { d: path("M4 4L20 20M20 4L4 20"); }
 [data-ui="d3"] .fb-links { display: flex; flex-direction: column; align-items: start; }

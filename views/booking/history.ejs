@@ -14,7 +14,7 @@
     past: 'Chưa có lịch đặt đã qua.', cancelled: 'Chưa có đơn đã hủy.' };
 %>
 <section class="fb-customer" data-ui="d3">
-  <div class="fb-container">
+  <div class="fb-container fb-history">
     <div class="fb-row fb-history-top">
       <h1 class="fb-heading">Lịch đặt của tôi</h1>
       <% if (pagination.totalItems) { %><a href="/san-bong" class="fb-btn fb-btn--secondary">Tìm sân</a><% } %>
@@ -25,17 +25,17 @@
           <% if (featured.imageSrcset) { %>srcset="<%= featured.imageSrcset %>" sizes="(max-width: 699px) 90vw, 340px"<% } %>>
         <div>
           <div class="fb-row">
-            <strong class="fb-history-reference"><%= featured.timeHeading %> · <%= featured.ma_dat_san %></strong>
+            <strong class="fb-history-reference"><%= featured.timeHeading %> · <span class="fb-history-id"><%= featured.ma_dat_san %></span></strong>
             <span class="fb-history-state" data-status="<%= featured.bookingStatus.key %>"><%= featured.bookingStatus.label %></span>
           </div>
           <h2 class="fb-title"><%= featured.ten_san %></h2>
           <p class="fb-note"><%= [featured.dia_chi || featured.ten_khu_vuc, featured.quan_huyen].filter(Boolean).join(', ') %></p>
           <strong><time datetime="<%= featured.ngay_dat %>"><%= featured.ngay_dat_label %></time><br>
-            <%= featured.timeLabel.replace(' - ', ' – ') %></strong> · <%= period(featured) %>
+            <span class="fb-history-time"><%= featured.timeLabel.replace(' - ', ' – ') %></span></strong> · <%= period(featured) %>
         </div>
         <div class="fb-history-summary">
           <div>
-            <strong><%= amount(featured) %></strong>
+            <strong class="<%= Number.isFinite(featured.tong_tien) ? 'fb-history-amount' : '' %>"><%= amount(featured) %></strong>
             <% if (featured.ma_thanh_toan) { %><span class="fb-note"><%= featured.paymentStatus.label %></span><% } %>
           </div>
           <a class="fb-btn" href="<%= featured.detailUrl %>" aria-label="Xem chi tiết đơn <%= featured.ma_dat_san %>">Xem chi tiết <span aria-hidden="true">→</span></a>
@@ -100,16 +100,16 @@
           <% for (const item of bookings) { %>
             <tr role="row">
               <th role="rowheader" scope="row"><%= item.ten_san %>
-                <span class="fb-note"><%= item.ma_dat_san %> · <%= period(item) %></span>
+                <span class="fb-note"><span class="fb-history-id"><%= item.ma_dat_san %></span> · <%= period(item) %></span>
               </th>
               <td role="cell">
-                <strong><time datetime="<%= item.ngay_dat %>"><%= item.ngay_dat_label?.split(', ').at(-1) %></time></strong>
-                <span class="fb-note"><%= item.timeLabel.replace(' - ', ' – ') %></span>
+                <strong><time class="fb-history-date" datetime="<%= item.ngay_dat %>"><%= item.ngay_dat_label?.split(', ').at(-1) %></time></strong>
+                <span class="fb-note fb-history-time"><%= item.timeLabel.replace(' - ', ' – ') %></span>
               </td>
               <td role="cell">
                 <span class="fb-history-state" data-status="<%= item.bookingStatus.key %>"><%= item.bookingStatus.label %></span>
                 <% if (item.timeKey === 'expired') { %>
-                  <span class="fb-note" data-tone="warning">Đã qua giờ bắt đầu</span>
+                  <span class="fb-note" data-tone="warning"><%= item.timeHeading %></span>
                 <% } else if (item.timeKey === 'past') { %>
                   <span class="fb-note">Đã qua</span>
                 <% } else if (item.timeHeading) { %>
@@ -117,11 +117,11 @@
                 <% } %>
               </td>
               <td role="cell">
-                <strong><%= amount(item) %></strong>
+                <strong class="<%= Number.isFinite(item.tong_tien) ? 'fb-history-amount' : '' %>"><%= amount(item) %></strong>
                 <% if (item.ma_thanh_toan) { %><span class="fb-note"><%= item.paymentStatus.label %></span><% } %>
               </td>
               <td role="cell">
-                <a class="fb-link" href="<%= item.detailUrl %>" aria-label="Chi tiết đơn <%= item.ma_dat_san %>">Chi tiết <span aria-hidden="true">→</span></a>
+                <a class="fb-link" href="<%= item.detailUrl %>" aria-label="Chi tiết đơn <%= item.ma_dat_san %>"><span>Chi tiết</span><span aria-hidden="true">→</span></a>
               </td>
             </tr>
           <% } %>
@@ -139,9 +139,26 @@
     <% } %>
     <% if (pagination.totalPages > 1) { %>
       <nav class="fb-row fb-history-pages" aria-label="Phân trang lịch đặt">
-        <% if (pagination.page > 1) { %><a class="fb-page" href="<%= historyUrl({ page: pagination.page - 1 }) %>">Trước</a><% } %>
-        <span>Trang <%= pagination.page %> / <%= pagination.totalPages %></span>
-        <% if (pagination.page < pagination.totalPages) { %><a class="fb-page" href="<%= historyUrl({ page: pagination.page + 1 }) %>">Sau</a><% } %>
+        <% const { page, totalPages } = pagination; %>
+        <% if (page > 1) { %>
+          <a class="fb-page" rel="prev" href="<%= historyUrl({ page: page - 1 }) %>">Trước</a>
+        <% } else { %>
+          <span class="fb-page" role="link" aria-disabled="true">Trước</span>
+        <% } %>
+        <% for (const number of historyPages(pagination)) { %>
+          <% if (number === null) { %>
+            <span aria-hidden="true">…</span>
+          <% } else if (number === page) { %>
+            <span class="fb-page" aria-current="page"><span>Trang</span><%= page %><span>/ <%= totalPages %></span></span>
+          <% } else { %>
+            <a class="fb-page" aria-label="Trang <%= number %>" href="<%= historyUrl({ page: number }) %>"><%= number %></a>
+          <% } %>
+        <% } %>
+        <% if (page < totalPages) { %>
+          <a class="fb-page" rel="next" href="<%= historyUrl({ page: page + 1 }) %>">Sau</a>
+        <% } else { %>
+          <span class="fb-page" role="link" aria-disabled="true">Sau</span>
+        <% } %>
       </nav>
     <% } %>
   </div>

@@ -8,6 +8,18 @@ const timeTabs = [
   { key: 'cancelled', label: 'Đã hủy' },
 ];
 
+// null marks a gap. Never build the full sequence for a long history.
+function historyPages({ page, totalPages }) {
+  if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
+  const start = Math.max(2, Math.min(page - 1, totalPages - 2));
+  const end = Math.min(totalPages - 1, Math.max(page + 1, 3));
+  const pages = [1];
+  if (start > 2) pages.push(start === 3 ? 2 : null);
+  for (let n = start; n <= end; n++) pages.push(n);
+  if (end < totalPages - 1) pages.push(end === totalPages - 2 ? totalPages - 1 : null);
+  return [...pages, totalPages];
+}
+
 function historyContext(query) {
   const errors = {};
   const filters = {
@@ -40,7 +52,7 @@ function historyContext(query) {
   }
   const hasFilters = Boolean(filters.q || filters.from || filters.to
     || filters.status !== 'all' || filters.payment !== 'all' || Object.keys(errors).length);
-  return { filters, errors, page, historyUrl, hasFilters, timeTabs, statusTabs: bookingStatusTabs() };
+  return { filters, errors, page, historyUrl, historyPages, hasFilters, timeTabs, statusTabs: bookingStatusTabs() };
 }
 function bookingTime(booking, now) {
   const status = booking.trang_thai_dat;
@@ -57,7 +69,9 @@ function bookingTime(booking, now) {
       : day === vietnamDate(now.getTime() + 86400000) ? 'Ca ngày mai' : 'Ca sắp tới';
     return { timeKey: 'future', timeHeading };
   }
-  if (status === 'Cho xac nhan') return { timeKey: 'expired' };
+  if (status === 'Cho xac nhan') {
+    return { timeKey: 'expired', timeHeading: now < end ? 'Đã qua giờ bắt đầu' : 'Ca đã kết thúc' };
+  }
   return now < end ? { timeKey: 'active', timeHeading: 'Đang diễn ra' } : { timeKey: 'past' };
 }
 

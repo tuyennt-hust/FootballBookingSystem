@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const ejs = require('ejs');
-const { historyContext } = require('../../src/utils/customerHistory');
+const { historyContext, bookingTime } = require('../../src/utils/customerHistory');
 
 const user = {
   fullName: 'Nguyễn <An> Bình', username: 'an', customerId: 'KH01', accountId: 'TK01',
@@ -46,14 +46,37 @@ test('password fields keep hints and errors without exposing submitted values', 
   assert.match(html, /aria-describedby="newPassword-hint newPassword-error"/);
 });
 
+test('pending slot wording distinguishes a missed start from the end without changing the order', () => {
+  const row = { trang_thai_dat: 'Cho xac nhan', ngay_dat: '2027-01-02', gio_bat_dau: '12:00', gio_ket_thuc: '13:00' };
+  const at = time => bookingTime(row, new Date('2027-01-02T' + time + '+07:00'));
+  assert.equal(at('11:59:59').timeKey, 'future');
+  assert.equal(at('12:00:00').timeHeading, 'Đã qua giờ bắt đầu');
+  assert.equal(at('12:59:59').timeHeading, 'Đã qua giờ bắt đầu');
+  assert.equal(at('13:00:00').timeHeading, 'Ca đã kết thúc');
+  assert.equal(at('13:00:00').timeKey, 'expired');
+  assert.equal(row.trang_thai_dat, 'Cho xac nhan');
+});
+
+test('registration and password changes explain the same limits on the new password only', async () => {
+  const register = await render('auth/register', { formData: {}, formError: '' });
+  const change = await render('auth/profile', { section: 'security', errors: {} });
+  for (const [html, name] of [[register, 'password'], [change, 'newPassword']]) {
+    assert.match(html, new RegExp('<input[^>]+id="' + name + '"[^>]+aria-describedby="' + name + '-hint"'));
+    assert.equal(html.match(/72 byte/g).length, 1);
+    assert.match(html, /ít nhất 6 ký tự/i);
+    assert.match(html, /có dấu/);
+    assert.doesNotMatch(html, /type="password"[^>]*maxlength/);
+  }
+});
+
 test('history exposes expired requests and missing invoices without financial actions', async () => {
   const html = await render('booking/history', {
     ...historyContext({ q: 'A&B' }), featured: null, pagination: { totalItems: 1, totalPages: 1 },
-    bookings: [{ timeKey: 'expired', bookingStatus: { label: 'Chờ xác nhận', key: 'pending' },
+    bookings: [{ timeKey: 'expired', timeHeading: 'Ca đã kết thúc', bookingStatus: { label: 'Chờ xác nhận', key: 'pending' },
       ten_san: 'A&B', ma_dat_san: 'DS1', timeLabel: '12:00 - 13:00', detailUrl: '/dat-san/DS1?q=A%26B' }],
     formatMoney: () => assert.fail('missing invoice'),
   });
-  assert.match(html, /Đã qua giờ bắt đầu/);
+  assert.match(html, /Ca đã kết thúc/);
   assert.match(html, /Chưa có hóa đơn/);
   assert.match(html, /A&amp;B/);
   assert.match(html, /href="\/dat-san\/DS1\?q=A%26B"/);

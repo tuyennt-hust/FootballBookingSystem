@@ -2,6 +2,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { historyContext, bookingTime } = require('../../src/utils/customerHistory');
 
+test('history pagination keeps boundaries and a bounded neighbourhood with filtered GET links', () => {
+  const { historyPages, historyUrl } = historyContext({
+    time: 'past', status: 'confirmed', payment: 'paid', q: 'Bách Khoa', from: '2025-01-01', to: '2026-12-31',
+  });
+  assert.deepEqual(historyPages({ page: 1, totalPages: 3 }), [1, 2, 3]);
+  assert.deepEqual(historyPages({ page: 1, totalPages: 628 }), [1, 2, 3, null, 628]);
+  assert.deepEqual(historyPages({ page: 314, totalPages: 628 }), [1, null, 313, 314, 315, null, 628]);
+  assert.deepEqual(historyPages({ page: 628, totalPages: 628 }), [1, null, 626, 627, 628]);
+  assert.equal(historyPages({ page: 1234, totalPages: 100000 }).length, 7);
+  assert.equal(historyUrl({ page: 315 }),
+    '/lich-su-dat-san?time=past&status=confirmed&payment=paid&q=B%C3%A1ch+Khoa&from=2025-01-01&to=2026-12-31&page=315');
+});
+
 test('history links preserve literal Vietnamese searches, reject invalid controls and date ranges', () => {
   const ctx = historyContext({ q: '  Bách    Khoa %_'.normalize('NFD'), time: 'past', page: '3', from: '2028-02-29' });
   assert.deepEqual(ctx.errors, {});

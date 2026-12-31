@@ -52,8 +52,7 @@
             <% } %>
             <% for (const [field, label, autocomplete] of fields) {
               const invalid = Boolean(errors[field]);
-              const hint = field === 'newPassword' ? 'Ít nhất 6 ký tự và không quá 72 byte. Ký tự có dấu có thể chiếm nhiều byte.' : '';
-              const describedBy = [hint && field + '-hint', invalid && field + '-error'].filter(Boolean).join(' ');
+              const describedBy = invalid ? field + '-error' : '';
             %>
               <div class="fb-field">
                 <label for="<%= field %>"><%= label %></label>
@@ -64,7 +63,6 @@
                          autocomplete="<%= autocomplete %>" value="<%= formData[field] %>" data-saved="<%= user[field] || '' %>" required
                          <% if (invalid) { %>aria-invalid="true" aria-describedby="<%= describedBy %>" autofocus<% } %>>
                 <% } %>
-                <% if (hint) { %><small class="fb-note" id="<%= field %>-hint"><%= hint %></small><% } %>
                 <% if (invalid) { %><small role="alert" id="<%= field %>-error"><%= errors[field] %></small><% } %>
               </div>
             <% } %>

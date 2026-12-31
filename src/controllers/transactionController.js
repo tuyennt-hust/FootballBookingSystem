@@ -15,7 +15,7 @@ async function render(req, res, isInvoice, operation = '', failure = null) {
   Object.assign(booking, bookingTime(booking, now));
   const state = transactionState(booking, invoice);
   if (booking.timeKey === 'expired' && !state.needsReview) {
-    state.description = 'Đã qua giờ bắt đầu. Chủ sân không thể xác nhận đơn này nữa.';
+    state.description = booking.timeHeading + '. Chủ sân không thể xác nhận đơn này nữa.';
   }
   const rebookUrl = booking.trang_thai === 'Hoat dong' && ['past', 'expired', 'cancelled'].includes(booking.timeKey)
     ? '/san-bong/' + encodeURIComponent(booking.ma_san) : '';
