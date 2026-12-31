@@ -1,5 +1,6 @@
 const { isCustomer } = require('../utils/serviceInput');
 const customerRepository = require('../repositories/customerRepository');
+const { amount } = require('../utils/formatMoney');
 const AppError = require('../utils/AppError');
 
 function requireCustomer(user) {
@@ -23,7 +24,7 @@ module.exports = {
       confirmedBookings: Number(row.da_xac_nhan || 0),
       cancelledBookings: Number(row.da_huy || 0),
       paidInvoices: Number(row.hoa_don_da_thanh_toan || 0),
-      totalSpent: Number(row.tong_da_chi || 0),
+      totalSpent: amount(row.tong_da_chi),
     };
   },
 

@@ -5,6 +5,7 @@ const router = express.Router();
 router.use('/admin', requireRole('Admin'));
 router.get('/admin', adminController.dashboardPage);
 router.get('/admin/tai-khoan', adminController.accountsPage);
+router.get('/admin/tai-khoan/:accountId/khoa', adminController.lockPreview);
 router.post('/admin/tai-khoan/:accountId/trang-thai', adminController.setAccountStatus);
 router.get('/admin/khu-vuc', adminController.areasPage);
 router.post('/admin/khu-vuc', adminController.createArea);

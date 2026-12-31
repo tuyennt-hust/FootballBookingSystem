@@ -78,6 +78,10 @@ module.exports = {
     'admin/accounts', 'Quản lý tài khoản',
     'Khóa, mở khóa và theo dõi tài khoản hệ thống.', getAccounts,
   ),
+  lockPreview: adminPage(
+    'admin/lock-preview', 'Xác nhận khóa tài khoản', 'Kiểm tra ảnh hưởng trước khi khóa.',
+    req => adminService.lockPreview(req.params.accountId, req.query, req.session.user),
+  ),
   setAccountStatus: flashRedirect(
     setAccountStatus, account => `Đã chuyển ${account.ten_dang_nhap} sang ${account.statusMeta.label}.`,
     '/admin/tai-khoan',

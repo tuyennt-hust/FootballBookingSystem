@@ -12,13 +12,13 @@ const {
   getStatusFilterValue,
   normalizeBookingId,
   normalizeStatusFilter,
-  paymentStatusMeta,
   toDateInput,
 } = require('../utils/booking');
 
 const historyRepository = require('../repositories/customerHistory');
 const { historyContext, bookingTime } = require('../utils/customerHistory');
-const { transactionState } = require('../utils/transaction');
+const { invoiceStatus } = require('../utils/transaction');
+const { amount } = require('../utils/formatMoney');
 
 const PAGE_SIZE = 8;
 
@@ -38,15 +38,15 @@ function mapBooking(record, now = new Date()) {
     ...record,
     ngay_dat: bookingDate,
     ngay_dat_label: formatDateLabel(bookingDate),
-    tien_san: record.tien_san == null ? null : Number(record.tien_san),
-    tong_tien_san: record.ma_thanh_toan && record.tong_tien_san != null ? Number(record.tong_tien_san) : null,
-    tong_tien_dich_vu: record.ma_thanh_toan && record.tong_tien_dich_vu != null ? Number(record.tong_tien_dich_vu) : null,
-    tong_tien: record.ma_thanh_toan && record.tong_tien != null ? Number(record.tong_tien) : null,
+    tien_san: amount(record.tien_san),
+    tong_tien_san: record.ma_thanh_toan ? amount(record.tong_tien_san) : null,
+    tong_tien_dich_vu: record.ma_thanh_toan ? amount(record.tong_tien_dich_vu) : null,
+    tong_tien: record.ma_thanh_toan ? amount(record.tong_tien) : null,
     so_loai_dich_vu: Number(record.so_loai_dich_vu || 0),
     timeLabel: `${record.gio_bat_dau} - ${record.gio_ket_thuc}`,
     imageUrl: getPitchImage(record.loai_san, record.image_url),
     bookingStatus: bookingStatusMeta(record.trang_thai_dat),
-    paymentStatus: paymentStatusMeta(record.trang_thai_thanh_toan),
+    paymentStatus: invoiceStatus(record),
     canCancel: cancellation.allowed,
     cancelReason: cancellation.reason,
   };
@@ -167,13 +167,8 @@ module.exports = {
     const suffix = context.historyUrl({ page: pagination.page }).slice('/lich-su-dat-san'.length);
     const bookings = rows.map(row => {
       const booking = mapBooking(row, now);
-      const state = transactionState(booking, booking);
-      const label = booking.ma_thanh_toan ? state.payment : 'Chưa có hóa đơn';
-      const paymentStatus = state.needsReview || state.cancelled
-        ? { key: state.cancelled ? 'cancelled' : 'unknown', className: 'payment-unknown', label }
-        : { ...booking.paymentStatus, label };
       return {
-        ...booking, ...bookingTime(booking, now), paymentStatus,
+        ...booking, ...bookingTime(booking, now),
         detailUrl: '/dat-san/' + encodeURIComponent(booking.ma_dat_san) + suffix,
       };
     });

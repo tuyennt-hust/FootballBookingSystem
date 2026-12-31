@@ -1,0 +1,20 @@
+<section class="section admin-section"><div class="container admin-panel">
+  <h1>Xác nhận khóa tài khoản</h1>
+  <p><strong><%= account.ho_va_ten %></strong> · <%= account.ten_dang_nhap %> · <%= account.ma_tai_khoan %></p>
+  <% if (account.trang_thai === 'Bi khoa') { %>
+    <p>Tài khoản đã bị khóa.</p>
+  <% } else { %>
+    <p>Khóa sẽ thu hồi các phiên đăng nhập. Đơn đặt sân và hóa đơn hiện có vẫn được giữ nguyên.</p>
+    <% if (account.vai_tro === 'Chu san') { %>
+      <p>Các sân của chủ này sẽ ngừng nhận đơn mới. Số đơn đang diễn ra hoặc sắp tới tại thời điểm xem là <strong><%= pagination.totalItems %></strong>.</p>
+      <ul><% bookings.forEach(row => { %><li><%= row %></li><% }) %></ul>
+      <%- include('_pagination', { pagination, filters: {}, filterKeys: [] }) %>
+    <% } %>
+    <form method="post" action="/admin/tai-khoan/<%= encodeURIComponent(account.ma_tai_khoan) %>/trang-thai">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="status" value="Bi khoa">
+      <button class="admin-text-button danger" type="submit">Xác nhận khóa</button>
+    </form>
+  <% } %>
+  <a href="/admin/tai-khoan">Quay lại danh sách</a>
+</div></section>

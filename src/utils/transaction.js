@@ -1,6 +1,6 @@
 const AppError = require('./AppError');
 const formatMoney = require('./formatMoney');
-const { bookingStatusMeta } = require('./booking');
+const { bookingStatusMeta, paymentStatusMeta } = require('./booking');
 const { paymentActionState } = require('./payment');
 
 function validAmount(value) {
@@ -56,4 +56,21 @@ function transactionState(booking, invoice) {
     description: 'Chỉ ghi nhận thanh toán trong hệ thống. Không chuyển tiền thật.' };
 }
 
-module.exports = { transactionState, money, readReview };
+function invoiceStatus(row) {
+  // Management reads the reconciled SQL state. Customer history verifies
+  // invoice lines only after pagination, via the existing transaction state.
+  const result = row.financial_state;
+  const state = result ? null : transactionState(row, row);
+  const raw = paymentStatusMeta(row.trang_thai_thanh_toan);
+  if (state?.cancelled || result === 'not_required') {
+    return { key: 'cancelled', className: 'payment-unknown', tone: 'muted', label: 'Không cần thanh toán' };
+  }
+  if (state ? state.needsReview : !['paid', 'unpaid', 'not_eligible'].includes(result)) {
+    return { key: 'unknown', className: 'payment-unknown', tone: 'danger',
+      label: row.ma_thanh_toan ? 'Cần kiểm tra' : 'Chưa có hóa đơn' };
+  }
+  const label = result === 'not_eligible' ? 'Chưa thể thanh toán' : state?.payment || raw.label;
+  return { ...raw, label, tone: raw.key === 'paid' ? 'success' : 'warning' };
+}
+
+module.exports = { transactionState, money, readReview, invoiceStatus };

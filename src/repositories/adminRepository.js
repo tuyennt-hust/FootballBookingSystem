@@ -1,5 +1,7 @@
 const db = require('../config/database');
 const { bind, readPage } = require('./pagination');
+const { FINANCIAL_TOTALS } = require('./reporting');
+const { TOTALS_VALID } = require('./invoiceSql');
 
 const ACCOUNT_FROM = `
   FROM tai_khoan tk
@@ -10,24 +12,42 @@ const ACCOUNT_FROM = `
 const ACCOUNT_SELECT = `
   SELECT tk.ma_tai_khoan, tk.ten_dang_nhap, tk.vai_tro, tk.trang_thai,
          COALESCE(kh.ho_va_ten, cs.ho_va_ten, 'Quản trị viên') AS ho_va_ten,
-         COALESCE(kh.sdt, cs.sdt) AS sdt,
          kh.ma_khach_hang, cs.ma_chu_san
   ${ACCOUNT_FROM}
 `;
 
+// Keep the correlated price check in the projection, off the count and sort paths.
+const BOOKING_FROM = `
+  FROM dat_san ds
+  JOIN san_bong sb ON sb.ma_san = ds.ma_san
+  JOIN khach_hang kh ON kh.ma_khach_hang = ds.ma_khach_hang
+  LEFT JOIN thanh_toan tt ON tt.ma_dat_san = ds.ma_dat_san
+`;
+const TRANSACTION_FIELDS = `
+  ds.ma_dat_san, ds.ngay_dat, kg.gio_bat_dau, kg.gio_ket_thuc,
+  kh.ho_va_ten AS ten_khach_hang, sb.ten_san, ds.trang_thai_dat,
+  tt.ma_thanh_toan, tt.tong_tien_san, tt.tong_tien_dich_vu, tt.tong_tien,
+  tt.trang_thai_thanh_toan, ${TOTALS_VALID}`;
 const BOOKING_SELECT = `
-  SELECT v.*, cs.ho_va_ten AS ten_chu_san
-  FROM v_lich_dat_san_chi_tiet v
-  JOIN san_bong sb ON sb.ma_san = v.ma_san
+  SELECT ${TRANSACTION_FIELDS}, ds.ma_khung_gio, ds.ma_khach_hang, ds.ma_san,
+         sb.loai_san, sb.dia_chi, sb.ma_khu_vuc, kv.ten_khu_vuc, kv.quan_huyen,
+         ds.tien_san, cs.ho_va_ten AS ten_chu_san
+  ${BOOKING_FROM}
+  JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
+  JOIN khu_vuc kv ON kv.ma_khu_vuc = sb.ma_khu_vuc
   JOIN chu_san cs ON cs.ma_chu_san = sb.ma_chu_san
 `;
-const BOOKING_ORDER = 'ORDER BY v.ngay_dat DESC, v.gio_bat_dau DESC';
+const BOOKING_ORDER = 'ORDER BY ds.ngay_dat DESC, kg.gio_bat_dau DESC, ds.ma_dat_san DESC';
 
 const INVOICE_SELECT = `
-  SELECT v.*
-  FROM v_chi_tiet_hoa_don v
+  SELECT ${TRANSACTION_FIELDS}
+  FROM thanh_toan tt
+  JOIN dat_san ds ON ds.ma_dat_san = tt.ma_dat_san
+  JOIN khach_hang kh ON kh.ma_khach_hang = ds.ma_khach_hang
+  JOIN san_bong sb ON sb.ma_san = ds.ma_san
+  JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
 `;
-const INVOICE_ORDER = 'ORDER BY v.ngay_dat DESC, v.ma_thanh_toan DESC';
+const INVOICE_ORDER = 'ORDER BY ds.ngay_dat DESC, tt.ma_thanh_toan DESC';
 
 async function getDashboard() {
   const [stats, accountRoles, recentBookings, recentPayments] = await Promise.all([
@@ -39,8 +59,8 @@ async function getDashboard() {
         (SELECT COUNT(*)::INTEGER FROM san_bong WHERE trang_thai = 'Hoat dong') AS san_hoat_dong,
         (SELECT COUNT(*)::INTEGER FROM dat_san) AS tong_don,
         (SELECT COUNT(*)::INTEGER FROM dat_san WHERE trang_thai_dat = 'Cho xac nhan') AS don_cho_xac_nhan,
-        (SELECT COUNT(*)::INTEGER FROM thanh_toan WHERE trang_thai_thanh_toan = 'Chua thanh toan') AS hoa_don_chua_thanh_toan,
-        (SELECT COALESCE(SUM(tong_tien), 0) FROM thanh_toan WHERE trang_thai_thanh_toan = 'Da thanh toan') AS tong_doanh_thu
+        ${FINANCIAL_TOTALS}
+      FROM v_doi_soat_hoa_don
     `),
     db.query(`SELECT vai_tro, COUNT(*)::INTEGER AS so_luong FROM tai_khoan GROUP BY vai_tro ORDER BY vai_tro`),
     db.query(`
@@ -89,7 +109,26 @@ async function findAccountById(accountId) {
   return result.rows[0] || null;
 }
 
-async function updateAccountStatus({ accountId, status }) {
+async function ownerLockImpact(accountId, { limit, offset }) {
+  const { rows } = await db.query(`
+    WITH affected AS MATERIALIZED (
+      SELECT ds.ma_dat_san, sb.ten_san, ds.ngay_dat, kg.gio_bat_dau, kg.gio_ket_thuc
+      FROM chu_san cs
+      JOIN san_bong sb USING (ma_chu_san)
+      JOIN dat_san ds USING (ma_san)
+      JOIN khung_gio kg USING (ma_khung_gio)
+      WHERE cs.ma_tai_khoan = $1 AND ds.trang_thai_dat IS DISTINCT FROM 'Da huy'
+        AND ds.ngay_dat + kg.gio_ket_thuc > statement_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh'
+    )
+    SELECT (SELECT count(*)::int FROM affected) AS total,
+           ARRAY(SELECT ma_dat_san || ' · ' || ten_san || ' · ' || to_char(ngay_dat, 'DD/MM/YYYY')
+                   || ' · ' || to_char(gio_bat_dau, 'HH24:MI') || ' – ' || to_char(gio_ket_thuc, 'HH24:MI')
+                 FROM affected ORDER BY ngay_dat, gio_bat_dau, ma_dat_san LIMIT $2 OFFSET $3) AS bookings
+  `, [accountId, limit, offset]);
+  return rows[0];
+}
+
+async function updateAccountStatus({ accountId, status }, validateTarget) {
   return db.withTransaction(async (client) => {
     const current = await client.query(`${ACCOUNT_SELECT} WHERE tk.ma_tai_khoan=$1 FOR UPDATE OF tk`, [accountId]);
     if (!current.rowCount) {
@@ -97,6 +136,7 @@ async function updateAccountStatus({ accountId, status }) {
       error.code = 'ACCOUNT_NOT_FOUND';
       throw error;
     }
+    validateTarget(current.rows[0]);
     await client.query('UPDATE tai_khoan SET trang_thai=$2 WHERE ma_tai_khoan=$1', [accountId, status]);
     if (status === 'Bi khoa') {
       const sessionTable = await client.query("SELECT to_regclass('web_session') AS table_name");
@@ -183,24 +223,24 @@ async function findBookings({ q, bookingStatus, paymentStatus, limit, offset }) 
   const conditions = [];
   if (q) {
     const search = bind(params, `%${q}%`);
-    conditions.push(`(v.ma_dat_san ILIKE ${search} OR v.ten_khach_hang ILIKE ${search} OR v.ten_san ILIKE ${search})`);
+    conditions.push(`(ds.ma_dat_san ILIKE ${search} OR kh.ho_va_ten ILIKE ${search} OR sb.ten_san ILIKE ${search})`);
   }
-  if (bookingStatus) conditions.push(`v.trang_thai_dat = ${bind(params, bookingStatus)}`);
-  if (paymentStatus) conditions.push(`v.trang_thai_thanh_toan = ${bind(params, paymentStatus)}`);
+  if (bookingStatus) conditions.push(`ds.trang_thai_dat = ${bind(params, bookingStatus)}`);
+  if (paymentStatus) conditions.push(`tt.trang_thai_thanh_toan = ${bind(params, paymentStatus)}`);
 
   const where = whereClause(conditions);
   return readPage(
-    `SELECT COUNT(*)::INTEGER AS total FROM v_lich_dat_san_chi_tiet v ${where}`,
-    `${BOOKING_SELECT} ${where} ${BOOKING_ORDER}, v.ma_dat_san DESC`,
+    `SELECT COUNT(*)::INTEGER AS total ${BOOKING_FROM} ${where}`,
+    `${BOOKING_SELECT} ${where} ${BOOKING_ORDER}`,
     params, limit, offset,
   );
 }
 
 async function findInvoices({ status, limit, offset }) {
   const params = [];
-  const where = status ? `WHERE v.trang_thai_thanh_toan = ${bind(params, status)}` : '';
+  const where = status ? `WHERE tt.trang_thai_thanh_toan = ${bind(params, status)}` : '';
   return readPage(
-    `SELECT COUNT(*)::INTEGER AS total FROM v_chi_tiet_hoa_don v ${where}`,
+    `SELECT COUNT(*)::INTEGER AS total FROM thanh_toan tt ${where}`,
     `${INVOICE_SELECT} ${where} ${INVOICE_ORDER}`,
     params, limit, offset,
   );
@@ -208,8 +248,8 @@ async function findInvoices({ status, limit, offset }) {
 
 async function getStatistics() {
   const [topCustomers, customerSegments, monthly, areas, pitches, services, cancellation] = await Promise.all([
-    db.query('SELECT * FROM fn_top_10_khach_hang_chi_tieu()'),
-    db.query('SELECT * FROM fn_phan_loai_khach_hang()'),
+    db.query('SELECT xep_hang, ma_khach_hang, ho_va_ten, tong_chi_tieu FROM fn_top_10_khach_hang_chi_tieu()'),
+    db.query('SELECT phan_loai FROM fn_phan_loai_khach_hang()'),
     db.query('SELECT * FROM v_doanh_thu_theo_thang ORDER BY thang DESC LIMIT 12'),
     db.query('SELECT * FROM v_doanh_thu_theo_khu_vuc ORDER BY tong_doanh_thu DESC NULLS LAST LIMIT 10'),
     db.query('SELECT * FROM v_doanh_thu_theo_san ORDER BY tong_doanh_thu DESC NULLS LAST LIMIT 10'),
@@ -219,4 +259,4 @@ async function getStatistics() {
   return { topCustomers:topCustomers.rows, customerSegments:customerSegments.rows, monthly:monthly.rows, areas:areas.rows, pitches:pitches.rows, services:services.rows, cancellation:cancellation.rows[0] || {} };
 }
 
-module.exports={healthCheck: db.healthCheck,getDashboard,findAccounts,findAccountById,updateAccountStatus,findAreas,createArea,updateArea,deleteArea,findPitches,findBookings,findInvoices,getStatistics};
+module.exports={healthCheck: db.healthCheck,getDashboard,findAccounts,findAccountById,ownerLockImpact,updateAccountStatus,findAreas,createArea,updateArea,deleteArea,findPitches,findBookings,findInvoices,getStatistics};

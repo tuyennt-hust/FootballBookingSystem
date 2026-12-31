@@ -1,7 +1,9 @@
 const adminRepository = require('../repositories/adminRepository');
 const AppError = require('../utils/AppError');
 const { formatDateLabel } = require('../utils/dateTime');
-const { bookingStatusMeta, paymentStatusMeta, toDateInput } = require('../utils/booking');
+const { bookingStatusMeta, toDateInput } = require('../utils/booking');
+const { invoiceStatus } = require('../utils/transaction');
+const { amount } = require('../utils/formatMoney');
 const { getPitchImage, pitchStatusMeta, PITCH_TYPES } = require('../utils/pitch');
 const {
   ACCOUNT_ROLES, ACCOUNT_STATUSES, BOOKING_STATUSES, PAYMENT_STATUSES, PITCH_STATUSES,
@@ -20,9 +22,16 @@ function pagination(page, total) {
 function moneyRow(row, fields) {
   const copy = { ...row };
   for (const field of fields) {
-    if (field in copy) copy[field] = Number(copy[field] || 0);
+    if (field in copy) copy[field] = amount(copy[field]);
   }
   return copy;
+}
+
+function assertEditable(row) {
+  if (!row) throw new AppError('Không tìm thấy tài khoản.', 404, 'ACCOUNT_NOT_FOUND');
+  if (!['Khach hang', 'Chu san'].includes(row.vai_tro)) {
+    throw new AppError('Không được thay đổi trạng thái tài khoản này.', 403, 'ADMIN_STATUS_PROTECTED');
+  }
 }
 
 function mapAccount(row, currentUser) {
@@ -30,13 +39,8 @@ function mapAccount(row, currentUser) {
     ...row,
     roleLabel: roleLabel(row.vai_tro),
     statusMeta: statusMeta(row.trang_thai),
-    canChangeStatus: row.vai_tro !== 'Admin' && row.ma_tai_khoan !== currentUser.accountId,
+    canChangeStatus: ['Khach hang', 'Chu san'].includes(row.vai_tro) && row.ma_tai_khoan !== currentUser.accountId,
   };
-}
-
-function paymentStatus(value) {
-  const meta = paymentStatusMeta(value);
-  return { ...meta, tone: meta.key === 'paid' ? 'success' : 'warning' };
 }
 
 function mapBooking(row) {
@@ -51,7 +55,7 @@ function mapBooking(row) {
       ...status,
       tone: status.key === 'confirmed' ? 'success' : status.key === 'pending' ? 'warning' : 'danger',
     },
-    paymentStatus: paymentStatus(row.trang_thai_thanh_toan),
+    paymentStatus: invoiceStatus(row),
   };
 }
 
@@ -61,7 +65,7 @@ function mapInvoice(row) {
     ...moneyRow(row, ['tong_tien_san', 'tong_tien_dich_vu', 'tong_tien']),
     ngay_dat: date,
     ngay_dat_label: formatDateLabel(date),
-    paymentStatus: paymentStatus(row.trang_thai_thanh_toan),
+    paymentStatus: invoiceStatus(row),
   };
 }
 
@@ -96,8 +100,10 @@ function dashboardStats(row) {
     activePitches: Number(row.san_hoat_dong || 0),
     totalBookings: Number(row.tong_don || 0),
     pendingBookings: Number(row.don_cho_xac_nhan || 0),
-    unpaidInvoices: Number(row.hoa_don_chua_thanh_toan || 0),
-    paidRevenue: Number(row.tong_doanh_thu || 0),
+    unpaidInvoices: row.unpaid_count,
+    outstanding: amount(row.outstanding),
+    financialExceptions: row.exceptions,
+    paidRevenue: amount(row.paid_revenue),
   };
 }
 
@@ -145,19 +151,28 @@ module.exports = {
     };
   },
 
+  async lockPreview(accountId, query, user) {
+    requireAdmin(user);
+    const account = await adminRepository.findAccountById(accountId);
+    assertEditable(account);
+    const page = Math.min(normalizePage(query.page), 2147483647);
+    const impact = account.vai_tro === 'Chu san'
+      ? await adminRepository.ownerLockImpact(accountId, pageBounds(page, PAGE_SIZE))
+      : { bookings: [], total: 0 };
+    return { account, bookings: impact.bookings, pagination: pagination(page, impact.total) };
+  },
+
   async setAccountStatus(accountId, rawStatus, user) {
     requireAdmin(user);
-    const id = normalizeText(accountId, 20);
+    const id = String(accountId || '').trim();
     if (id === user.accountId) {
       throw new AppError('Bạn không thể khóa chính tài khoản quản trị đang đăng nhập.', 409, 'CANNOT_LOCK_SELF');
     }
     const status = validateAccountStatus(rawStatus);
     try {
       const existing = await adminRepository.findAccountById(id);
-      if (existing?.vai_tro === 'Admin') {
-        throw new AppError('Không thay đổi trạng thái tài khoản quản trị viên từ màn hình này.', 403, 'ADMIN_STATUS_PROTECTED');
-      }
-      return mapAccount(await adminRepository.updateAccountStatus({ accountId: id, status }), user);
+      assertEditable(existing);
+      return mapAccount(await adminRepository.updateAccountStatus({ accountId: id, status }, assertEditable), user);
     } catch (error) {
       throw mapError(error);
     }
@@ -265,7 +280,7 @@ module.exports = {
       segmentCounts[row.phan_loai] = (segmentCounts[row.phan_loai] || 0) + 1;
     }
     return {
-      topCustomers: data.topCustomers.map(row => ({ ...row, tong_chi_tieu: Number(row.tong_chi_tieu || 0) })),
+      topCustomers: data.topCustomers.map(row => moneyRow(row, ['tong_chi_tieu'])),
       segmentCounts,
       monthly: data.monthly.map(row => ({ ...mapRevenue(row), thang: toDateInput(row.thang) })),
       areas: data.areas.map(mapRevenue),

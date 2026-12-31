@@ -76,6 +76,8 @@ function redactUrl(rawUrl) {
   const redactedPairs = [];
   for (const [key, val] of params.entries()) {
     const isSensitive = SENSITIVE_KEY_PATTERN.test(key)
+      || /^(phone|sdt|so_dien_thoai)$/i.test(key)
+      || (/^q$/i.test(key) && /^\/(admin|chu-san|api\/(admin|owners))(\/|$)/i.test(pathPart))
       || SENSITIVE_QUERY_PART_PATTERN.test(key)
       || (customCookie && key.toLowerCase() === customCookie);
     if (isSensitive) {

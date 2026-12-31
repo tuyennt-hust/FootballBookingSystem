@@ -332,3 +332,9 @@ test('logger redacts sensitive URL params, fragments, quoted values, headers, DS
   const { calls } = captureConsoleError(() => logError('[TEST]', err));
   assert.equal(calls.length, 1);
 });
+test('management searches and contact fields are removed from log URLs', () => {
+  for (const path of ['/admin', '/api/admin', '/chu-san', '/api/owners']) {
+    assert.equal(redactUrl(path + '/list?q=sample&phone=123&sdt=456&so_dien_thoai=789&page=2'),
+      path + '/list?q=[REDACTED]&phone=[REDACTED]&sdt=[REDACTED]&so_dien_thoai=[REDACTED]&page=2');
+  }
+});

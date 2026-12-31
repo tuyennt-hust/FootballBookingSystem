@@ -33,11 +33,11 @@
       </article>
       <article class="admin-stat-card-v2 admin-stat-warning-v2">
         <div class="metric-card-top"><span class="metric-icon metric-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"></path><path d="M9 8h6M9 12h6"></path></svg></span><span class="metric-trend">Cần theo dõi</span></div>
-        <span>Chưa thanh toán</span><strong><%= stats.unpaidInvoices %></strong><small>Hóa đơn cần theo dõi</small>
+        <span>Hóa đơn cần thu</span><strong><%= stats.unpaidInvoices %></strong><small>Đơn đã xác nhận · <%= formatMoney(stats.outstanding) %></small>
       </article>
       <article class="admin-stat-card-v2 admin-stat-revenue">
         <div class="metric-card-top"><span class="metric-icon metric-icon-light"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h12"></path><path d="M16 12h5v4h-5a2 2 0 0 1 0-4Z"></path></svg></span><span class="metric-trend metric-trend-light">Doanh thu</span></div>
-        <span>Doanh thu đã thu</span><strong><%= formatMoney(stats.paidRevenue) %></strong><small>Từ hóa đơn đã thanh toán</small>
+        <span>Đã thu mọi kỳ</span><strong><%= formatMoney(stats.paidRevenue) %></strong><small><%= stats.financialExceptions %> đơn cần đối soát</small>
       </article>
     </div>
 

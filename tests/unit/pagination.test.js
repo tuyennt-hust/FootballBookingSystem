@@ -37,7 +37,8 @@ test('admin search binds one pattern for the whole OR group before exact filters
   for (const { sql } of calls) {
     assert(!sql.includes(q));
     assert.equal(sql.match(/ILIKE \$1/g).length, 3);
-    assert.match(sql, /\) AND v.trang_thai_dat = \$2 AND v.trang_thai_thanh_toan = \$3/);
+    assert.match(sql, /LEFT JOIN thanh_toan tt ON tt\.ma_dat_san = ds\.ma_dat_san/);
+    assert.match(sql, /\) AND ds\.trang_thai_dat = \$2 AND tt\.trang_thai_thanh_toan = \$3/);
   }
   assert.deepEqual(count.params, [`%${q}%`, 'Da xac nhan', 'Chua thanh toan']);
   assert.deepEqual(list.params, [...count.params, 12, 48]);

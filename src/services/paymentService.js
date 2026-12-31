@@ -1,10 +1,11 @@
 const paymentRepository = require('../repositories/paymentRepository');
 const AppError = require('../utils/AppError');
 const { formatDateLabel } = require('../utils/dateTime');
-const { bookingStatusMeta, paymentStatusMeta, toDateInput, getCancellationState } = require('../utils/booking');
+const { bookingStatusMeta, toDateInput, getCancellationState } = require('../utils/booking');
 const pitchService = require('./pitchService');
 const groupServices = require('../utils/serviceGroups');
-const { transactionState } = require('../utils/transaction');
+const { transactionState, invoiceStatus } = require('../utils/transaction');
+const { amount } = require('../utils/formatMoney');
 const { getPitchImage } = require('../utils/pitch');
 const {
   normalizeQuantity,
@@ -14,11 +15,6 @@ const {
   serviceIcon,
   validateBookingId,
 } = require('../utils/payment');
-
-function amount(value) {
-  if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return null;
-  return Number.isFinite(Number(value)) ? Number(value) : null;
-}
 
 function mapInvoice(record) {
   if (!record) return null;
@@ -33,7 +29,7 @@ function mapInvoice(record) {
     timeLabel: `${record.gio_bat_dau} - ${record.gio_ket_thuc}`,
     imageUrl: getPitchImage(record.loai_san, record.image_url),
     bookingStatus: bookingStatusMeta(record.trang_thai_dat),
-    paymentStatus: paymentStatusMeta(record.trang_thai_thanh_toan),
+    paymentStatus: invoiceStatus(record),
   };
 }
 
