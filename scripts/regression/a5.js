@@ -181,6 +181,72 @@ async function checkCustomerUpdates(username, currentPassword) {
   console.log('PASS customer profile and password races, CSRF, scoped session revocation and inactive status');
 }
 
+async function checkOwnerLock(admin, adminUser) {
+  const { rows: [owner] } = await db.query(`
+    SELECT tk.ma_tai_khoan AS id, tk.ten_dang_nhap AS username, sb.ma_san AS pitch
+    FROM tai_khoan tk JOIN chu_san cs USING (ma_tai_khoan) JOIN san_bong sb USING (ma_chu_san)
+    WHERE tk.trang_thai = 'Hoat dong' AND sb.trang_thai = 'Hoat dong'
+    ORDER BY sb.ma_san LIMIT 1`);
+  const operator = await login(owner.username);
+  const other = await login(adminUser);
+  const path = '/api/admin/accounts/' + owner.id + '/status';
+  const preview = '/admin/tai-khoan/' + owner.id + '/khoa';
+  const change = (session, status) => req(session, path, { body: { status, _csrf: session.token } });
+  const snapshots = async () => (await db.query(`
+    SELECT ds.*, tt.* FROM dat_san ds JOIN thanh_toan tt USING (ma_dat_san)
+    WHERE ds.ma_dat_san='DS9876123'`)).rows;
+  await db.query("SELECT fn_dat_san_bong('DS9876123','KH_A5_LEG',$1,'KG01',current_date+400)", [owner.pitch]);
+  try {
+    const before = await snapshots();
+    assert.equal(before.length, 1);
+    const page = await req(admin, preview);
+    assert.equal(page.status, 200);
+    assert(page.text.includes('DS9876123'));
+    assert.equal((await req(operator, preview)).status, 403);
+    const list = await req(admin, '/api/admin/accounts');
+    assert.equal(list.status, 200);
+    assert(!list.text.includes('"sdt"'));
+    assert.equal((await req(admin, path, { body: { status: 'Bi khoa' } })).status, 403);
+
+    // Both administrators wait on the same target before either can commit.
+    const gate = await db.pool.connect();
+    let writes;
+    try {
+      await gate.query('BEGIN');
+      await gate.query('SELECT 1 FROM tai_khoan WHERE ma_tai_khoan=$1 FOR UPDATE', [owner.id]);
+      writes = Promise.all([change(admin, 'Bi khoa'), change(other, 'Bi khoa')]);
+      const deadline = Date.now() + 7000;
+      while (true) {
+        // Observe from a separate transaction so pg_stat_activity is refreshed.
+        const { rows: [r] } = await db.query(`
+          SELECT count(*)::int AS waiting FROM pg_stat_activity
+          WHERE datname=current_database() AND cardinality(pg_blocking_pids(pid)) > 0
+            AND query LIKE '%FOR UPDATE OF tk%'`);
+        if (r.waiting >= 2) break;
+        assert(Date.now() < deadline, 'admin updates did not both reach the target lock');
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+    } finally {
+      await gate.query('ROLLBACK');
+      gate.release();
+    }
+    for (const response of await writes) assert.equal(response.status, 200);
+    assert.equal((await req(operator, '/api/auth/me')).status, 401);
+    assert.deepEqual(await snapshots(), before);
+    assert.equal((await change(admin, 'Hoat dong')).status, 200);
+    assert.equal((await req(operator, '/api/auth/me')).status, 401);
+    const restored = await login(owner.username);
+    for (const session of [restored, other]) {
+      assert.equal((await req(session, '/dang-xuat', { body: { _csrf: session.token } })).status, 302);
+    }
+    assert.deepEqual(await snapshots(), before);
+    console.log('PASS owner impact, concurrent locks, revocation, preservation and unlock');
+  } finally {
+    await db.query("DELETE FROM thanh_toan WHERE ma_dat_san='DS9876123'");
+    await db.query("DELETE FROM dat_san WHERE ma_dat_san='DS9876123'");
+  }
+}
+
 async function main() {
   const check = await db.query(
     "SELECT current_database() AS db, current_user AS role, current_setting('cluster_name') AS cluster"
@@ -262,6 +328,7 @@ async function main() {
     const admin = await login(admin_user);
     await db.query("UPDATE tai_khoan SET trang_thai = 'Hoat dong' WHERE ma_tai_khoan = 'TK_A5_LEG'");
     const victim = await login(legacyUser, legacyPw);
+    await checkOwnerLock(admin, admin_user);
     const victimSessBefore = await db.query(
       "SELECT count(*)::int AS c FROM web_session WHERE sess->'user'->>'accountId' = 'TK_A5_LEG'"
     );

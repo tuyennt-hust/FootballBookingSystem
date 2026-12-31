@@ -31,7 +31,8 @@ function identify() {
 
 function sql(database, command) {
   identify();
-  assert([db, user+'_edge', user+'_mig', user+'_big', user+'_guards', ...Array.from({length:6}, (_,i)=>user+'_s'+i)].includes(database));
+  assert([db, user+'_edge', user+'_mig', user+'_big', user+'_guards', user+'_ops',
+    ...Array.from({length:6}, (_,i)=>user+'_s'+i)].includes(database));
   return docker(['exec','-i',id,'psql','-XAtq','-v','ON_ERROR_STOP=1','-U',user,'-d',database],
     "SELECT 1 / ((current_user = '"+user+"' AND current_database() = '"+database+
     "' AND current_setting('cluster_name') = '"+user+"')::int);\n"+command);
@@ -71,6 +72,10 @@ function run() {
   sql(db,init);
   npm('run','check');
   npm('run','db:check');
+  child('scripts/regression/finance.js');
+  sql(db,'CREATE DATABASE '+user+'_ops');
+  sql(user+'_ops',init);
+  child('scripts/regression/operations.js');
   sql(db,'CREATE DATABASE '+user+'_edge');
   sql(user+'_edge',init);
   child('scripts/regression/edges.js');
@@ -108,6 +113,7 @@ function run() {
   sql(db,'CREATE DATABASE '+user+'_mig');
   sql(user+'_mig',init);
   checkPriceMigration(user+'_mig');
+  child('scripts/regression/lifecycle.js');
   sql(db,'CREATE DATABASE '+user+'_big');
   sql(user+'_big',init);
   sql(db,'CREATE DATABASE '+user+'_guards');
@@ -143,9 +149,10 @@ function checkPriceMigration(target) {
   const migration = read('database/migrations/007_service_price_history.sql');
   for (let i = 0; i < 2; i++) {
     sql(target, migration);
+    sql(target, read('database/migrations/008_booking_payment_lifecycle.sql'));
     assert.equal(snapshot(), fresh);
   }
-  console.log('PASS migration 007, replay, fresh definitions and exact financial records');
+  console.log('PASS migrations 007 + 008, replay, fresh definitions and exact financial records');
 }
 
 try { run(); }
