@@ -121,7 +121,7 @@
             <% } %>
             <% if (!isInvoice && locals.rebookUrl) { %>
               <a class="fb-btn fb-btn--text tx-outline" href="<%= rebookUrl %>">Đặt lại sân này</a>
-            <% } else if (booking.trang_thai === 'Hoat dong') { %>
+            <% } else if (booking.bookable) { %>
               <a class="fb-link" href="/san-bong/<%= encodeURIComponent(booking.ma_san) %>">Xem thông tin sân →</a>
             <% } %>
           </div>

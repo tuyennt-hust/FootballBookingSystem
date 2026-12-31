@@ -40,9 +40,9 @@
       </article>
       <article class="owner-stat-card owner-stat-card-v2 owner-stat-revenue">
         <div class="metric-card-top"><span class="metric-icon metric-icon-light"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h12"></path><path d="M16 12h5v4h-5a2 2 0 0 1 0-4Z"></path></svg></span><span class="metric-trend">Doanh thu</span></div>
-        <span>Đã thanh toán</span>
+        <span>Đã thu mọi kỳ</span>
         <strong><%= formatMoney(stats.paidRevenue) %></strong>
-        <small>Doanh thu đã ghi nhận</small>
+        <small><%= stats.financialExceptions %> đơn cần đối soát</small>
       </article>
     </div>
 

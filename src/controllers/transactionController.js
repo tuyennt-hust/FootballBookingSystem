@@ -17,7 +17,7 @@ async function render(req, res, isInvoice, operation = '', failure = null) {
   if (booking.timeKey === 'expired' && !state.needsReview) {
     state.description = booking.timeHeading + '. Chủ sân không thể xác nhận đơn này nữa.';
   }
-  const rebookUrl = booking.trang_thai === 'Hoat dong' && ['past', 'expired', 'cancelled'].includes(booking.timeKey)
+  const rebookUrl = booking.bookable && ['past', 'expired', 'cancelled'].includes(booking.timeKey)
     ? '/san-bong/' + encodeURIComponent(booking.ma_san) : '';
   const unavailable = operation === 'pay' ? !state.canPay : operation === 'cancel' && !state.canCancel;
   const notice = failure?.message || (unavailable ? 'Trạng thái đơn đã thay đổi. Vui lòng kiểm tra lại.' : '');

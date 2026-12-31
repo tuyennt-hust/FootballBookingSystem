@@ -9,6 +9,27 @@ test('requireOwner accepts a valid owner session', () => {
   assert.equal(requireOwner(user), user);
 });
 
+test('owner detail keeps stored pending and uses the database clock for action and label', async t => {
+  const service = require('../../src/services/ownerService');
+  const repository = require('../../src/repositories/ownerRepository');
+  const user = { role: 'Chu san', ownerId: 'CS01' };
+  const row = {
+    ma_dat_san: 'DS001', trang_thai_dat: 'Cho xac nhan',
+    ngay_dat: '2026-01-01', bat_dau_luc: '2000-01-01T00:00:00Z',
+  };
+  t.mock.method(repository, 'findOwnerBookingById', async () => row);
+  for (const [state, label] of [
+    ['pending', 'Chờ xác nhận'], ['started', 'Đã qua giờ bắt đầu'],
+    ['ended', 'Ca đã kết thúc'], ['unknown', 'Cần kiểm tra'],
+  ]) {
+    row.operational_state = state;
+    const result = await service.getBookingDetail('DS001', user);
+    assert.equal(result.trang_thai_dat, 'Cho xac nhan');
+    assert.equal(result.canConfirm, state === 'pending');
+    assert.equal(result.bookingStatus.label, label);
+  }
+});
+
 test('requireOwner rejects a customer session', () => {
   assert.throws(
     () => requireOwner({ role: 'Khach hang', customerId: 'KH01' }),

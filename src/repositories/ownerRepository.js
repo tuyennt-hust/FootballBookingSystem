@@ -1,7 +1,22 @@
 const db = require('../config/database');
+const { FINANCIAL_TOTALS } = require('./reporting');
 const { bind, readPage } = require('./pagination');
+const { OPERATIONAL_PITCH } = require('./operationalPitch');
 
-const OWNER_PITCH_SELECT = `
+const LOCAL_TIME = "(statement_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh')";
+const PAGE_TIME = '$2::timestamp';
+const START = '(ds.ngay_dat + kg.gio_bat_dau)';
+const END = '(ds.ngay_dat + kg.gio_ket_thuc)';
+const bookingState = clock => `fn_owner_booking_state(ds.trang_thai_dat, ${OPERATIONAL_PITCH},
+  ${START}, ${END}, ${clock})`;
+
+// Bind one database wall time across the page's count, rows and pitch summaries.
+// Return text to avoid converting a local timestamp through the Node host timezone.
+async function readClock() {
+  return (await db.query(`SELECT ${LOCAL_TIME}::text AS local_time`)).rows[0].local_time;
+}
+
+const ownerPitchSelect = clock => `
   SELECT
     sb.ma_san,
     sb.ten_san,
@@ -16,15 +31,15 @@ const OWNER_PITCH_SELECT = `
     kv.quan_huyen,
     COUNT(ds.ma_dat_san) FILTER (
       WHERE ds.trang_thai_dat IS DISTINCT FROM 'Da huy'
-        AND ds.ngay_dat >= CURRENT_DATE
+        AND ${START} > ${clock}
     )::INTEGER AS so_don_sap_toi,
     COUNT(ds.ma_dat_san) FILTER (
-      WHERE ds.trang_thai_dat = 'Cho xac nhan'
-        AND ds.ngay_dat >= CURRENT_DATE
+      WHERE ${bookingState(clock)} = 'pending'
     )::INTEGER AS so_don_cho_xac_nhan
   FROM san_bong sb
   JOIN khu_vuc kv ON kv.ma_khu_vuc = sb.ma_khu_vuc
   LEFT JOIN dat_san ds ON ds.ma_san = sb.ma_san
+  LEFT JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
 `;
 
 const OWNER_PITCH_GROUP_BY = `
@@ -42,7 +57,7 @@ const OWNER_PITCH_GROUP_BY = `
     kv.quan_huyen
 `;
 
-const OWNER_BOOKING_SELECT = `
+const ownerBookingSelect = (clock, contact = false) => `
   SELECT
     ds.ma_dat_san,
     ds.ngay_dat,
@@ -58,21 +73,23 @@ const OWNER_BOOKING_SELECT = `
     sb.image_url,
     sb.ma_chu_san,
     kh.ho_va_ten AS ten_khach_hang,
-    kh.sdt AS sdt_khach_hang,
+    ${contact ? 'kh.sdt AS sdt_khach_hang,' : ''}
+    ${bookingState(clock)} AS operational_state,
     TO_CHAR(kg.gio_bat_dau, 'HH24:MI') AS gio_bat_dau,
     TO_CHAR(kg.gio_ket_thuc, 'HH24:MI') AS gio_ket_thuc,
     kg.la_gio_diem,
     tt.ma_thanh_toan,
+    tt.financial_state,
     tt.tong_tien_san,
     tt.tong_tien_dich_vu,
     tt.tong_tien,
     tt.trang_thai_thanh_toan,
-    (ds.ngay_dat + kg.gio_bat_dau) AS bat_dau_luc
+    ${START} AT TIME ZONE 'Asia/Ho_Chi_Minh' AS bat_dau_luc
   FROM dat_san ds
   JOIN san_bong sb ON sb.ma_san = ds.ma_san
   JOIN khach_hang kh ON kh.ma_khach_hang = ds.ma_khach_hang
   JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
-  LEFT JOIN thanh_toan tt ON tt.ma_dat_san = ds.ma_dat_san
+  JOIN v_doi_soat_hoa_don tt ON tt.ma_dat_san = ds.ma_dat_san
 `;
 
 async function nextPitchId(executor) {
@@ -91,7 +108,7 @@ async function nextPitchId(executor) {
 
 async function findOwnerPitchById(pitchId, ownerId, executor = db) {
   const result = await executor.query(
-    `${OWNER_PITCH_SELECT}
+    `${ownerPitchSelect(LOCAL_TIME)}
      WHERE sb.ma_san = $1
        AND sb.ma_chu_san = $2
      ${OWNER_PITCH_GROUP_BY}
@@ -102,9 +119,9 @@ async function findOwnerPitchById(pitchId, ownerId, executor = db) {
   return result.rows[0] || null;
 }
 
-async function findOwnerBookingById(bookingId, ownerId, executor = db) {
+async function findOwnerBookingById(bookingId, ownerId, executor = db, contact = false) {
   const result = await executor.query(
-    `${OWNER_BOOKING_SELECT}
+    `${ownerBookingSelect(LOCAL_TIME, contact)}
      WHERE ds.ma_dat_san = $1
        AND sb.ma_chu_san = $2
      LIMIT 1`,
@@ -116,8 +133,10 @@ async function findOwnerBookingById(bookingId, ownerId, executor = db) {
 
 module.exports = {
   healthCheck: db.healthCheck,
+  readClock,
 
   async getDashboard(ownerId) {
+    const clock = await readClock();
     const [statsResult, recentBookingsResult, pitchStatusResult] = await Promise.all([
       db.query(`
         SELECT
@@ -131,30 +150,28 @@ module.exports = {
           (SELECT COUNT(*)::INTEGER
            FROM dat_san ds
            JOIN san_bong sb ON sb.ma_san = ds.ma_san
+           JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
            WHERE sb.ma_chu_san = $1
-             AND ds.trang_thai_dat = 'Cho xac nhan'
-             AND ds.ngay_dat >= CURRENT_DATE) AS don_cho_xac_nhan,
+             AND ${bookingState(PAGE_TIME)} = 'pending') AS don_cho_xac_nhan,
           (SELECT COUNT(*)::INTEGER
            FROM dat_san ds
            JOIN san_bong sb ON sb.ma_san = ds.ma_san
            WHERE sb.ma_chu_san = $1
-             AND ds.ngay_dat = CURRENT_DATE
+             AND ds.ngay_dat = ${PAGE_TIME}::date
              AND ds.trang_thai_dat IS DISTINCT FROM 'Da huy') AS don_hom_nay,
-          (SELECT COALESCE(SUM(tt.tong_tien), 0)
-           FROM thanh_toan tt
-           JOIN dat_san ds ON ds.ma_dat_san = tt.ma_dat_san
-           JOIN san_bong sb ON sb.ma_san = ds.ma_san
-           WHERE sb.ma_chu_san = $1
-             AND tt.trang_thai_thanh_toan = 'Da thanh toan') AS doanh_thu_da_thanh_toan
-      `, [ownerId]),
+          ${FINANCIAL_TOTALS}
+        FROM v_doi_soat_hoa_don f
+        JOIN san_bong scope ON scope.ma_san = f.ma_san
+        WHERE scope.ma_chu_san = $1
+      `, [ownerId, clock]),
       db.query(
-        `${OWNER_BOOKING_SELECT}
+        `${ownerBookingSelect(PAGE_TIME)}
          WHERE sb.ma_chu_san = $1
-           AND ds.trang_thai_dat IS DISTINCT FROM 'Da huy'
-           AND (ds.ngay_dat + kg.gio_bat_dau) >= NOW()
-         ORDER BY ds.ngay_dat, kg.gio_bat_dau
+           AND ${bookingState(PAGE_TIME)} IN ('pending', 'confirmed')
+           AND ${START} > ${PAGE_TIME}
+         ORDER BY ds.ngay_dat, kg.gio_bat_dau, ds.ma_dat_san
          LIMIT 6`,
-        [ownerId],
+        [ownerId, clock],
       ),
       db.query(`
         SELECT trang_thai, COUNT(*)::INTEGER AS so_luong
@@ -180,13 +197,13 @@ module.exports = {
     return result.rows;
   },
 
-  async findOwnerPitches(ownerId) {
+  async findOwnerPitches(ownerId, clock) {
     const result = await db.query(
-      `${OWNER_PITCH_SELECT}
+      `${ownerPitchSelect(clock ? PAGE_TIME : LOCAL_TIME)}
        WHERE sb.ma_chu_san = $1
        ${OWNER_PITCH_GROUP_BY}
        ORDER BY sb.ma_san`,
-      [ownerId],
+      clock ? [ownerId, clock] : [ownerId],
     );
     return result.rows;
   },
@@ -278,17 +295,22 @@ module.exports = {
       }
 
       if (status !== 'Hoat dong') {
-        const futureBookingResult = await client.query(`
-          SELECT COUNT(*)::INTEGER AS total
+        // Keep the existing future-only rule for permanent shutdown. Maintenance
+        // also blocks ongoing reservations, including unknown occupancy states.
+        const cutoff = status === 'Bao tri' ? END : START;
+        const { rows: [conflict] } = await client.query(`
+          SELECT ds.ma_dat_san, to_char(${START}, 'DD/MM/YYYY HH24:MI') AS start_time,
+                 to_char(kg.gio_ket_thuc, 'HH24:MI') AS end_time
           FROM dat_san ds
           JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
           WHERE ds.ma_san = $1
             AND ds.trang_thai_dat IS DISTINCT FROM 'Da huy'
-            AND (ds.ngay_dat + kg.gio_bat_dau) > NOW()
+            AND ${cutoff} > ${LOCAL_TIME}
+          ORDER BY ${START}, ds.ma_dat_san LIMIT 1
         `, [pitchId]);
 
-        if (Number(futureBookingResult.rows[0].total) > 0) {
-          const error = new Error('Sân còn đơn đặt trong tương lai nên chưa thể chuyển sang bảo trì hoặc ngừng hoạt động.');
+        if (conflict) {
+          const error = new Error(`Chưa thể đổi trạng thái sân. Vui lòng kiểm tra đơn ${conflict.ma_dat_san} (${conflict.start_time} – ${conflict.end_time}).`);
           error.code = 'PITCH_HAS_FUTURE_BOOKINGS';
           throw error;
         }
@@ -312,23 +334,28 @@ module.exports = {
     });
   },
 
-  async findOwnerBookings({ ownerId, status, pitchId, limit, offset }) {
+  async findOwnerBookings({ ownerId, status, pitchId, limit, offset, clock }) {
     const params = [ownerId];
     const conditions = ['sb.ma_chu_san = $1'];
-
-    if (status) conditions.push(`ds.trang_thai_dat = ${bind(params, status)}`);
+    // Only a pending filter needs a shared time in the count predicate.
+    if (status === 'Cho xac nhan' && !clock) clock = await readClock();
+    const asOf = clock ? `${bind(params, clock)}::timestamp` : LOCAL_TIME;
+    const actionable = `${bookingState(asOf)} = 'pending'`;
+    if (status === 'Cho xac nhan') conditions.push(actionable);
+    else if (status) conditions.push(`ds.trang_thai_dat = ${bind(params, status)}`);
     if (pitchId) conditions.push(`ds.ma_san = ${bind(params, pitchId)}`);
 
     const whereSql = conditions.join(' AND ');
     return readPage(
-      `SELECT COUNT(*)::INTEGER AS total
+      `SELECT COUNT(*)::INTEGER AS total, ${asOf} AS as_of
        FROM dat_san ds
        JOIN san_bong sb ON sb.ma_san = ds.ma_san
+       JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
        WHERE ${whereSql}`,
-      `${OWNER_BOOKING_SELECT}
+      `${ownerBookingSelect(asOf)}
        WHERE ${whereSql}
        ORDER BY
-         CASE WHEN ds.trang_thai_dat = 'Cho xac nhan' THEN 0 ELSE 1 END,
+         CASE WHEN ${actionable} THEN ${START} END ASC NULLS LAST,
          ds.ngay_dat DESC,
          kg.gio_bat_dau DESC,
          ds.ma_dat_san DESC`,
@@ -336,19 +363,17 @@ module.exports = {
     );
   },
 
-  findOwnerBookingById,
+  findOwnerBookingById: (bookingId, ownerId) => findOwnerBookingById(bookingId, ownerId, db, true),
 
   async confirmBooking({ bookingId, ownerId }) {
     return db.withTransaction(async (client) => {
       const lockResult = await client.query(`
-        SELECT ds.ma_dat_san, ds.trang_thai_dat,
-               (ds.ngay_dat + kg.gio_bat_dau) AS bat_dau_luc
+        SELECT ds.ma_dat_san, ds.trang_thai_dat
         FROM dat_san ds
         JOIN san_bong sb ON sb.ma_san = ds.ma_san
-        JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
         WHERE ds.ma_dat_san = $1
           AND sb.ma_chu_san = $2
-        FOR UPDATE OF ds
+        FOR UPDATE OF ds FOR SHARE OF sb
       `, [bookingId, ownerId]);
 
       if (!lockResult.rowCount) {
@@ -364,18 +389,18 @@ module.exports = {
         throw error;
       }
 
-      if (new Date(booking.bat_dau_luc).getTime() <= Date.now()) {
-        const error = new Error('Đơn đã đến hoặc qua giờ bắt đầu nên không thể xác nhận.');
-        error.code = 'BOOKING_ALREADY_STARTED';
-        throw error;
-      }
-
       const functionResult = await client.query(
         'SELECT fn_xac_nhan_don_dat_san($1) AS result',
         [bookingId],
       );
       const message = functionResult.rows[0]?.result || '';
 
+      if (message === 'Don da den gio bat dau' || message === 'San khong ton tai hoac khong hoat dong') {
+        const started = message === 'Don da den gio bat dau';
+        const error = new Error(started ? 'Đơn đã đến hoặc qua giờ bắt đầu nên không thể xác nhận.' : 'Sân hiện không thể nhận đơn.');
+        error.code = started ? 'BOOKING_ALREADY_STARTED' : 'PITCH_UNAVAILABLE';
+        throw error;
+      }
       if (message !== 'Xac nhan don dat san thanh cong') {
         const error = new Error(message || 'Không thể xác nhận đơn đặt sân.');
         error.code = 'CONFIRM_BOOKING_FUNCTION_FAILED';

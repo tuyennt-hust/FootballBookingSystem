@@ -1,5 +1,7 @@
 const { normalizePage, pageBounds, pageMetadata } = require('../utils/pagination');
 const ownerRepository = require('../repositories/ownerRepository');
+const { invoiceStatus } = require('../utils/transaction');
+const { amount } = require('../utils/formatMoney');
 const AppError = require('../utils/AppError');
 const { formatDateLabel } = require('../utils/dateTime');
 const {
@@ -8,7 +10,6 @@ const {
   getStatusFilterValue,
   normalizeBookingId,
   normalizeStatusFilter,
-  paymentStatusMeta,
   toDateInput,
 } = require('../utils/booking');
 const {
@@ -40,30 +41,29 @@ function mapPitch(record) {
 
 function mapBooking(record) {
   const bookingDate = toDateInput(record.ngay_dat);
-  const startsAt = record.bat_dau_luc ? new Date(record.bat_dau_luc) : null;
-  const canConfirm = record.trang_thai_dat === 'Cho xac nhan'
-    && startsAt instanceof Date
-    && !Number.isNaN(startsAt.getTime())
-    && startsAt.getTime() > Date.now();
+  const state = record.operational_state;
+  const canConfirm = record.trang_thai_dat === 'Cho xac nhan' && state === 'pending';
+  const derivedLabel = { started: 'Đã qua giờ bắt đầu', ended: 'Ca đã kết thúc', unknown: 'Cần kiểm tra' }[state];
+  const bookingStatus = derivedLabel
+    ? { key: state, label: derivedLabel, className: 'status-unknown' }
+    : bookingStatusMeta(record.trang_thai_dat);
 
   return {
     ...record,
     ngay_dat: bookingDate,
     ngay_dat_label: formatDateLabel(bookingDate),
-    tien_san: Number(record.tien_san || 0),
-    tong_tien_san: record.ma_thanh_toan ? Number(record.tong_tien_san) : null,
-    tong_tien_dich_vu: record.ma_thanh_toan ? Number(record.tong_tien_dich_vu) : null,
-    tong_tien: record.ma_thanh_toan ? Number(record.tong_tien) : null,
+    tien_san: amount(record.tien_san),
+    tong_tien_san: record.ma_thanh_toan ? amount(record.tong_tien_san) : null,
+    tong_tien_dich_vu: record.ma_thanh_toan ? amount(record.tong_tien_dich_vu) : null,
+    tong_tien: record.ma_thanh_toan ? amount(record.tong_tien) : null,
     timeLabel: `${record.gio_bat_dau} - ${record.gio_ket_thuc}`,
     imageUrl: getPitchImage(record.loai_san, record.image_url),
-    bookingStatus: bookingStatusMeta(record.trang_thai_dat),
-    paymentStatus: paymentStatusMeta(record.trang_thai_thanh_toan),
+    bookingStatus,
+    paymentStatus: invoiceStatus(record),
     canConfirm,
     confirmReason: canConfirm
       ? 'Đơn hợp lệ và chưa đến giờ bắt đầu.'
-      : record.trang_thai_dat !== 'Cho xac nhan'
-        ? 'Đơn không còn ở trạng thái chờ xác nhận.'
-        : 'Đã đến hoặc qua giờ bắt đầu.',
+      : derivedLabel || 'Đơn không còn ở trạng thái chờ xác nhận.',
   };
 }
 
@@ -74,7 +74,7 @@ function mapRepositoryError(error) {
   if (error.code === 'PITCH_HAS_FUTURE_BOOKINGS') {
     return new AppError(error.message, 409, error.code);
   }
-  if (['BOOKING_NOT_PENDING', 'BOOKING_ALREADY_STARTED'].includes(error.code)) {
+  if (['BOOKING_NOT_PENDING', 'BOOKING_ALREADY_STARTED', 'PITCH_UNAVAILABLE'].includes(error.code)) {
     return new AppError(error.message, 409, error.code);
   }
   if (error.code === '23503') {
@@ -107,7 +107,9 @@ module.exports = {
         activePitches: Number(data.stats.san_hoat_dong || 0),
         pendingBookings: Number(data.stats.don_cho_xac_nhan || 0),
         todayBookings: Number(data.stats.don_hom_nay || 0),
-        paidRevenue: Number(data.stats.doanh_thu_da_thanh_toan || 0),
+        paidRevenue: amount(data.stats.paid_revenue),
+        outstanding: amount(data.stats.outstanding),
+        financialExceptions: data.stats.exceptions,
       },
       statusCounts,
       recentBookings: data.recentBookings.map(mapBooking),
@@ -205,14 +207,16 @@ module.exports = {
     const pitchId = query.pitch ? normalizePitchId(query.pitch) : '';
     const page = normalizePage(query.page);
 
+    const clock = await ownerRepository.readClock();
     const [result, pitchRecords] = await Promise.all([
       ownerRepository.findOwnerBookings({
         ownerId: owner.ownerId,
+        clock,
         status,
         pitchId,
         ...pageBounds(page, PAGE_SIZE),
       }),
-      ownerRepository.findOwnerPitches(owner.ownerId),
+      ownerRepository.findOwnerPitches(owner.ownerId, clock),
     ]);
 
     const pagination = pageMetadata(page, PAGE_SIZE, result.total);

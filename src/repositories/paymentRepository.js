@@ -1,6 +1,7 @@
 const db = require('../config/database');
 
 const { INVOICE_FIELDS, BOOKING_FROM } = require('./invoiceSql');
+const { OPERATIONAL_PITCH } = require('./operationalPitch');
 const INVOICE_SELECT = `
   ${INVOICE_FIELDS} ${BOOKING_FROM}
   JOIN thanh_toan tt ON tt.ma_dat_san = ds.ma_dat_san
@@ -10,6 +11,7 @@ const TRANSACTION_SELECT = `
   ${INVOICE_FIELDS},
     ds.tien_san, ds.ma_khung_gio, kg.la_gio_diem,
     sb.gia_thue, sb.trang_thai, sb.ma_chu_san,
+    (${OPERATIONAL_PITCH}) IS TRUE AS bookable,
     cs.ho_va_ten AS ten_chu_san, cs.sdt AS sdt_chu_san,
     kv.ma_khu_vuc, kv.ten_khu_vuc, kv.quan_huyen
   ${BOOKING_FROM}

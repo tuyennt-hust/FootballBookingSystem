@@ -1,3 +1,4 @@
+const { OPERATIONAL_PITCH } = require('./operationalPitch');
 const { peakPercent } = require('../utils/booking');
 const db = require('../config/database');
 const { bind, pageRows } = require('./pagination');
@@ -37,7 +38,7 @@ module.exports = {
   async findFeatured(limit = 6) {
     const result = await db.query(
       `${BASE_PUBLIC_SELECT}
-       WHERE sb.trang_thai = 'Hoat dong'
+       WHERE ${OPERATIONAL_PITCH}
        ORDER BY sb.ma_san
        LIMIT $1`,
       [limit],
@@ -56,7 +57,7 @@ module.exports = {
       FROM khu_vuc kv
       LEFT JOIN san_bong sb
         ON sb.ma_khu_vuc = kv.ma_khu_vuc
-       AND sb.trang_thai = 'Hoat dong'
+       AND ${OPERATIONAL_PITCH}
       GROUP BY kv.ma_khu_vuc, kv.ten_khu_vuc, kv.quan_huyen
       ORDER BY kv.quan_huyen, kv.ten_khu_vuc
     `);
@@ -65,7 +66,7 @@ module.exports = {
   },
 
   async findPublicPitches({ keyword, areaId, pitchType, sortSql, limit, offset }) {
-    const conditions = ["sb.trang_thai = 'Hoat dong'"];
+    const conditions = [OPERATIONAL_PITCH];
     const filterParams = [];
 
     if (keyword) {
@@ -110,7 +111,7 @@ module.exports = {
     const result = await db.query(
       `${BASE_PUBLIC_SELECT}
        WHERE sb.ma_san = $1
-         AND sb.trang_thai = 'Hoat dong'
+         AND ${OPERATIONAL_PITCH}
        LIMIT 1`,
       [pitchId],
     );
@@ -143,7 +144,7 @@ module.exports = {
       FROM khung_gio kg
       CROSS JOIN san_bong sb
       WHERE sb.ma_san = $1
-        AND sb.trang_thai = 'Hoat dong'
+        AND ${OPERATIONAL_PITCH}
       ORDER BY kg.gio_bat_dau
     `, [pitchId, bookingDate]);
 
@@ -153,7 +154,7 @@ module.exports = {
   async findRelated(pitchId, areaId, limit = 3) {
     const result = await db.query(
       `${BASE_PUBLIC_SELECT}
-       WHERE sb.trang_thai = 'Hoat dong'
+       WHERE ${OPERATIONAL_PITCH}
          AND sb.ma_san <> $1
          AND sb.ma_khu_vuc = $2
        ORDER BY sb.ten_san, sb.ma_san
