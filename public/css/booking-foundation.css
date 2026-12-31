@@ -285,7 +285,9 @@
 [data-ui="d3"] .fb-brand img { width: 30px; height: auto; }
 [data-ui="d3"] .fb-menu { width: 100%; padding-bottom: var(--fb-inset); }
 @media (width < 1100px) {
-  [data-ui="d3"] .fb-toggle[aria-expanded="false"] + .fb-menu { display: none; }
+  [data-ui="d3"] .fb-toggle:not([data-ready]),
+  [data-ui="d3"] .fb-toggle[data-ready][aria-expanded="false"] + .fb-menu { display: none; }
+  [data-ui="d3"] .fb-toggle[data-ready] + .fb-menu .fb-account summary { display: none; }
 }
 [data-ui="d3"] .fb-toggle[aria-expanded="true"] path { d: path("M4 4L20 20M20 4L4 20"); }
 [data-ui="d3"] .fb-links { display: flex; flex-direction: column; align-items: start; }
@@ -295,6 +297,29 @@
 [data-ui="d3"] .fb-actions form { flex: none; margin: 0; }
 [data-ui="d3"] .fb-actions .fb-btn { font-size: .9375rem; }
 [data-ui="d3"] .fb-name { overflow-wrap: anywhere; }
+.fb-account { position: relative; width: 100%; }
+.fb-account summary { list-style: none; }
+.fb-account summary::-webkit-details-marker { display: none; }
+.fb-account summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.fb-account[open] summary::after { transform: translateY(2px) rotate(225deg); }
+[data-ui="d3"] .fb-account summary.fb-btn { background: #edf5eb; }
+.fb-account-links { display: grid; justify-items: start; border-top: 1px solid var(--fb-divider); padding-top: 16px; }
+.fb-account-links .fb-note { margin-bottom: 8px; }
+[data-ui="d3"] .fb-account-links form { margin-top: 12px; }
+@media (min-width: 1100px) {
+  .fb-account-links {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 30;
+    width: 292px;
+    padding: 20px;
+    border: 1px solid var(--fb-divider);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: 0 10px 22px #012f0c14;
+  }
+}
 [data-ui="d3"].fb-hero { position: relative; isolation: isolate; display: grid; min-height: clamp(340px, 96vw, 400px); }
 [data-ui="d3"].fb-hero picture,
 [data-ui="d3"].fb-hero::before {

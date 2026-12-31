@@ -650,8 +650,18 @@ async function exercise() {
   await post(owner,'/api/owners/bookings/'+second+'/confirm',200);
   const detail = '/dat-san/' + second;
   const history = await request(customer, '/lich-su-dat-san', 200);
-  assert(history.includes('href="' + detail + '/huy'));
+  assert(history.includes('href="' + detail));
+  assert(!history.includes('href="' + detail + '/huy'));
   assert(!history.includes('action="' + detail + '/huy'));
+  const bookingDetail = await request(customer, detail, 200);
+  assert(bookingDetail.includes('href="' + detail + '/huy'));
+  const filters = '?time=upcoming&status=confirmed&payment=unpaid&q=' + second;
+  const historyPath = '/lich-su-dat-san' + filters;
+  const filtered = await request(customer, historyPath, 200);
+  assert(filtered.includes('href="' + detail + filters.replaceAll('&', '&amp;') + '"'));
+  assert(!(await request(other, historyPath, 200)).includes('href="' + detail));
+  const fromHistory = await request(customer, detail + filters, 200);
+  assert(fromHistory.includes('href="' + historyPath.replaceAll('&', '&amp;') + '"'));
   const fields = await readReview(customer, detail + '/thanh-toan');
   for (const [actor, status] of [[other, 404], [owner, 403], [admin, 403]]) {
     for (const suffix of ['', '/hoa-don', '/thanh-toan', '/huy']) {

@@ -15,6 +15,9 @@
   <link rel="stylesheet" href="/css/ui-v3.css">
   <link rel="apple-touch-icon" href="/images/d3/brand/apple-touch-icon.png">
   <link rel="stylesheet" href="/css/booking-foundation.css">
+  <% if (/^\/(tai-khoan|lich-su-dat-san)(\/|$)/i.test(currentPath)) { %>
+    <link rel="stylesheet" href="/css/customer.css">
+  <% } %>
   <% if (locals.transactionPage) { %>
     <link rel="stylesheet" href="/css/transaction.css">
     <script src="/js/transaction.js" defer></script>

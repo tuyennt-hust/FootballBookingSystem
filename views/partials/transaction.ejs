@@ -16,7 +16,7 @@
 <section class="fb-transaction" data-ui="d3">
   <div class="fb-container">
     <nav class="fb-breadcrumb" aria-label="Đường dẫn">
-      <a class="fb-link" href="/lich-su-dat-san">Lịch đặt</a>
+      <a class="fb-link" href="<%= locals.historyReturnUrl || '/lich-su-dat-san' %>">Lịch đặt</a>
       <span aria-hidden="true">/</span>
       <% if (isInvoice) { %>
         <a class="fb-link" href="<%= path %>"><%= id %></a>
@@ -119,7 +119,11 @@
             <% } else { %>
               <a class="fb-link" href="/san-bong">Đặt thêm sân khác</a>
             <% } %>
-            <a class="fb-link" href="/san-bong/<%= encodeURIComponent(booking.ma_san) %>">Xem thông tin sân →</a>
+            <% if (!isInvoice && locals.rebookUrl) { %>
+              <a class="fb-btn fb-btn--text tx-outline" href="<%= rebookUrl %>">Đặt lại sân này</a>
+            <% } else if (booking.trang_thai === 'Hoat dong') { %>
+              <a class="fb-link" href="/san-bong/<%= encodeURIComponent(booking.ma_san) %>">Xem thông tin sân →</a>
+            <% } %>
           </div>
         </aside>
       </div>

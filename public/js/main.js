@@ -21,7 +21,20 @@
   const navigation = document.querySelector('[data-nav]');
 
   if (toggle && navigation) {
+    toggle.dataset.ready = 'true';
     const desktop = window.matchMedia('(min-width: 1100px)');
+    const account = navigation.querySelector('.fb-account');
+    const syncAccount = () => {
+      if (account) account.open = !desktop.matches;
+    };
+    syncAccount();
+    if (account) {
+      const dismiss = (event) => {
+        if (desktop.matches && account.open && !account.contains(event.target)) account.open = false;
+      };
+      document.addEventListener('click', dismiss);
+      document.addEventListener('focusin', dismiss);
+    }
     const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
     const setOpen = (open) => {
       toggle.setAttribute('aria-expanded', String(open));
@@ -39,15 +52,36 @@
     });
     document.addEventListener('click', closeOutside);
     document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && desktop.matches && account?.open) {
+        account.open = false;
+        account.querySelector('summary').focus();
+      }
       if (event.key === 'Escape' && isOpen()) {
         setOpen(false);
         toggle.focus();
       }
     });
     desktop.addEventListener('change', () => {
+      syncAccount();
       setOpen(false);
       if (!desktop.matches && navigation.contains(document.activeElement)) toggle.focus();
     });
+  }
+
+  const profile = document.querySelector('[data-profile-edit]');
+  if (profile) {
+    const inputs = [...profile.querySelectorAll('input[required]')];
+    const warn = (event) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    const checkChanges = () => {
+      if (inputs.some(input => input.value !== input.dataset.saved)) window.addEventListener('beforeunload', warn);
+      else window.removeEventListener('beforeunload', warn);
+    };
+    profile.addEventListener('input', checkChanges);
+    window.addEventListener('pageshow', checkChanges);
+    profile.addEventListener('submit', () => window.removeEventListener('beforeunload', warn));
   }
 
   document.querySelectorAll('[data-password-toggle]').forEach((button) => {

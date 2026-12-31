@@ -25,7 +25,29 @@
         <a class="fb-nav-item" href="/#lien-he">Liên hệ</a>
       </div>
       <div class="fb-actions">
-        <% if (currentUser) { %>
+        <% if (currentUser?.role === 'Khach hang') {
+          const identity = currentUser.fullName?.trim() || currentUser.username || 'Tài khoản';
+          const compact = identity.split(/\s+/).slice(-2).join(' ');
+          const security = currentPath.startsWith('/tai-khoan/bao-mat');
+        %>
+          <details class="fb-account">
+            <summary class="fb-btn fb-btn--text" aria-label="Tài khoản: <%= identity %>">
+              <span class="fb-name"><%= compact %></span>
+            </summary>
+            <div class="fb-account-links">
+              <strong><%= identity %></strong>
+              <span class="fb-note">Khách hàng<% if (currentUser.customerId) { %> · <%= currentUser.customerId %><% } %></span>
+              <a class="fb-nav-item" href="/tai-khoan"<% if (!security && currentPath.startsWith('/tai-khoan')) { %> aria-current="page"<% } %>>Thông tin cá nhân</a>
+              <% if (currentUser.customerId) { %>
+                <a class="fb-nav-item" href="/tai-khoan/bao-mat"<% if (security) { %> aria-current="page"<% } %>>Bảo mật</a>
+              <% } %>
+              <form action="/dang-xuat" method="post">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="fb-btn fb-btn--secondary" type="submit">Đăng xuất</button>
+              </form>
+            </div>
+          </details>
+        <% } else if (currentUser) { %>
           <a class="fb-nav-item" aria-label="Tài khoản: <%= currentUser.fullName %>" href="/tai-khoan"<% if (currentPath === '/tai-khoan') { %> aria-current="page"<% } %>>
             <span class="fb-name" title="<%= currentUser.fullName %>"><%= currentUser.fullName %></span>
           </a>
