@@ -323,6 +323,14 @@ async function verifyInvoiceStates(customer, id, post) {
   assert.doesNotMatch(await request(customer, '/dat-san/' + id + '/hoa-don', 200), /data-open="(pay|cancel)"/);
   await post(customer, url + '/services', 409, service);
   await db.query("UPDATE dat_san SET trang_thai_dat='Da xac nhan' WHERE ma_dat_san=$1", [id]);
+  await db.query('UPDATE thanh_toan SET tong_tien=NULL WHERE ma_dat_san=$1', [id]);
+  await verifyReadOnlyServices(customer, id);
+  await post(customer, url + '/services', 409, service);
+  await post(customer, url + '/services/DV01/remove', 409);
+  await post(customer, url + '/pay', 409);
+  await post(customer, '/api/bookings/' + id + '/cancel', 409);
+  assert.equal((await request(customer, url, 200)).invoice.tong_tien, null);
+  await db.query('UPDATE thanh_toan SET tong_tien=tong_tien_san+tong_tien_dich_vu WHERE ma_dat_san=$1', [id]);
   await db.query('UPDATE thanh_toan SET trang_thai_thanh_toan=NULL WHERE ma_dat_san=$1', [id]);
   await verifyReadOnlyServices(customer, id);
   const unknown = await request(customer, url, 200);
@@ -386,7 +394,8 @@ async function verifyServiceForms(customer, id, setPrice) {
   assert.deepEqual(await snapshot(), empty);
   assert.equal(await submitForm(customer, path, { ...water, quantity: '20' }, 302), path);
   const extra = { ...water, expectedTotal: '440000', quantity: '1' };
-  const oldRemoval = { confirmed: '1', expectedQuantity: '20', expectedAmount: '200000', expectedTotal: '440000' };
+  const oldVersion = (await request(customer, remove, 200)).match(/name="expectedVersion" value="(\d+)"/)[1];
+  const oldRemoval = { expectedVersion: oldVersion, confirmed: '1', expectedQuantity: '20', expectedAmount: '200000', expectedTotal: '440000' };
   try {
     await setPrice(12000);
     await submitForm(customer, path, extra, 409);
@@ -408,7 +417,7 @@ async function verifyServiceForms(customer, id, setPrice) {
   assert.match(confirm, /212\.000/);
   assert.match(confirm, /Giữ lại/);
   assert.match(confirm, /Xóa dịch vụ/);
-  const fields = { expectedQuantity: '21', expectedAmount: '212000', expectedTotal: '452000' };
+  const fields = { expectedVersion: confirm.match(/name="expectedVersion" value="(\d+)"/)[1], expectedQuantity: '21', expectedAmount: '212000', expectedTotal: '452000' };
   await submitForm(customer, remove, fields, 409);
   assert.deepEqual(await snapshot(), { tong_tien: '452000.00', tong_tien_dich_vu: '212000.00', lines: 2 });
   assert.equal(await submitForm(customer, remove, { ...fields, confirmed: '1' }, 302), path);
@@ -454,7 +463,7 @@ async function verifyPrices(customer, id, post) {
     assert.match(page, /20 × 10\.000/);
     assert.match(page, /1 × 12\.000/);
     assert.equal(page.match(/\/dich-vu\/DV01\/xoa/g)?.length, 1);
-    assert.match(page, /Xóa tất cả Nước suối/);
+    assert.match(page, /aria-label="Xóa dịch vụ Nước suối"[^>]*>Xóa dịch vụ/);
     assert.match(page, /2 mức giá/);
     assert.match(await request(customer, '/dat-san/' + id, 200), /Dịch vụ \(1 loại\)/);
     await setPrice(14000);
@@ -698,7 +707,10 @@ async function exercise() {
   const reviewed = await readReview(customer, review);
   const stale = { ...customer };
   await post(customer,'/dang-xuat',302);
-  await submitForm(stale, review, reviewed, 403);
+  const expired = await submitForm(stale, review, reviewed, 403);
+  assert.match(expired, /<main id="main-content"/);
+  assert.match(expired, /Đăng nhập và kiểm tra lịch đặt/);
+  assert.doesNotMatch(expired, /ReferenceError/);
   await request({ ...stale }, review, 302);
   const unpaid = await db.query('SELECT trang_thai_thanh_toan FROM thanh_toan WHERE ma_dat_san=$1', [pending]);
   assert.equal(unpaid.rows[0].trang_thai_thanh_toan, 'Chua thanh toan');

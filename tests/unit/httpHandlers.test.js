@@ -88,7 +88,7 @@ test('admin server failure forwards the original error without flash or response
   assert.equal(req.session.flash, undefined);
 });
 
-test('invoice refresh follows a successful mutation and never follows a rejection', async t => {
+test('invoice presentation uses the successful mutation snapshot and never follows a rejection', async t => {
   const { req, res, events, next } = exchange();
   req.session.user = { role: 'Khach hang', customerId: 'KH1' };
   req.params.bookingId = 'DS1';
@@ -99,8 +99,14 @@ test('invoice refresh follows a successful mutation and never follows a rejectio
     assert.equal(user, req.session.user);
     if (reject) throw failure;
     events.push('paid');
+    return snapshot;
   });
-  t.mock.method(payments, 'getInvoiceData', async () => { events.push('read'); return { id: 'DS1' }; });
+  const snapshot = { invoice: { id: 'DS1' }, services: [] };
+  t.mock.method(payments, 'presentInvoice', async bundle => {
+    assert.equal(bundle, snapshot);
+    events.push('read');
+    return bundle.invoice;
+  });
   await payment.apiPay(req, res, next);
   assert.deepEqual(events, ['paid', 'read', { success: true, data: { id: 'DS1' } }]);
   reject = true;

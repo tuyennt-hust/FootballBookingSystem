@@ -60,11 +60,11 @@ module.exports = {
   async addService(req, res, next) {
     try {
       await paymentService.addService(req.params.bookingId, req.body, req.session.user, additionReview(req.body));
-      return flashAndRedirect(req, res, 'Đã thêm dịch vụ vào hóa đơn.', 'success');
+      return await flashAndRedirect(req, res, 'Đã thêm dịch vụ vào hóa đơn.', 'success');
     } catch (error) {
       if (error.status && error.status < 500) {
         if (error.code === 'INVALID_SERVICE_QUANTITY' && !req.body.expectedPrices) {
-          return flashAndRedirect(req, res, error.message, 'warning');
+          return flashAndRedirect(req, res, error.message, 'warning').catch(next);
         }
         return renderServices(req, res, next, error);
       }
@@ -80,11 +80,12 @@ module.exports = {
         req.session.user,
         {
           total: amount(req.body.expectedTotal),
+          version: req.body.expectedVersion,
           amount: amount(req.body.expectedAmount),
           quantity: req.body.confirmed === '1' ? amount(req.body.expectedQuantity) : NaN,
         },
       );
-      return flashAndRedirect(req, res, 'Đã xóa dịch vụ khỏi hóa đơn.', 'success');
+      return await flashAndRedirect(req, res, 'Đã xóa dịch vụ khỏi hóa đơn.', 'success');
     } catch (error) {
       if (error.status && error.status < 500) {
         return renderServices(req, res, next, error);
@@ -96,17 +97,17 @@ module.exports = {
   apiInvoice: jsonHandler(req => paymentService.getInvoiceData(req.params.bookingId, req.session.user)),
 
   apiAddService: jsonHandler(async req => {
-    await paymentService.addService(req.params.bookingId, req.body, req.session.user);
-    return paymentService.getInvoiceData(req.params.bookingId, req.session.user);
+    const bundle = await paymentService.addService(req.params.bookingId, req.body, req.session.user);
+    return paymentService.presentInvoice(bundle);
   }),
 
   apiRemoveService: jsonHandler(async req => {
-    await paymentService.removeService(req.params.bookingId, req.params.serviceId, req.session.user);
-    return paymentService.getInvoiceData(req.params.bookingId, req.session.user);
+    const bundle = await paymentService.removeService(req.params.bookingId, req.params.serviceId, req.session.user);
+    return paymentService.presentInvoice(bundle);
   }),
 
   apiPay: jsonHandler(async req => {
-    await paymentService.pay(req.params.bookingId, req.session.user);
-    return paymentService.getInvoiceData(req.params.bookingId, req.session.user);
+    const bundle = await paymentService.pay(req.params.bookingId, req.session.user);
+    return paymentService.presentInvoice(bundle);
   }),
 };

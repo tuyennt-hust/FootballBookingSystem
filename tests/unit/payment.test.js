@@ -64,6 +64,7 @@ test('inconsistent invoices require verification before payment', () => {
     totalsValid: false,
   });
   assert.equal(state.canPay, false);
+  assert.equal(state.canEditServices, false);
   assert.match(state.reason, /xác minh/);
 });
 

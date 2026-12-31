@@ -2,5 +2,5 @@
   <span>Tiền sân · <%= slot.la_gio_diem ? 'Cao điểm' : 'Ca thường' %></span>
   <strong><%= formatMoney(slot.gia_ca) %></strong>
 </div>
-<% if (slot.la_gio_diem) { %><p class="fb-note">Đã bao gồm phụ thu 20%.</p><% } %>
+<% if (slot.la_gio_diem) { %><p class="fb-note">Đã bao gồm phụ thu <%= peakPercent %>%.</p><% } %>
 <div class="checkout-row"><span>Dịch vụ</span><strong><%= formatMoney(0) %></strong></div>

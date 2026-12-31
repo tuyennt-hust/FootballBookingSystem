@@ -24,7 +24,7 @@
         </div>
         <button class="fb-btn" type="submit">Đăng nhập</button>
       </form>
-      <p class="fb-auth-switch">Chưa có tài khoản? <a href="/dang-ky">Đăng ký</a></p>
+      <p class="fb-auth-switch">Chưa có tài khoản? <a href="/dang-ky<%= formData.next ? '?next=' + encodeURIComponent(formData.next) : '' %>">Đăng ký</a></p>
     </div>
   </div>
 </section>

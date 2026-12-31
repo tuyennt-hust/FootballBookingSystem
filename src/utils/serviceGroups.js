@@ -9,8 +9,9 @@ module.exports = function groupServices(lines) {
     const group = groups.get(id);
     group.quantity += Number(line.so_luong);
     // Sum the stored NUMERIC(12,2) line amounts in integer hundredths.
-    group.amount += Math.round(Number(line.thanh_tien) * 100);
+    if (line.thanh_tien == null || !Number.isFinite(Number(line.thanh_tien))) group.amount = null;
+    else if (group.amount !== null) group.amount += Math.round(Number(line.thanh_tien) * 100);
     group.lines.push(line);
   }
-  return Array.from(groups.values(), group => ({ ...group, amount: group.amount / 100 }));
+  return Array.from(groups.values(), group => ({ ...group, amount: group.amount === null ? null : group.amount / 100 }));
 };

@@ -53,6 +53,9 @@ test('paid, cancelled or started booking cannot be cancelled', () => {
   };
 
   const before = new Date(2026, 7, 5);
+  assert.equal(getCancellationState({ ...base, trang_thai_dat: null }, before).allowed, false);
+  assert.equal(getCancellationState(base, new Date('2026-08-06T10:59:59Z')).allowed, true);
+  assert.equal(getCancellationState(base, new Date('2026-08-06T11:00:00Z')).allowed, false);
   assert.equal(getCancellationState({ ...base, ma_thanh_toan: null }, before).allowed, false);
   assert.equal(getCancellationState({ ...base, trang_thai_thanh_toan: null }, before).allowed, false);
   assert.equal(getCancellationState({ ...base, trang_thai_thanh_toan: 'Da thanh toan' }, before).allowed, false);

@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="/css/pitch-detail.css">
   <% } %>
 </head>
-<body<% if (locals.checkoutPage && locals.issue) { %> class="fb-checkout-recovery"<% } %>>
+<body<% if (locals.checkoutPage || locals.servicesPage || locals.transactionPage) { %> class="fb-booking-page"<% } %>>
   <a class="skip-link" href="#main-content">Bỏ qua điều hướng</a>
   <%- include('../partials/header') %>
   <%- include('../partials/flash') %>

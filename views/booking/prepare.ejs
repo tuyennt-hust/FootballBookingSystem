@@ -30,7 +30,7 @@
           <dl class="checkout-time">
             <div><dt>Ngày đặt</dt><dd><time datetime="<%= selectedDate %>"><%= selectedDateLabel %></time></dd></div>
             <div><dt>Khung giờ</dt><dd><%= slot.timeLabel.replace(' - ', ' – ') %>
-              <% if (slot.la_gio_diem) { %><span>Cao điểm<span class="checkout-small"> +20%</span></span><% } %>
+              <% if (slot.la_gio_diem) { %><span class="fb-peak-time">Cao điểm<span class="checkout-small"> +<%= peakPercent %>%</span></span><% } %>
             </dd></div>
           </dl>
           <a class="fb-link checkout-wide" href="<%= changeUrl %>">Đổi sân hoặc ca</a>

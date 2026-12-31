@@ -2,9 +2,13 @@
   <div class="container">
     <div class="error-card">
       <strong>403</strong>
-      <h1>Không có quyền truy cập</h1>
+      <h1><%= locals.expiredForm ? 'Tải lại trang' : 'Không có quyền truy cập' %></h1>
       <p><%= message %></p>
-      <a class="button button-primary" href="/">Quay lại trang chủ</a>
+      <% if (locals.loginRequired) { %>
+        <a class="button button-primary" href="/dang-nhap?next=%2Flich-su-dat-san">Đăng nhập và kiểm tra lịch đặt</a>
+      <% } else { %>
+        <a class="button button-primary" href="/">Quay lại trang chủ</a>
+      <% } %>
     </div>
   </div>
 </section>

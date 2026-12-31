@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { transactionState, money, readReview } = require('../../src/utils/transaction');
+const groupServices = require('../../src/utils/serviceGroups');
 
 const booking = { trang_thai_dat: 'Da xac nhan', canCancel: true };
 const invoice = {
@@ -39,5 +40,29 @@ test('web confirmations require explicit consent, price and revision', () => {
   assert.deepEqual(readReview(valid), { total: 0.48, version: '735' });
   for (const change of [{ confirmed: '' }, { expectedVersion: [] }, { expectedTotal: '1e2' }, { expectedTotal: '0.001' }]) {
     assert.throws(() => readReview({ ...valid, ...change }), { status: 409 });
+  }
+});
+
+test('a missing line amount invalidates its entire service subtotal', () => {
+  const line = { ma_dich_vu: 'DV01', so_luong: 1, thanh_tien: 10000 };
+  const [group] = groupServices([line, { ...line, thanh_tien: null }, line]);
+  assert.equal(group.quantity, 3);
+  assert.equal(group.amount, null);
+  assert.equal(money(group.amount), 'Cần kiểm tra');
+});
+
+test('long invoices keep one accessible copy of each historical rate', async () => {
+  const view = require('node:path').join(__dirname, '../../views/partials/transaction-cost.ejs');
+  for (const count of [1, 2, 3, 4, 44]) {
+    const groups = groupServices(Array.from({ length: count }, (_, i) => ({
+      ma_dich_vu: 'DV01', ten_dv: 'Nước suối', so_luong: 1, don_gia: i + 1, thanh_tien: i + 1,
+    })));
+    const html = await require('ejs').renderFile(view, {
+      booking, invoice, groups, money, path: '/dat-san/DS1', state: { canEdit: true },
+    });
+    assert.equal(html.includes('aria-controls="tx-services"'), count > 3);
+    assert.equal(html.match(/id="tx-services"/g).length, 1);
+    assert.equal(html.match(/1 × /g).length, count);
+    assert.match(html, /aria-label="Xóa dịch vụ Nước suối"/);
   }
 });

@@ -1,3 +1,4 @@
+const { peakPercent } = require('../utils/booking');
 const db = require('../config/database');
 const { bind, pageRows } = require('./pagination');
 
@@ -134,7 +135,7 @@ module.exports = {
         ) AS con_trong,
         ROUND(
           CASE
-            WHEN kg.la_gio_diem THEN sb.gia_thue * 1.2
+            WHEN kg.la_gio_diem THEN sb.gia_thue * ${1 + peakPercent / 100}
             ELSE sb.gia_thue
           END,
           2

@@ -15,7 +15,7 @@ const render = (page, overrides = {}) => ejs.renderFile(
 
 for (const [page, action, names] of [
   ['login', '/dang-nhap', ['_csrf', 'next', 'username', 'password']],
-  ['register', '/dang-ky', ['_csrf', 'fullName', 'phone', 'username', 'password', 'confirmPassword']],
+  ['register', '/dang-ky', ['_csrf', 'next', 'fullName', 'phone', 'username', 'password', 'confirmPassword']],
 ]) {
   test(page + ' preserves the native POST contract and never renders passwords', async () => {
     const html = await render(page, { formError: 'Lỗi <test>' });
@@ -24,8 +24,9 @@ for (const [page, action, names] of [
     assert.match(html, /name="_csrf" value="csrf-test"/);
     assert.match(html, /Lỗi &lt;test&gt;/);
     assert.doesNotMatch(html, /never-render/);
-    if (page === 'login') assert.match(html, /name="next" value="\/san-bong"/);
-    else assert.match(html, /value="0123456789"/);
+    assert.ok(html.includes('?next=%2Fsan-bong'));
+    assert.match(html, /name="next" value="\/san-bong"/);
+    if (page === 'register') assert.match(html, /value="0123456789"/);
   });
 }
 

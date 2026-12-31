@@ -100,11 +100,14 @@ module.exports = {
   },
 
   showRegister(req, res) {
-    return res.render('auth/register', registerViewData());
+    return res.render('auth/register', registerViewData({
+      formData: { next: safeRedirectPath(req.query.next, '') },
+    }));
   },
 
   async register(req, res, next) {
     const formData = {
+      next: safeRedirectPath(req.body.next, ''),
       fullName: String(req.body.fullName || '').trim(),
       phone: String(req.body.phone || '').trim(),
       username: String(req.body.username || '').trim(),
@@ -114,7 +117,7 @@ module.exports = {
       await authService.registerCustomer(req.body);
       setFlash(req, 'success', 'Đăng ký thành công. Bạn có thể đăng nhập ngay bây giờ.');
       await saveSession(req);
-      return res.redirect('/dang-nhap');
+      return res.redirect(formData.next ? '/dang-nhap?next=' + encodeURIComponent(formData.next) : '/dang-nhap');
     } catch (error) {
       if (error.status && error.status < 500) {
         return res.status(error.status).render('auth/register', registerViewData({

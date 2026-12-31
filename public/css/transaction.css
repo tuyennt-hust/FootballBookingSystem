@@ -32,12 +32,29 @@
 .tx-grid :is(dt, .tx-contact, .tx-status p) { color: var(--fb-secondary); font-size: var(--fb-small); }
 .tx-grid dd { font-weight: 600; }
 .tx-time dd { margin-top: 4px; }
-.tx-time dd span { display: inline-block; color: var(--fb-secondary); font-size: .8125rem; }
+.tx-slot { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .tx-contact { padding-top: 14px; }
 .tx-contact strong { color: var(--fb-text); margin-left: 4px; }
 .tx-cost { border-top: var(--tx-border); padding-top: 18px; }
 .tx-cost h2.fb-title { margin-bottom: 8px; }
 .tx-cost h3 { font-size: 1rem; padding-top: 16px; }
+/* Collapse on screen only so printing always includes the same itemized rows. */
+@media screen {
+  #tx-show-services { width: 20px; height: 20px; margin: 0; vertical-align: middle; accent-color: var(--fb-green); cursor: pointer; }
+  #tx-show-services + label {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    min-height: var(--fb-control);
+    max-width: calc(100% - 36px);
+    padding-left: 6px;
+    font-size: var(--fb-small);
+    font-weight: 600;
+    color: var(--fb-green);
+    cursor: pointer;
+  }
+  #tx-show-services:not(:checked) ~ #tx-services { display: none; }
+}
 .tx-item { padding-block: 8px; }
 .tx-item + .tx-item, .tx-subtotal { border-top: var(--tx-border); }
 .tx-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-block: 4px; }
@@ -45,6 +62,10 @@
 .tx-subtotal { padding-top: 12px; }
 .tx-summary { border-top: 4px solid var(--fb-green); }
 .tx-status p { padding-top: 8px; }
+.tx-status .tx-pending { color: var(--fb-warning); }
+.tx-status .tx-confirmed { color: var(--fb-green); }
+.tx-status .tx-cancelled { color: var(--fb-muted); }
+.tx-status :is(.tx-review, .tx-unknown) { color: var(--fb-error); }
 .tx-balance { padding-top: 14px; }
 .tx-total { border-top: var(--tx-border); padding-top: 14px; margin-top: 8px; font-weight: 600; }
 .tx-total strong { color: var(--fb-green); font-size: 1.375rem; }
@@ -81,6 +102,7 @@
   .fb-transaction .tx-time { margin: 0; padding-block: 10px; gap: 6px; }
   .tx-time > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
   .tx-time dd { margin: 0 0 0 auto; text-align: right; }
+  .tx-slot { justify-content: end; }
   .tx-balance, .tx-total { margin: 0; padding-block: 0; border: 0; }
   .tx-cost { order: 1; padding-top: 14px; }
   .tx-actions { order: 2; margin-top: 0; }
@@ -91,6 +113,7 @@
 }
 @page { size: A4 portrait; margin: 16mm; }
 @media print {
+  #tx-show-services, #tx-show-services + label { display: none; }
   body > :not(main), .fb-transaction :is(nav, a, button, dialog, .tx-actions, .tx-pitch img, .tx-notice) { display: none !important; }
   body, .fb-transaction[data-ui="d3"] { margin: 0; padding: 0; color: black; background: white; font-size: 11pt; }
   .fb-transaction * { color: black !important; background: none !important; box-shadow: none !important; }

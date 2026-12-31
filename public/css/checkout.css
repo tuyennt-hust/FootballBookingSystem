@@ -42,14 +42,6 @@
 }
 .checkout-time dt { color: var(--fb-secondary); font-size: var(--fb-small); margin-bottom: 6px; }
 .checkout-time dd { font-weight: 600; }
-.checkout-time dd > span {
-  display: inline-block;
-  color: var(--fb-warning);
-  background: #fff1c9;
-  font-size: .8125rem;
-  border-radius: 4px;
-  padding: 4px 8px;
-}
 .checkout-note { margin-top: 16px; padding: 16px 18px; border-left: 3px solid var(--fb-green); background: #edf6ea; }
 .checkout-note p { margin-top: 4px; font-size: .9375rem; }
 .checkout-cost { border-top: 4px solid var(--fb-green); }
@@ -99,10 +91,3 @@
   .checkout-total { font-size: var(--fb-title); }
   .checkout-total strong:last-child { font-size: 1.1875rem; }
 }
-.fb-checkout-recovery {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-.fb-checkout-recovery main { flex: 1; }

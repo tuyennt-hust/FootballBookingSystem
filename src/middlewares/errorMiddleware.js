@@ -143,6 +143,8 @@ function errorHandler(error, req, res, next) {
     return res.status(status).render(view, {
       status,
       message,
+      expiredForm: code === 'INVALID_CSRF_TOKEN',
+      loginRequired: code === 'INVALID_CSRF_TOKEN' && !req.session?.user,
       stack: isDev && error?.stack ? error.stack : null,
       title,
       pageDescription: message,

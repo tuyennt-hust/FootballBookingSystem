@@ -1,10 +1,16 @@
 <form method="post" action="<%= removePath %>">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <input type="hidden" name="confirmed" value="1">
+  <input type="hidden" name="expectedVersion" value="<%= invoice.version %>">
   <input type="hidden" name="expectedQuantity" value="<%= group.quantity %>">
   <input type="hidden" name="expectedAmount" value="<%= group.amount %>">
   <input type="hidden" name="expectedTotal" value="<%= invoice.tong_tien %>">
   <h2 id="remove-<%= group.id %>" class="fb-title">Xóa toàn bộ dịch vụ “<%= group.name %>” khỏi đơn?</h2>
+  <% if (group.lines.length > 1) { %>
+    <% for (const line of group.lines) { %>
+      <div class="fb-sum"><span><%= line.so_luong %> × <%= formatMoney(line.don_gia) %></span><strong><%= formatMoney(line.thanh_tien) %></strong></div>
+    <% } %>
+  <% } %>
   <p>Số lượng <%= group.quantity %>. Tổng tiền sẽ giảm <strong><%= formatMoney(group.amount) %></strong>.</p>
   <div class="fb-row">
     <a href="<%= path %>" class="fb-btn fb-btn--text" data-keep>Giữ lại</a>

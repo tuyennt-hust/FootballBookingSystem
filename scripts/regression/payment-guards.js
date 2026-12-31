@@ -100,6 +100,138 @@ async function race(pool, n, first, second, expected, quantity, rollback = false
   }
 }
 
+// Hold the booking until both real application transactions are queued.
+// The first waits for the row, the second for the first transaction's lock.
+async function orderedPair(pool, id, first, second) {
+  const gate = await pool.connect();
+  const operations = [];
+  try {
+    await gate.query('BEGIN');
+    await gate.query('SELECT 1 FROM dat_san WHERE ma_dat_san=$1 FOR UPDATE', [id]);
+    let blocker = gate.processID;
+    for (const run of [first, second]) {
+      operations.push(run().then(() => 'ok', e => e.code || e.message));
+      const deadline = Date.now() + 8000;
+      let waiting;
+      do {
+        const { rows } = await pool.query(`
+          SELECT pid FROM pg_stat_activity WHERE datname=current_database()
+          AND $1=ANY(pg_blocking_pids(pid))`, [blocker]);
+        waiting = rows[0];
+      } while (!waiting && Date.now() < deadline);
+      assert(waiting, 'Expected a blocked transaction for ' + id);
+      blocker = waiting.pid;
+    }
+  } finally {
+    await gate.query('ROLLBACK');
+    gate.release();
+  }
+  return Promise.all(operations);
+}
+
+async function repositoryGuards(pool) {
+  // a2.js already verified this isolated database. Bind the application pool
+  // to it before loading any repositories and verify that pool independently.
+  const { DB_NAME, DB_USER } = process.env;
+  process.env.DB_NAME = DB_USER + '_guards';
+  const db = require('../../src/config/database');
+  process.env.DB_NAME = DB_NAME;
+  try {
+    const { rows: [target] } = await db.query(
+      "SELECT current_database() AS db, current_user AS role, current_setting('cluster_name') AS cluster");
+    assert.deepEqual(target, { db: DB_USER + '_guards', role: DB_USER, cluster: DB_USER });
+    const payments = require('../../src/repositories/paymentRepository');
+    const bookings = require('../../src/repositories/bookingRepository');
+    let n = 20;
+    const history = await create(pool, n++);
+    const service = { bookingId: history, customerId: 'KH01', serviceId: 'DV01' };
+    for (const [price, quantity] of [[10000, 20], [12000, 1], [10000, 1]]) {
+      await pool.query("UPDATE dich_vu SET don_gia=$1 WHERE ma_dich_vu='DV01'", [price]);
+      await payments.addService({ ...service, quantity });
+    }
+    const [saved] = await snapshot(pool, history);
+    assert.deepEqual(saved.details.map(d => [d.don_gia, d.so_luong, d.thanh_tien]),
+      [[10000, 21, 210000], [12000, 1, 12000]]);
+    assert.equal(saved.invoice.tong_tien_dich_vu, 222000);
+    const { booking: preview } = await payments.getTransactionBundle(history, service.customerId);
+    await payments.removeService({ ...service, review: {
+      total: saved.invoice.tong_tien, quantity: 22, amount: 222000, version: preview.version,
+    } });
+    const [removed] = await snapshot(pool, history);
+    assert.equal(removed.details, null);
+    assert.equal(removed.invoice.tong_tien, removed.booking.tien_san);
+    console.log('PASS price return 10000 -> 12000 -> 10000, accumulation and whole-service removal');
+
+    // The same quantity and amount can represent entirely different prices.
+    const replacement = { ...service, bookingId: await create(pool, n++) };
+    const setPrice = price => pool.query("UPDATE dich_vu SET don_gia=$1 WHERE ma_dich_vu='DV01'", [price]);
+    try {
+      await payments.addService({ ...replacement, quantity: 1 });
+      await setPrice(12000);
+      await payments.addService({ ...replacement, quantity: 1 });
+      const { booking } = await payments.getTransactionBundle(replacement.bookingId, replacement.customerId);
+      const review = { total: Number(booking.tong_tien), quantity: 2, amount: 22000, version: booking.version };
+      await payments.removeService(replacement);
+      await setPrice(11000);
+      await payments.addService({ ...replacement, quantity: 2 });
+      const before = await snapshot(pool, replacement.bookingId);
+      assert.equal(before[0].invoice.tong_tien, review.total);
+      assert.deepEqual(before[0].details.map(d => [d.so_luong, d.don_gia]), [[2, 11000]]);
+      await assert.rejects(payments.removeService({ ...replacement, review }), { code: 'STALE_PREVIEW' });
+      assert.deepEqual(await snapshot(pool, replacement.bookingId), before);
+      console.log('PASS stale removal rejected despite equal quantity, subtotal and invoice total');
+    } finally {
+      await setPrice(10000);
+    }
+
+    const cases = [
+      // first, second, second result, remaining quantity, paid, cancelled
+      ['remove', 'pay', 'STALE_PREVIEW', 0, false, false],
+      ['pay', 'remove', 'INVOICE_ALREADY_PAID', 1, true, false],
+      ['remove', 'add', 'ok', 1, false, false],
+      ['add', 'remove', 'STALE_PREVIEW', 2, false, false],
+      ['cancel', 'cancel', 'STALE_PREVIEW', 1, false, true],
+    ];
+    for (let round = 0; round < 3; round++) {
+      for (const [first, second, expected, quantity, paid, cancelled] of cases) {
+        const bookingId = await create(pool, n++);
+        const args = { ...service, bookingId };
+        await payments.addService({ ...args, quantity: 1 });
+        const { booking } = await payments.getTransactionBundle(bookingId, args.customerId);
+        const total = Number(booking.tong_tien);
+        const review = { total, version: booking.version };
+        const operations = {
+          remove: () => payments.removeService({ ...args, review: { ...review, quantity: 1, amount: 10000 } }),
+          add: () => payments.addService({ ...args, quantity: 1 }),
+          pay: () => payments.payInvoice({ ...args, review }),
+          cancel: () => bookings.cancelBooking({ ...args, review }),
+        };
+        const results = await orderedPair(pool, bookingId, operations[first], operations[second]);
+        assert.deepEqual(results, ['ok', expected], first + ' then ' + second);
+        const [state] = await snapshot(pool, bookingId);
+        assert.equal(state.booking.trang_thai_dat, cancelled ? 'Da huy' : 'Da xac nhan');
+        assert.equal(state.invoice.trang_thai_thanh_toan, paid ? 'Da thanh toan' : 'Chua thanh toan');
+        assert.deepEqual((state.details || []).map(d => [d.so_luong, d.don_gia, d.thanh_tien]),
+          quantity ? [[quantity, 10000, quantity * 10000]] : []);
+        assert.equal(state.invoice.tong_tien_dich_vu, cancelled ? 0 : quantity * 10000);
+        assert.equal(state.invoice.tong_tien, cancelled ? 0 : state.booking.tien_san + quantity * 10000);
+        // Each guard owns a distinct date. Only successful payment can add revenue.
+        const { rows: revenue } = await pool.query(`
+          SELECT so_luot_dat::int AS bookings, tong_doanh_thu::int AS amount
+          FROM v_doanh_thu_theo_ngay_tung_san WHERE ngay_dat=$1 AND ma_san='S01'`,
+        [state.booking.ngay_dat]);
+        assert.deepEqual(revenue, paid ? [{ bookings: 1, amount: state.booking.tien_san + 10000 }] : []);
+      }
+    }
+    const { rows } = await pool.query(`SELECT pid FROM pg_stat_activity
+      WHERE datname=current_database() AND pid <> pg_backend_pid() AND state LIKE 'idle in transaction%'`);
+    assert.deepEqual(rows, []);
+    console.log('PASS three rounds of queued payment/removal, addition/removal and cancellation/cancellation');
+  } finally {
+    await db.close();
+  }
+}
+
 module.exports = async function paymentGuards(pool) {
   const { rows: [demo] } = await pool.query(`
     SELECT count(*)::int AS pairs,
@@ -152,4 +284,5 @@ module.exports = async function paymentGuards(pool) {
   await race(pool, 17, 'reprice', 'add', actions.add[1], 1);
   await race(pool, 18, 'add', 'reprice', actions.reprice[1], 2);
   await race(pool, 19, 'reprice', 'add', actions.add[1], 2, true);
+  await repositoryGuards(pool);
 };

@@ -66,7 +66,7 @@
                 </div>
               <% }) %>
               <% if (editable) { %>
-                <a class="fb-link" href="<%= removePath %>" data-remove aria-haspopup="dialog" aria-label="Xóa toàn bộ <%= group.name %>">Xóa dịch vụ</a>
+                <a class="fb-link" href="<%= removePath %>" data-remove aria-haspopup="dialog" aria-label="Xóa dịch vụ <%= group.name %>">Xóa dịch vụ</a>
                 <dialog aria-labelledby="remove-<%= group.id %>">
                   <%- include('remove-service', { group, path, removePath }) %>
                 </dialog>

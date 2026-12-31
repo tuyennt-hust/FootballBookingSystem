@@ -14,6 +14,7 @@ const securityHeaders = require('./middlewares/securityMiddleware');
 
 const { getSessionCookieOptions } = require('./utils/session');
 const app = express();
+app.locals.peakPercent = require('./utils/booking').peakPercent;
 app.disable('x-powered-by');
 const PgSessionStore = connectPgSimple(session);
 
@@ -28,6 +29,14 @@ app.set('sessionCookieName', config.session.cookieName);
 
 app.use(expressLayouts);
 app.use(securityHeaders);
+// Errors from parsing, session storage or CSRF still render the common layout.
+app.use((req, res, next) => {
+  res.locals.currentPath = req.path;
+  res.locals.currentYear = new Date().getFullYear();
+  res.locals.currentUser = null;
+  res.locals.flash = null;
+  next();
+});
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 app.get('/uploads/pitches/:filename', require('./middlewares/uploadMiddleware').servePitchImage);
@@ -56,9 +65,7 @@ app.use(session({
 app.use(csrfProtection);
 
 app.use((req, res, next) => {
-  res.locals.currentPath = req.path;
   res.locals.formatMoney = formatMoney;
-  res.locals.currentYear = new Date().getFullYear();
   res.locals.title = 'Football Booking System';
   res.locals.pageDescription = 'Hệ thống quản lý và đặt sân bóng trực tuyến.';
   res.locals.currentUser = req.session.user || null;

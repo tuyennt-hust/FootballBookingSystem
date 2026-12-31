@@ -203,6 +203,23 @@
 [data-ui="d3"] [data-tone="error"] { color: var(--fb-error); }
 
 /* Domain views */
+@media screen {
+  .fb-booking-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .fb-booking-page main { flex: 1; }
+}
+[data-ui="d3"] .fb-peak-time {
+  display: inline-block;
+  color: var(--fb-warning);
+  background: #fff1c9;
+  font-size: .8125rem;
+  border-radius: 4px;
+  padding: 4px 8px;
+}
 [data-ui="d3"] .fb-pitch { display: grid; gap: 8px; align-content: start; }
 [data-ui="d3"] .fb-photo {
   display: block;

@@ -13,7 +13,7 @@ const INVOICE_FIELDS = `
     sb.image_url,
     TO_CHAR(kg.gio_bat_dau, 'HH24:MI') AS gio_bat_dau,
     TO_CHAR(kg.gio_ket_thuc, 'HH24:MI') AS gio_ket_thuc,
-    tt.ma_thanh_toan,
+    tt.ma_thanh_toan, tt.xmin::text AS version,
     tt.tong_tien_san,
     tt.tong_tien_dich_vu,
     tt.tong_tien,
@@ -43,8 +43,7 @@ const TRANSACTION_SELECT = `
     ds.tien_san, ds.ma_khung_gio, kg.la_gio_diem,
     sb.gia_thue, sb.trang_thai, sb.ma_chu_san,
     cs.ho_va_ten AS ten_chu_san, cs.sdt AS sdt_chu_san,
-    kv.ma_khu_vuc, kv.ten_khu_vuc, kv.quan_huyen,
-    tt.xmin::text AS version
+    kv.ma_khu_vuc, kv.ten_khu_vuc, kv.quan_huyen
   ${BOOKING_FROM}
   JOIN chu_san cs ON cs.ma_chu_san = sb.ma_chu_san
   JOIN khu_vuc kv ON kv.ma_khu_vuc = sb.ma_khu_vuc
@@ -128,7 +127,8 @@ async function lockEditableInvoice(client, bookingId, customerId) {
     throw error;
   }
 
-  return invoice;
+  // Read again after waiting for the locks so the aggregate sees committed lines.
+  return readLockedInvoice(client, bookingId, customerId);
 }
 
 // Form amounts are preconditions only. PostgreSQL still prices every write.
@@ -150,8 +150,9 @@ function verifyResult(invoice, total, unit, quantity) {
 // invoice row, changing xmin even when the final total stays the same.
 async function readLockedInvoice(client, bookingId, customerId, review) {
   const { rows: [booking] } = await client.query(TRANSACTION_SELECT, [bookingId, customerId]);
+  requireMatch(booking?.totalsValid);
   if (review) {
-    requireMatch(booking?.totalsValid && review.version === booking.version &&
+    requireMatch(review.version === booking.version &&
       review.total === Number(booking.tong_tien));
   }
   return booking;
@@ -231,7 +232,7 @@ module.exports = {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`invoice:${bookingId}`]);
       const invoice = await lockEditableInvoice(client, bookingId, customerId);
       if (review) {
-        requireMatch(review.total === Number(invoice.tong_tien));
+        requireMatch(review.version === invoice.version && review.total === Number(invoice.tong_tien));
         const { rows: [saved] } = await client.query(
           `SELECT sum(so_luong) AS quantity, sum(thanh_tien) AS amount
            FROM chi_tiet_dich_vu WHERE ma_dat_san=$1 AND ma_dich_vu=$2`,
@@ -265,8 +266,8 @@ module.exports = {
   async payInvoice({ bookingId, customerId, review }) {
     return db.withTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`invoice:${bookingId}`]);
-      await lockEditableInvoice(client, bookingId, customerId);
-      if (review) await readLockedInvoice(client, bookingId, customerId, review);
+      const current = await lockEditableInvoice(client, bookingId, customerId);
+      if (review) requireMatch(review.version === current.version && review.total === Number(current.tong_tien));
 
       const functionResult = await client.query(
         'SELECT fn_thanh_toan_hoa_don($1) AS result',

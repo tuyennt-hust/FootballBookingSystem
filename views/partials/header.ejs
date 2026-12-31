@@ -34,8 +34,10 @@
             <button class="fb-btn fb-btn--secondary" type="submit">Đăng xuất</button>
           </form>
         <% } else { %>
-          <a class="fb-nav-item" href="/dang-nhap"<% if (currentPath === '/dang-nhap') { %> aria-current="page"<% } %>>Đăng nhập</a>
-          <a class="fb-btn fb-btn--secondary" href="/dang-ky"<% if (currentPath === '/dang-ky') { %> aria-current="page"<% } %>>Đăng ký</a>
+          <% const continuation = ['/dang-nhap', '/dang-ky'].includes(currentPath) && locals.formData?.next
+            ? '?next=' + encodeURIComponent(formData.next) : ''; %>
+          <a class="fb-nav-item" href="/dang-nhap<%= continuation %>"<% if (currentPath === '/dang-nhap') { %> aria-current="page"<% } %>>Đăng nhập</a>
+          <a class="fb-btn fb-btn--secondary" href="/dang-ky<%= continuation %>"<% if (currentPath === '/dang-ky') { %> aria-current="page"<% } %>>Đăng ký</a>
         <% } %>
       </div>
     </nav>

@@ -85,12 +85,9 @@ function getBookingStart(booking) {
     return null;
   }
 
-  const [year, month, day] = date.split('-').map(Number);
-  const [hour, minute] = time.split(':').map(Number);
-  const result = new Date(year, month - 1, day, hour, minute, 0, 0);
-
-  if (Number.isNaN(result.getTime())) return null;
-  return result;
+  // Slots are defined in Vietnam time, independently of the Node host.
+  const result = new Date(date + 'T' + time + ':00+07:00');
+  return Number.isNaN(result.getTime()) ? null : result;
 }
 
 function getCancellationState(booking, now = new Date()) {
@@ -98,10 +95,13 @@ function getCancellationState(booking, now = new Date()) {
     return { allowed: false, reason: 'Không tìm thấy đơn đặt sân.' };
   }
 
+  if (!['Cho xac nhan', 'Da xac nhan', 'Da huy'].includes(booking.trang_thai_dat)) {
+    return { allowed: false, reason: 'Cần kiểm tra trạng thái đơn trước khi hủy.' };
+  }
+
   if (booking.trang_thai_dat === 'Da huy') {
     return { allowed: false, reason: 'Đơn đặt sân này đã được hủy.' };
   }
-
   if (booking.trang_thai_thanh_toan === 'Da thanh toan') {
     return { allowed: false, reason: 'Đơn đã thanh toán nên không thể hủy trực tuyến.' };
   }
@@ -135,6 +135,7 @@ function bookingStatusTabs() {
 }
 
 module.exports = {
+  peakPercent: 20,
   bookingStatusTabs,
   bookingStatusMeta,
   getCancellationState,

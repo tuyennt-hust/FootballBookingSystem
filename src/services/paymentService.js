@@ -39,9 +39,9 @@ function mapInvoice(record) {
 function mapService(record) {
   return {
     ...record,
-    don_gia: Number(record.don_gia || 0),
+    don_gia: amount(record.don_gia),
     so_luong: Number(record.so_luong || 0),
-    thanh_tien: Number(record.thanh_tien || 0),
+    thanh_tien: amount(record.thanh_tien),
     icon: serviceIcon(record.ten_dv),
   };
 }
@@ -79,6 +79,10 @@ async function getInvoiceData(rawBookingId, currentUser) {
     paymentRepository.findServiceCatalog(),
   ]);
 
+  return presentInvoice(bundle, catalog);
+}
+
+async function presentInvoice(bundle, catalog) {
   if (!bundle.invoice) {
     throw new AppError('Không tìm thấy hóa đơn thuộc tài khoản này.', 404, 'INVOICE_NOT_FOUND');
   }
@@ -88,7 +92,7 @@ async function getInvoiceData(rawBookingId, currentUser) {
     invoice,
     actionState: paymentActionState(invoice),
     selectedServices: bundle.services.map(mapService),
-    serviceCatalog: catalog.map(mapService),
+    serviceCatalog: (catalog || await paymentRepository.findServiceCatalog()).map(mapService),
   };
 }
 
@@ -98,6 +102,7 @@ module.exports = {
   },
 
   getInvoiceData,
+  presentInvoice,
 
   async getTransactionData(rawBookingId, currentUser, hasPitchImage) {
     const user = requireCustomer(currentUser);

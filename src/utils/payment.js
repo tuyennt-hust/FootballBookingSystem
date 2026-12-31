@@ -64,7 +64,7 @@ function paymentActionState(invoice) {
   }
   if (invoice.totalsValid !== true || !(Number(invoice.tong_tien) > 0)) {
     return {
-      canEditServices: true,
+      canEditServices: false,
       canPay: false,
       reason: 'Tổng tiền hóa đơn cần được xác minh trước khi thanh toán.',
     };

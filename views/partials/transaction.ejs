@@ -4,6 +4,9 @@
   const source = isInvoice ? 'invoice' : 'booking';
   const invoiceUrl = path + '/hoa-don';
   const total = invoice && money(invoice.tong_tien);
+  const bookingKey = booking.bookingStatus.key;
+  const paymentTone = state.needsReview ? 'review' : state.cancelled ? 'cancelled'
+    : state.paid ? 'confirmed' : state.canPay ? 'pending' : 'neutral';
   const actions = [];
   if (isInvoice && state.canPay) actions.push('pay');
   if (state.canCancel) actions.push('cancel');
@@ -53,7 +56,17 @@
           </div>
           <dl class="tx-time">
             <div><dt>Ngày đặt sân</dt><dd><time datetime="<%= booking.ngay_dat %>"><%= booking.ngay_dat_label %></time></dd></div>
-            <div><dt>Khung giờ</dt><dd><%= booking.timeLabel %> <span><%= booking.la_gio_diem ? 'Cao điểm +20%' : 'Ca thường' %></span></dd></div>
+            <div>
+              <dt>Khung giờ</dt>
+              <dd class="tx-slot">
+                <%= booking.timeLabel.replace(' - ', ' – ') %>
+                <% if (booking.la_gio_diem) { %>
+                  <span class="fb-peak-time">Cao điểm +<%= peakPercent %>%</span>
+                <% } else { %>
+                  <span class="fb-note">Ca thường</span>
+                <% } %>
+              </dd>
+            </div>
           </dl>
           <div class="tx-contact">
             <% if (isInvoice) { %>
@@ -71,10 +84,13 @@
         <aside class="tx-panel tx-summary" aria-label="Trạng thái và thao tác">
           <div class="tx-status">
             <dl>
-              <div class="tx-row"><dt>Đặt sân</dt><dd><%= state.booking %></dd></div>
-              <div class="tx-row"><dt>Thanh toán</dt><dd><%= state.payment %></dd></div>
+              <div class="tx-row"><dt>Đặt sân</dt><dd class="tx-<%= bookingKey %>"><%= state.booking %></dd></div>
+              <div class="tx-row"><dt>Thanh toán</dt><dd class="tx-<%= paymentTone %>"><%= state.payment %></dd></div>
             </dl>
             <% if (state.description) { %><p><%= state.description %></p><% } %>
+            <% if (!state.canCancel && !state.cancelled && !state.needsReview && booking.cancelReason) { %>
+              <p><%= booking.cancelReason %></p>
+            <% } %>
           </div>
           <% if (invoice) { %>
             <div class="tx-balance">

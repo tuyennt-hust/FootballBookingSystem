@@ -168,8 +168,7 @@ module.exports = {
 
       await client.query('SELECT ma_dat_san FROM thanh_toan WHERE ma_dat_san = $1 FOR UPDATE', [bookingId]);
       const current = await readLockedInvoice(client, bookingId, customerId, review);
-      if (!getCancellationState(current).allowed ||
-          (review && !['Cho xac nhan', 'Da xac nhan'].includes(current.trang_thai_dat))) {
+      if (!getCancellationState(current).allowed) {
         const error = new Error('Booking no longer cancellable');
         error.code = 'STALE_PREVIEW';
         throw error;
