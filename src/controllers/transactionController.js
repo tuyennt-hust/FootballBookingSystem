@@ -3,18 +3,27 @@ const paymentService = require('../services/paymentService');
 const { hasPitchImage } = require('../middlewares/uploadMiddleware');
 const { setFlash, saveSession } = require('../utils/session');
 const { transactionState, money, readReview } = require('../utils/transaction');
+const { historyContext, bookingTime } = require('../utils/customerHistory');
 const AppError = require('../utils/AppError');
 
 async function render(req, res, isInvoice, operation = '', failure = null) {
   const user = req.session.user;
-  const data = await paymentService.getTransactionData(req.params.bookingId, user, hasPitchImage);
+  const now = new Date();
+  const data = await paymentService.getTransactionData(req.params.bookingId, user, hasPitchImage, now);
   const { booking, invoice } = data;
   if (isInvoice && !invoice) throw new AppError('Không tìm thấy hóa đơn.', 404, 'INVOICE_NOT_FOUND');
+  Object.assign(booking, bookingTime(booking, now));
   const state = transactionState(booking, invoice);
+  if (booking.timeKey === 'expired' && !state.needsReview) {
+    state.description = 'Đã qua giờ bắt đầu. Chủ sân không thể xác nhận đơn này nữa.';
+  }
+  const rebookUrl = booking.trang_thai === 'Hoat dong' && ['past', 'expired', 'cancelled'].includes(booking.timeKey)
+    ? '/san-bong/' + encodeURIComponent(booking.ma_san) : '';
   const unavailable = operation === 'pay' ? !state.canPay : operation === 'cancel' && !state.canCancel;
   const notice = failure?.message || (unavailable ? 'Trạng thái đơn đã thay đổi. Vui lòng kiểm tra lại.' : '');
   res.set('Cache-Control', 'private, no-store');
   return res.status(failure?.status || (unavailable ? 409 : 200)).render(isInvoice ? 'payment/invoice' : 'booking/detail', {
+    rebookUrl, historyReturnUrl: historyContext(req.query).historyUrl(),
     ...data, state, money, isInvoice, transactionPage: true, notice,
     confirmation: unavailable || failure ? '' : operation,
     customerName: user.fullName || user.username,

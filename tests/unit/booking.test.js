@@ -134,3 +134,13 @@ test('createBooking maps only uq_dat_san_active_slot unique violations to TIME_S
     bookingRepository.createBooking = origCreate;
   }
 });
+
+test('legacy invoices with inconsistent totals cannot advertise cancellation', () => {
+  const row = {
+    trang_thai_dat: 'Da xac nhan', trang_thai_thanh_toan: 'Chua thanh toan',
+    ma_thanh_toan: 'TT1', ngay_dat: '2028-05-02', gio_bat_dau: '09:00', totalsValid: false,
+  };
+  const now = new Date('2028-05-01T12:00:00Z');
+  assert.equal(getCancellationState(row, now).allowed, false);
+  assert.equal(getCancellationState({ ...row, totalsValid: true }, now).allowed, true);
+});

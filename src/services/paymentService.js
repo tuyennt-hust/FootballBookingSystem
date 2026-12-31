@@ -4,6 +4,7 @@ const { formatDateLabel } = require('../utils/dateTime');
 const { bookingStatusMeta, paymentStatusMeta, toDateInput, getCancellationState } = require('../utils/booking');
 const pitchService = require('./pitchService');
 const groupServices = require('../utils/serviceGroups');
+const { transactionState } = require('../utils/transaction');
 const { getPitchImage } = require('../utils/pitch');
 const {
   normalizeQuantity,
@@ -88,9 +89,12 @@ async function presentInvoice(bundle, catalog) {
   }
 
   const invoice = mapInvoice(bundle.invoice);
+  const state = transactionState(invoice, invoice);
   return {
     invoice,
-    actionState: paymentActionState(invoice),
+    actionState: state.needsReview
+      ? { canPay: false, canEditServices: false, reason: state.description }
+      : paymentActionState(invoice),
     selectedServices: bundle.services.map(mapService),
     serviceCatalog: (catalog || await paymentRepository.findServiceCatalog()).map(mapService),
   };
@@ -104,14 +108,14 @@ module.exports = {
   getInvoiceData,
   presentInvoice,
 
-  async getTransactionData(rawBookingId, currentUser, hasPitchImage) {
+  async getTransactionData(rawBookingId, currentUser, hasPitchImage, now = new Date()) {
     const user = requireCustomer(currentUser);
     const bookingId = validateBookingId(rawBookingId);
     const { booking: row, services } = await paymentRepository.getTransactionBundle(bookingId, user.customerId);
     if (!row) throw new AppError('Không tìm thấy đơn đặt sân thuộc tài khoản này.', 404, 'BOOKING_NOT_FOUND');
 
     const { imageUrl, imageSrcset, typeLabel } = await pitchService.getCheckoutPitch(row, hasPitchImage);
-    const cancellation = getCancellationState(row);
+    const cancellation = getCancellationState(row, now);
     const booking = {
       ...mapInvoice(row), imageUrl, imageSrcset, typeLabel,
       tien_san: amount(row.tien_san),

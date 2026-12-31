@@ -72,3 +72,18 @@ test('serviceIcon provides useful catalog icons without image assets', () => {
   assert.equal(serviceIcon('Bong thue'), '⚽');
   assert.equal(serviceIcon('Nuoc suoi'), '🥤');
 });
+
+test('invoice API flags legacy combinations for review like the transaction page', async () => {
+  const { presentInvoice } = require('../../src/services/paymentService');
+  const { transactionState } = require('../../src/utils/transaction');
+  for (const status of [null, 'Cho xac nhan', 'Da huy']) {
+    const invoice = {
+      ma_thanh_toan: 'TT1', trang_thai_dat: status, trang_thai_thanh_toan: 'Da thanh toan',
+      tong_tien: 100, tong_tien_san: 100, tong_tien_dich_vu: 0, totalsValid: true,
+    };
+    const result = await presentInvoice({ invoice, services: [] }, []);
+    assert.deepEqual(result.actionState, {
+      canEditServices: false, canPay: false, reason: transactionState(invoice, invoice).description,
+    });
+  }
+});

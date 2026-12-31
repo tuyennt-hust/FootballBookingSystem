@@ -52,9 +52,9 @@ module.exports = {
 
   async historyPage(req, res, next) {
     try {
-      const data = await bookingService.getBookingHistory(req.query, req.session.user);
+      const data = await bookingService.historyPage(req.query, req.session.user, hasPitchImage);
       return res.render('booking/history', {
-        title: 'Lịch sử đặt sân',
+        title: 'Lịch đặt của tôi',
         pageDescription: 'Theo dõi các đơn đặt sân của bạn.',
         ...data,
       });

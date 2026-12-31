@@ -110,6 +110,10 @@ function getCancellationState(booking, now = new Date()) {
     return { allowed: false, reason: 'Không thể hủy đơn khi chưa xác định được trạng thái thanh toán.' };
   }
 
+  if (booking.totalsValid === false) {
+    return { allowed: false, reason: 'Cần kiểm tra tổng tiền hóa đơn trước khi hủy.' };
+  }
+
   const startAt = getBookingStart(booking);
   if (!startAt) {
     return { allowed: false, reason: 'Không xác định được thời gian bắt đầu của đơn.' };
@@ -138,6 +142,7 @@ module.exports = {
   peakPercent: 20,
   bookingStatusTabs,
   bookingStatusMeta,
+  getBookingStart,
   getCancellationState,
   getStatusFilterValue,
   normalizeBookingId,

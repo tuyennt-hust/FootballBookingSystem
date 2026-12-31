@@ -16,6 +16,10 @@ const {
   toDateInput,
 } = require('../utils/booking');
 
+const historyRepository = require('../repositories/customerHistory');
+const { historyContext, bookingTime } = require('../utils/customerHistory');
+const { transactionState } = require('../utils/transaction');
+
 const PAGE_SIZE = 8;
 
 function requireCustomer(currentUser) {
@@ -148,6 +152,39 @@ module.exports = {
       }
       throw error;
     }
+  },
+
+  async historyPage(query, currentUser, hasUpload) {
+    const user = requireCustomer(currentUser);
+    const now = new Date();
+    const context = historyContext(query);
+    const { filters, errors, page, hasFilters } = context;
+    const rows = Object.keys(errors).length ? [] : await historyRepository.historyRows({
+      customerId: user.customerId, now, filters, page, limit: PAGE_SIZE,
+    });
+    const pagination = pageMetadata(page, PAGE_SIZE, rows[0]?.total || 0);
+    pagination.page = Math.min(page, pagination.totalPages);
+    const suffix = context.historyUrl({ page: pagination.page }).slice('/lich-su-dat-san'.length);
+    const bookings = rows.map(row => {
+      const booking = mapBooking(row, now);
+      const state = transactionState(booking, booking);
+      const label = booking.ma_thanh_toan ? state.payment : 'Chưa có hóa đơn';
+      const paymentStatus = state.needsReview || state.cancelled
+        ? { key: state.cancelled ? 'cancelled' : 'unknown', className: 'payment-unknown', label }
+        : { ...booking.paymentStatus, label };
+      return {
+        ...booking, ...bookingTime(booking, now), paymentStatus,
+        detailUrl: '/dat-san/' + encodeURIComponent(booking.ma_dat_san) + suffix,
+      };
+    });
+    let featured = null;
+    if (pagination.page === 1 && !hasFilters && ['all', 'upcoming'].includes(filters.time)
+        && ['active', 'future'].includes(bookings[0]?.timeKey)) {
+      featured = bookings.shift();
+      const { imageUrl, imageSrcset } = await pitchService.getCheckoutPitch(featured, hasUpload);
+      Object.assign(featured, { imageUrl, imageSrcset });
+    }
+    return { ...context, featured, bookings, pagination };
   },
 
   async getBookingHistory(query, currentUser) {

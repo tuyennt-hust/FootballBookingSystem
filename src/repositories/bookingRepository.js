@@ -3,6 +3,8 @@ const { readLockedInvoice } = require('./paymentRepository');
 const { getCancellationState } = require('../utils/booking');
 const { bind, readPage } = require('./pagination');
 
+const { TOTALS_VALID } = require('./invoiceSql');
+
 const BOOKING_DETAIL_SELECT = `
   SELECT
     ds.ma_dat_san,
@@ -31,6 +33,7 @@ const BOOKING_DETAIL_SELECT = `
     tt.tong_tien_dich_vu,
     tt.tong_tien,
     tt.trang_thai_thanh_toan,
+    ${TOTALS_VALID},
     COUNT(DISTINCT ct.ma_dich_vu)::INTEGER AS so_loai_dich_vu
   FROM dat_san ds
   JOIN san_bong sb ON sb.ma_san = ds.ma_san
