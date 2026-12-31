@@ -71,6 +71,65 @@ async function login(username, pw = password) {
   return session;
 }
 
+async function checkCustomerUpdates(username, currentPassword) {
+  const { rows: [other] } = await db.query(
+    `SELECT ten_dang_nhap FROM tai_khoan JOIN khach_hang USING (ma_tai_khoan)
+     WHERE ten_dang_nhap <> $1 AND trang_thai = 'Hoat dong' AND vai_tro = 'Khach hang' LIMIT 1`, [username],
+  );
+  const unrelated = await login(other.ten_dang_nhap);
+  const sessions = await Promise.all([login(username, currentPassword), login(username, currentPassword)]);
+  const [first, second] = sessions;
+  const spectator = await login(username, currentPassword);
+  const edit = '/tai-khoan/chinh-sua';
+  const security = '/tai-khoan/bao-mat';
+  assert.equal((await req(first, '/api/customers/summary')).headers.get('cache-control'), 'no-store');
+  assert.equal((await req(first, edit, { body: {} })).status, 403);
+  const page = await req(first, edit);
+  const profileVersion = page.text.match(/name="profileVersion" value="([^"]+)"/)?.[1];
+  assert(profileVersion);
+  const payload = {
+    fullName: 'Nguyễn An', phone: '0901234567', profileVersion, role: 'Admin', customerId: 'KH_OTHER',
+  };
+  const edits = await Promise.all(sessions.map((session, index) =>
+    req(session, edit, { body: { ...payload, _csrf: session.token, fullName: payload.fullName + index } })));
+  assert.deepEqual(edits.map(r => r.status).sort(), [302, 409]);
+  const updated = (await req(second, '/api/auth/me')).json.data;
+  assert.equal(updated.fullName, payload.fullName + edits.findIndex(r => r.status === 302));
+  assert.equal(updated.role, 'Khach hang');
+  assert.equal(updated.customerId, 'KH_A5_LEG');
+  const home = await req(spectator, '/');
+  assert.equal(home.headers.get('cache-control'), 'no-store');
+  assert(home.text.includes(updated.fullName), 'public header must refresh another session after editing');
+  assert.equal('credentialVersion' in updated, false);
+  const newPassword = randomBytes(20).toString('hex');
+  const credentials = { currentPassword, newPassword, confirmPassword: newPassword };
+  assert.equal((await req(first, security, { body: credentials })).status, 403);
+  const failed = await req(first, security, { body: { ...credentials, _csrf: first.token, currentPassword: 'bad' } });
+  assert.equal(failed.status, 422);
+  assert(!failed.text.includes(newPassword));
+  const cookies = sessions.map(s => s.cookie);
+  const results = await Promise.all(sessions.map(s =>
+    req(s, security, { body: { ...credentials, _csrf: s.token } })));
+  assert.deepEqual(results.map(r => r.status).sort(), [302, 409]);
+  assert.equal(results.find(r => r.status === 302).headers.get('location'), '/dang-nhap?passwordChanged=1');
+  for (const cookie of cookies) assert.equal((await req({ cookie }, '/api/auth/me')).status, 401);
+  assert.equal((await req(unrelated, '/api/auth/me')).status, 200);
+  const old = {};
+  const rejected = await req(old, '/dang-nhap', {
+    body: { username, password: currentPassword, _csrf: await getLoginCsrf(old) },
+  });
+  assert.equal(rejected.status, 401);
+  const fresh = await login(username, newPassword);
+  await db.query("UPDATE tai_khoan SET trang_thai = NULL WHERE ma_tai_khoan = 'TK_A5_LEG'");
+  assert.equal((await req(fresh, '/api/auth/me')).status, 403);
+  const inactive = {};
+  assert.equal((await req(inactive, '/dang-nhap', {
+    body: { username, password: newPassword, _csrf: await getLoginCsrf(inactive) },
+  })).status, 403);
+  await req(unrelated, '/dang-xuat', { body: { _csrf: unrelated.token } });
+  console.log('PASS customer profile and password races, CSRF, scoped session revocation and inactive status');
+}
+
 async function main() {
   const check = await db.query(
     "SELECT current_database() AS db, current_user AS role, current_setting('cluster_name') AS cluster"
@@ -190,6 +249,9 @@ async function main() {
 
     // 4b. Deleted account invalidates active session cleanly
     await db.query("UPDATE tai_khoan SET trang_thai = 'Hoat dong' WHERE ma_tai_khoan = 'TK_A5_LEG'");
+    await checkCustomerUpdates(legacyUser, legacyPw);
+    await db.query("UPDATE tai_khoan SET trang_thai = 'Hoat dong', mat_khau = $1 WHERE ma_tai_khoan = 'TK_A5_LEG'",
+      [await require('bcryptjs').hash(legacyPw, 10)]);
     const delSession = await login(legacyUser, legacyPw);
     const delCookie = delSession.cookie;
     await db.query("DELETE FROM khach_hang WHERE ma_khach_hang = 'KH_A5_LEG'");

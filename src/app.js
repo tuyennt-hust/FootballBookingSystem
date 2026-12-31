@@ -11,6 +11,7 @@ const formatMoney = require('./utils/formatMoney');
 const { notFoundHandler, errorHandler } = require('./middlewares/errorMiddleware');
 const csrfProtection = require('./middlewares/csrfMiddleware');
 const securityHeaders = require('./middlewares/securityMiddleware');
+const { requireAuth } = require('./middlewares/authMiddleware');
 
 const { getSessionCookieOptions } = require('./utils/session');
 const app = express();
@@ -68,13 +69,21 @@ app.use((req, res, next) => {
   res.locals.formatMoney = formatMoney;
   res.locals.title = 'Football Booking System';
   res.locals.pageDescription = 'Hệ thống quản lý và đặt sân bóng trực tuyến.';
-  res.locals.currentUser = req.session.user || null;
+  if (req.session.user) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Pragma', 'no-cache');
+  }
   res.locals.flash = req.session.flash || null;
 
   if (req.session.flash) {
     delete req.session.flash;
   }
 
+  // Public HTML also renders the account menu. Share the verified identity
+  // with protected routes so a second tab cannot render a stale profile.
+  if (req.session.user && req.method === 'GET' && !/^\/api(?:\/|$)/i.test(req.path)) {
+    return requireAuth(req, res, next);
+  }
   next();
 });
 

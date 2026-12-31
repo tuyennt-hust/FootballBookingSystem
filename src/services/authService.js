@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const authRepository = require('../repositories/authRepository');
 const AppError = require('../utils/AppError');
+const { session } = require('../config/env');
 
 const BCRYPT_ROUNDS = 12;
 const BCRYPT_HASH_PATTERN = /^\$2[aby]\$/;
@@ -18,6 +19,14 @@ function normalizeUsername(value) {
   return String(value || '').trim().toLowerCase();
 }
 
+// Kept outside the public user DTO. A late session write cannot restore access
+// after a password change, even if it recreates a deleted web_session row.
+function credentialVersion(account) {
+  return crypto.createHmac('sha256', session.secret)
+    .update(JSON.stringify(['credential', account.ma_tai_khoan, account.mat_khau]))
+    .digest('base64url');
+}
+
 function normalizeText(value) {
   return String(value || '').trim().replace(/\s+/g, ' ');
 }
@@ -27,6 +36,7 @@ function toSessionUser(account) {
     accountId: account.ma_tai_khoan,
     username: account.ten_dang_nhap,
     role: account.vai_tro,
+    status: account.trang_thai,
     roleLabel: ROLE_LABELS[account.vai_tro] || account.vai_tro,
     fullName: account.ho_va_ten,
     phone: account.sdt || null,
@@ -80,6 +90,7 @@ function isBcryptHash(value) {
 async function verifyPassword(password, storedPassword) {
   if (typeof storedPassword !== 'string' || !storedPassword) return false;
   if (isBcryptHash(storedPassword)) {
+    if (Buffer.byteLength(password, 'utf8') > 72) return false;
     return bcrypt.compare(password, storedPassword);
   }
 
@@ -100,30 +111,105 @@ async function authenticate({ username: rawUsername, password: rawPassword }) {
     throw new AppError('Tên đăng nhập hoặc mật khẩu không đúng.', 401, 'INVALID_CREDENTIALS');
   }
 
-  if (account.trang_thai === 'Bi khoa') {
-    throw new AppError('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.', 403, 'ACCOUNT_LOCKED');
-  }
-
   const isValid = await verifyPassword(password, account.mat_khau);
   if (!isValid) {
     throw new AppError('Tên đăng nhập hoặc mật khẩu không đúng.', 401, 'INVALID_CREDENTIALS');
   }
 
+  if (account.trang_thai !== 'Hoat dong') {
+    throw new AppError('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.', 403, 'ACCOUNT_LOCKED');
+  }
+  let verifiedCredential = account.mat_khau;
   const isLegacyPlainText = !isBcryptHash(account.mat_khau);
   if (isLegacyPlainText && Buffer.byteLength(password, 'utf8') <= 72) {
     const upgradedHash = await hashPassword(password);
-    await authRepository.updatePasswordHash(account.ma_tai_khoan, upgradedHash, { onlyLegacy: true });
+    await authRepository.upgradePassword(account.ma_tai_khoan, upgradedHash, account.mat_khau);
+    verifiedCredential = upgradedHash;
   }
 
   const latest = await authRepository.findAccountById(account.ma_tai_khoan);
-  if (!latest) {
+  if (!latest || (latest.mat_khau !== verifiedCredential && !await verifyPassword(password, latest.mat_khau))) {
     throw new AppError('Tên đăng nhập hoặc mật khẩu không đúng.', 401, 'INVALID_CREDENTIALS');
   }
-  if (latest.trang_thai === 'Bi khoa') {
+  if (latest.trang_thai !== 'Hoat dong') {
     throw new AppError('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.', 403, 'ACCOUNT_LOCKED');
   }
 
-  return toSessionUser(latest);
+  return { ...toSessionUser(latest), credentialVersion: credentialVersion(latest) };
+}
+
+function validateContact(fullName, phone) {
+  if (fullName.length < 2 || fullName.length > 100 || /\p{Cc}/u.test(fullName)) {
+    throw new AppError('Họ và tên phải có từ 2 đến 100 ký tự.', 422, 'INVALID_FULL_NAME');
+  }
+  if (!PHONE_PATTERN.test(phone)) {
+    throw new AppError('Số điện thoại phải bắt đầu bằng 0 và có 10 hoặc 11 chữ số.', 422, 'INVALID_PHONE');
+  }
+}
+
+function profileVersion(user) {
+  return crypto.createHmac('sha256', session.secret)
+    .update(JSON.stringify(['profile', user.accountId, user.customerId, user.fullName, user.phone]))
+    .digest('base64url');
+}
+
+function requireCustomer(user) {
+  if (user?.role !== 'Khach hang' || !user.customerId || user.status !== 'Hoat dong') {
+    throw new AppError('Không thể cập nhật tài khoản này.', 403, 'FORBIDDEN');
+  }
+}
+
+async function updateProfile(user, version, payload) {
+  requireCustomer(user);
+  const fullName = typeof payload.fullName === 'string' ? normalizeText(payload.fullName.normalize('NFC')) : '';
+  const phone = typeof payload.phone === 'string' ? payload.phone.trim() : '';
+  validateContact(fullName, phone);
+  const changed = fullName !== user.fullName || phone !== user.phone;
+  if (payload.profileVersion !== profileVersion(user)
+    || (changed && !await authRepository.saveProfile(user, fullName, phone, account =>
+      credentialVersion(account) === version))) {
+    throw new AppError('Thông tin đã thay đổi. Hãy tải lại hồ sơ trước khi chỉnh sửa.', 409, 'STALE_PROFILE');
+  }
+  return { changed, user: { ...user, fullName, phone } };
+}
+
+// Per account across sessions within this server. Reserve before any await
+// so concurrent submissions cannot all pass the same limit.
+const attempts = new Map();
+function reserveAttempt(accountId) {
+  if (!attempts.has(accountId)) {
+    attempts.set(accountId, 0);
+    setTimeout(() => attempts.delete(accountId), 15 * 60_000).unref();
+  }
+  const count = attempts.get(accountId);
+  if (count >= 5) {
+    throw new AppError('Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 15 phút.', 429, 'RATE_LIMIT');
+  }
+  attempts.set(accountId, count + 1);
+}
+
+async function changePassword(user, version, { currentPassword, newPassword, confirmPassword }) {
+  requireCustomer(user);
+  if (!currentPassword || typeof currentPassword !== 'string') {
+    throw new AppError('Vui lòng nhập mật khẩu hiện tại.', 422, 'WRONG_PASSWORD');
+  }
+  validatePassword(typeof newPassword === 'string' ? newPassword : '');
+  if (newPassword !== confirmPassword) {
+    throw new AppError('Mật khẩu xác nhận không khớp.', 422, 'PASSWORD_MISMATCH');
+  }
+  if (currentPassword === newPassword) {
+    throw new AppError('Mật khẩu mới phải khác mật khẩu hiện tại.', 422, 'PASSWORD_REUSED');
+  }
+  reserveAttempt(user.accountId);
+  const account = await authRepository.findAccountById(user.accountId);
+  const stale = new AppError('Tài khoản đã thay đổi. Vui lòng đăng nhập lại.', 409, 'STALE_ACCOUNT');
+  if (account?.trang_thai !== 'Hoat dong' || account.vai_tro !== 'Khach hang'
+    || account.ma_khach_hang !== user.customerId || credentialVersion(account) !== version) throw stale;
+  if (!await verifyPassword(currentPassword, account.mat_khau)) {
+    throw new AppError('Mật khẩu hiện tại không đúng.', 422, 'WRONG_PASSWORD');
+  }
+  const nextHash = await hashPassword(newPassword);
+  if (!await authRepository.changePasswordAndRevoke(user, account.mat_khau, nextHash)) throw stale;
 }
 
 async function registerCustomer(payload) {
@@ -140,13 +226,7 @@ async function registerCustomer(payload) {
     throw new AppError('Mật khẩu xác nhận không khớp.', 422, 'PASSWORD_MISMATCH');
   }
 
-  if (fullName.length < 2 || fullName.length > 100) {
-    throw new AppError('Họ và tên phải có từ 2 đến 100 ký tự.', 422, 'INVALID_FULL_NAME');
-  }
-
-  if (!PHONE_PATTERN.test(phone)) {
-    throw new AppError('Số điện thoại phải bắt đầu bằng 0 và có 10 hoặc 11 chữ số.', 422, 'INVALID_PHONE');
-  }
+  validateContact(fullName, phone);
 
   if (await authRepository.usernameExists(username)) {
     throw new AppError('Tên đăng nhập đã được sử dụng.', 409, 'USERNAME_EXISTS');
@@ -191,13 +271,15 @@ async function getSessionState(accountId) {
 
   return {
     user: toSessionUser(account),
+    credentialVersion: credentialVersion(account),
     status: account.trang_thai,
-    isLocked: account.trang_thai === 'Bi khoa',
+    isLocked: account.trang_thai !== 'Hoat dong',
   };
 }
 
-async function withActiveAccountLock(accountId, callback) {
-  return authRepository.withActiveAccountLock(accountId, callback);
+async function withActiveAccountLock(identity, callback) {
+  return authRepository.withActiveAccountLock(identity.accountId, account =>
+    callback(account && credentialVersion(account) === identity.credentialVersion ? account : null));
 }
 
 async function getStatus() {
@@ -205,6 +287,10 @@ async function getStatus() {
 }
 
 module.exports = {
+  changePassword,
+  profileVersion,
+  updateProfile,
+  requireCustomer,
   authenticate,
   getCurrentUser,
   getSessionState,

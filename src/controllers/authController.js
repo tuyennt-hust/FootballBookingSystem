@@ -48,6 +48,34 @@ function registerViewData(overrides = {}) {
   };
 }
 
+const errorFields = {
+  INVALID_FULL_NAME: 'fullName',
+  INVALID_PHONE: 'phone',
+  WRONG_PASSWORD: 'currentPassword',
+  INVALID_PASSWORD: 'newPassword',
+  PASSWORD_REUSED: 'newPassword',
+  PASSWORD_MISMATCH: 'confirmPassword',
+};
+
+function renderAccount(req, res, section, error) {
+  const user = req.user;
+  if (section !== 'profile') authService.requireCustomer(user);
+  const formData = {
+    fullName: user.fullName, phone: user.phone || '', profileVersion: authService.profileVersion(user),
+  };
+  if (error && section === 'edit' && error.code !== 'STALE_PROFILE') {
+    for (const key of Object.keys(formData)) {
+      formData[key] = typeof req.body?.[key] === 'string' ? req.body[key] : '';
+    }
+  }
+  return res.status(error?.status || 200).render('auth/profile', {
+    title: section === 'security' ? 'Bảo mật' : 'Thông tin cá nhân',
+    pageDescription: 'Quản lý tài khoản đang đăng nhập.',
+    user, section, formData,
+    errors: error ? { [errorFields[error.code] || 'form']: error.message } : {},
+  });
+}
+
 module.exports = {
   showLogin(req, res) {
     return res.render('auth/login', loginViewData(req));
@@ -63,17 +91,18 @@ module.exports = {
       const user = await authService.authenticate(req.body);
       await regenerateSession(req);
 
-      const outcome = await authService.withActiveAccountLock(user.accountId, async (lockedAccount) => {
+      const outcome = await authService.withActiveAccountLock(user, async (lockedAccount) => {
         if (!lockedAccount) {
           return { ok: false, reason: 'missing' };
         }
-        if (lockedAccount.trang_thai === 'Bi khoa') {
+        if (lockedAccount.trang_thai !== 'Hoat dong') {
           return { ok: false, reason: 'locked' };
         }
 
         const freshUser = authService._private.toSessionUser(lockedAccount);
         req.session.csrfToken = createCsrfToken();
         req.session.user = freshUser;
+        req.session.credentialVersion = user.credentialVersion;
         setFlash(req, 'success', `Đăng nhập thành công. Xin chào ${freshUser.fullName}!`);
         await saveSession(req);
         return { ok: true, user: freshUser };
@@ -131,26 +160,32 @@ module.exports = {
     }
   },
 
-  async profile(req, res, next) {
+  profile: (req, res) => renderAccount(req, res, 'profile'),
+  edit: (req, res) => renderAccount(req, res, 'edit'),
+  security: (req, res) => renderAccount(req, res, 'security'),
+
+  async updateProfile(req, res, next) {
     try {
-      const user = req._sessionUserVerified && req.user
-        ? req.user
-        : await authService.getCurrentUser(req.session.user.accountId);
-
-      if (!user) {
-        await destroySession(req);
-        clearSessionCookie(req, res, config);
-        return res.redirect('/dang-nhap?sessionExpired=1');
-      }
-
-      req.session.user = user;
-
-      return res.render('auth/profile', {
-        title: 'Tài khoản của tôi',
-        pageDescription: 'Thông tin tài khoản đang đăng nhập.',
-        user,
-      });
+      const result = await authService.updateProfile(req.user, req.session.credentialVersion, req.body || {});
+      req.session.user = result.user;
+      setFlash(req, 'success', result.changed ? 'Đã cập nhật thông tin cá nhân.' : 'Thông tin không thay đổi.');
+      await saveSession(req);
+      return res.redirect('/tai-khoan');
     } catch (error) {
+      if (error.expose && [409, 422].includes(error.status)) return renderAccount(req, res, 'edit', error);
+      return next(error);
+    }
+  },
+
+  async changePassword(req, res, next) {
+    try {
+      await authService.changePassword(req.user, req.session.credentialVersion, req.body || {});
+      await regenerateSession(req);
+      setFlash(req, 'success', 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.');
+      await saveSession(req);
+      return res.redirect('/dang-nhap?passwordChanged=1');
+    } catch (error) {
+      if (error.expose && [409, 422, 429].includes(error.status)) return renderAccount(req, res, 'security', error);
       return next(error);
     }
   },

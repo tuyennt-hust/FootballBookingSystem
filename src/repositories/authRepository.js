@@ -72,24 +72,12 @@ async function registerCustomer({ username, passwordHash, fullName, phone }) {
   });
 }
 
-async function updatePasswordHash(accountId, passwordHash, { onlyLegacy = false } = {}) {
-  if (onlyLegacy) {
-    await db.query(
-      `UPDATE tai_khoan
-       SET mat_khau = $2
-       WHERE ma_tai_khoan = $1
-         AND mat_khau !~ '^\\$2[aby]\\$'
-         AND trang_thai <> 'Bi khoa'`,
-      [accountId, passwordHash],
-    );
-    return;
-  }
-
+async function upgradePassword(accountId, passwordHash, previous) {
   await db.query(
     `UPDATE tai_khoan
      SET mat_khau = $2
-     WHERE ma_tai_khoan = $1`,
-    [accountId, passwordHash],
+     WHERE ma_tai_khoan = $1 AND mat_khau = $3 AND trang_thai = 'Hoat dong'`,
+    [accountId, passwordHash, previous],
   );
 }
 
@@ -102,16 +90,50 @@ async function withActiveAccountLock(accountId, callback) {
       [accountId],
     );
     const account = result.rows[0] || null;
-    return callback(account);
+    return callback(account, client);
+  });
+}
+
+async function saveProfile(user, fullName, phone, matchesCredential) {
+  return withActiveAccountLock(user.accountId, async (account, client) => {
+    if (account?.trang_thai !== 'Hoat dong' || account.vai_tro !== 'Khach hang'
+      || !matchesCredential(account)) return false;
+    const result = await client.query(
+      `UPDATE khach_hang SET ho_va_ten = $3, sdt = $4
+       WHERE ma_tai_khoan = $1 AND ma_khach_hang = $2
+         AND ho_va_ten = $5 AND NULLIF(sdt, '') IS NOT DISTINCT FROM $6::varchar`,
+      [user.accountId, user.customerId, fullName, phone, user.fullName, user.phone],
+    );
+    return result.rowCount === 1;
+  });
+}
+
+async function changePasswordAndRevoke(user, previous, nextHash) {
+  return db.withTransaction(async client => {
+    const locked = await client.query(
+      `SELECT 1 FROM tai_khoan tk JOIN khach_hang kh USING (ma_tai_khoan)
+       WHERE tk.ma_tai_khoan = $1 AND kh.ma_khach_hang = $2
+         AND tk.trang_thai = 'Hoat dong' AND tk.vai_tro = 'Khach hang'
+         AND tk.mat_khau = $3
+       FOR UPDATE OF tk, kh`,
+      [user.accountId, user.customerId, previous],
+    );
+    if (!locked.rowCount) return false;
+    await client.query('UPDATE tai_khoan SET mat_khau = $2 WHERE ma_tai_khoan = $1',
+      [user.accountId, nextHash]);
+    await client.query("DELETE FROM web_session WHERE sess->'user'->>'accountId' = $1", [user.accountId]);
+    return true;
   });
 }
 
 module.exports = {
+  changePasswordAndRevoke,
+  saveProfile,
   findAccountById,
   findAccountByUsername,
   healthCheck: db.healthCheck,
   registerCustomer,
-  updatePasswordHash,
+  upgradePassword,
   usernameExists,
   withActiveAccountLock,
 };

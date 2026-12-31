@@ -57,7 +57,7 @@ async function resolveActiveUser(req, res, next) {
 
   try {
     const state = await authService.getSessionState(sessionUser.accountId);
-    if (!state) {
+    if (!state || state.credentialVersion !== req.session.credentialVersion) {
       await invalidateSessionAndRespond(req, res, {
         apiStatus: 401,
         apiCode: 'UNAUTHORIZED',

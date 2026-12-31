@@ -5,6 +5,7 @@ const SENSITIVE_PREFIXES = [
   '/chu-san',
   '/admin',
   '/api/auth/me',
+  '/api/customers',
   '/api/auth/csrf',
   '/api/bookings',
   '/api/owners',
@@ -13,6 +14,7 @@ const SENSITIVE_PREFIXES = [
 ];
 
 function isSensitivePath(pathname = '') {
+  pathname = pathname.toLowerCase();
   return SENSITIVE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 

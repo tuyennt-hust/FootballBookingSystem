@@ -20,7 +20,7 @@ function redactText(value) {
 
   const cookieNames = buildCookieNameAlternation();
   const keyAlternation = [
-    '(?:old_?|new_?|confirm_?)?password',
+    '(?:old_?|current_?|new_?|confirm_?)?password',
     'passwd',
     'pwd',
     'mat_khau',
