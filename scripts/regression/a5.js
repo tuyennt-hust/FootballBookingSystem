@@ -71,6 +71,34 @@ async function login(username, pw = password) {
   return session;
 }
 
+// Inject a failure after both writes, before COMMIT. This isolated server has
+// no parallel clients during the fault. Exercise the real rollback and HTTP path.
+async function checkPasswordRollback(session, credentials) {
+  const original = db.withTransaction;
+  let reachedCommit = false;
+  try {
+    db.withTransaction = work => original(async client => {
+      const changed = await work(client);
+      const result = await client.query(
+        "SELECT 1 FROM web_session WHERE sess->'user'->>'accountId' = 'TK_A5_LEG'",
+      );
+      reachedCommit = changed === true && result.rowCount === 0;
+      throw new Error('A5 simulated pre-commit failure');
+    });
+    const response = await req(session, '/tai-khoan/bao-mat', {
+      body: { ...credentials, _csrf: session.token },
+    });
+    assert(reachedCommit);
+    assert.equal(response.status, 500);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert(!response.text.includes(credentials.newPassword));
+  } finally {
+    db.withTransaction = original;
+  }
+  assert.equal((await req(session, '/api/auth/me')).status, 200);
+  console.log('PASS A5 pre-commit failure rolls back credential change and session deletion');
+}
+
 async function checkCustomerUpdates(username, currentPassword) {
   const { rows: [other] } = await db.query(
     `SELECT ten_dang_nhap FROM tai_khoan JOIN khach_hang USING (ma_tai_khoan)
@@ -85,6 +113,8 @@ async function checkCustomerUpdates(username, currentPassword) {
   assert.equal((await req(first, '/api/customers/summary')).headers.get('cache-control'), 'no-store');
   assert.equal((await req(first, edit, { body: {} })).status, 403);
   const page = await req(first, edit);
+  assert.equal(page.headers.get('cache-control'), 'no-store');
+  assert.equal((await req(first, security)).headers.get('cache-control'), 'no-store');
   const profileVersion = page.text.match(/name="profileVersion" value="([^"]+)"/)?.[1];
   assert(profileVersion);
   const payload = {
@@ -101,25 +131,46 @@ async function checkCustomerUpdates(username, currentPassword) {
   assert.equal(home.headers.get('cache-control'), 'no-store');
   assert(home.text.includes(updated.fullName), 'public header must refresh another session after editing');
   assert.equal('credentialVersion' in updated, false);
-  const newPassword = randomBytes(20).toString('hex');
+  const newPassword = randomBytes(20).toString('hex') + 'á'.repeat(16);
+  assert.equal(Buffer.byteLength(newPassword), 72);
   const credentials = { currentPassword, newPassword, confirmPassword: newPassword };
   assert.equal((await req(first, security, { body: credentials })).status, 403);
   const failed = await req(first, security, { body: { ...credentials, _csrf: first.token, currentPassword: 'bad' } });
   assert.equal(failed.status, 422);
   assert(!failed.text.includes(newPassword));
+  await checkPasswordRollback(first, credentials);
+  // Snapshot synthetic sessions in memory to simulate delayed session store
+  // writes arriving after the credential change. Never log these rows.
+  const sessionSql = "SELECT sid, sess, expire FROM web_session WHERE sess->'user'->>'accountId' = 'TK_A5_LEG'";
+  const snapshot = await db.query(sessionSql);
+  assert(snapshot.rowCount >= 3);
   const cookies = sessions.map(s => s.cookie);
   const results = await Promise.all(sessions.map(s =>
     req(s, security, { body: { ...credentials, _csrf: s.token } })));
   assert.deepEqual(results.map(r => r.status).sort(), [302, 409]);
   assert.equal(results.find(r => r.status === 302).headers.get('location'), '/dang-nhap?passwordChanged=1');
+  assert.equal((await db.query(sessionSql)).rowCount, 0);
+  for (const row of snapshot.rows) {
+    await db.query('INSERT INTO web_session (sid, sess, expire) VALUES ($1, $2, $3)',
+      [row.sid, row.sess, row.expire]);
+  }
   for (const cookie of cookies) assert.equal((await req({ cookie }, '/api/auth/me')).status, 401);
+  const stalePage = await req(spectator, '/tai-khoan');
+  assert.equal(stalePage.status, 302);
+  assert.equal(stalePage.headers.get('location'), '/dang-nhap?sessionExpired=1');
+  console.log('PASS A5 late session writes cannot authorize HTML or API requests');
   assert.equal((await req(unrelated, '/api/auth/me')).status, 200);
   const old = {};
   const rejected = await req(old, '/dang-nhap', {
     body: { username, password: currentPassword, _csrf: await getLoginCsrf(old) },
   });
   assert.equal(rejected.status, 401);
+  const oversized = {};
+  assert.equal((await req(oversized, '/dang-nhap', {
+    body: { username, password: newPassword + 'a', _csrf: await getLoginCsrf(oversized) },
+  })).status, 401);
   const fresh = await login(username, newPassword);
+  console.log('PASS A5 72-byte UTF-8 credential accepted, 73-byte prefix extension rejected');
   await db.query("UPDATE tai_khoan SET trang_thai = NULL WHERE ma_tai_khoan = 'TK_A5_LEG'");
   assert.equal((await req(fresh, '/api/auth/me')).status, 403);
   const inactive = {};

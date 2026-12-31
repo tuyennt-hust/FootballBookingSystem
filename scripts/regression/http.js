@@ -173,11 +173,32 @@ async function browserBaseline(sessions, slot, post) {
         await context.addCookies([{name,value,url:origin}]);
       }
       const page = await context.newPage();
-      for (const width of [320,390,768,1440]) {
+      const widths = role === 'customer' ? [320,390,768,820,1023,1024,1440] : [320,390,768,1440];
+      for (const width of widths) {
         await page.setViewportSize({width,height:900});
         const response = await page.goto(origin+route);
         assert.equal(response.status(),200);
         assert.equal(page.url(),origin+route);
+        if (role === 'customer') {
+          // A broken year or a detached currency sign does not cause page overflow.
+          const historyLayout = await page.evaluate(async () => {
+            await document.fonts.ready;
+            const dates = document.querySelectorAll('.fb-history-table time');
+            const fragments = document.querySelectorAll('.fb-history-date, .fb-history-time, .fb-history-amount');
+            const split = [...fragments].filter(element => {
+              const range = document.createRange();
+              range.selectNodeContents(element);
+              const rects = [...range.getClientRects()];
+              return rects.length === 0 || rects.some(rect => rect.top >= rects[0].bottom);
+            });
+            return {
+              hasRows: dates.length > 0 && fragments.length >= dates.length * 2,
+              overflow: document.documentElement.scrollWidth > innerWidth,
+              split: split.map(element => element.textContent),
+            };
+          });
+          assert.deepEqual(historyLayout, { hasRows: true, overflow: false, split: [] }, 'history at ' + width);
+        }
         const file = role+'-'+width+'.png';
         await page.screenshot({path:path.join(out,file),fullPage:true});
         records.push({role,route,width,status:response.status(),file});
@@ -317,8 +338,10 @@ async function verifyReadOnlyServices(customer, id) {
 
 async function verifyInvoiceStates(customer, id, post) {
   const url = '/api/payments/' + id;
+  const history = () => request(customer, '/lich-su-dat-san?q=' + id, 200);
   const service = { serviceId: 'DV01', quantity: 1 };
   await db.query('UPDATE dat_san SET trang_thai_dat=NULL WHERE ma_dat_san=$1', [id]);
+  assert.match(await history(), /Không xác định/);
   await verifyReadOnlyServices(customer, id);
   assert.doesNotMatch(await request(customer, '/dat-san/' + id + '/hoa-don', 200), /data-open="(pay|cancel)"/);
   await post(customer, url + '/services', 409, service);
@@ -330,11 +353,13 @@ async function verifyInvoiceStates(customer, id, post) {
   await post(customer, url + '/pay', 409);
   await post(customer, '/api/bookings/' + id + '/cancel', 409);
   assert.equal((await request(customer, url, 200)).invoice.tong_tien, null);
+  assert.match(await history(), /Cần kiểm tra/);
   await db.query('UPDATE thanh_toan SET tong_tien=tong_tien_san+tong_tien_dich_vu WHERE ma_dat_san=$1', [id]);
   await db.query('UPDATE thanh_toan SET trang_thai_thanh_toan=NULL WHERE ma_dat_san=$1', [id]);
   await verifyReadOnlyServices(customer, id);
   const unknown = await request(customer, url, 200);
   assert.equal(unknown.invoice.paymentStatus.key, 'unknown');
+  assert.match(await history(), /Cần kiểm tra/);
   assert.equal(unknown.actionState.canPay, false);
   assert.equal(unknown.actionState.canEditServices, false);
   const page = await request(customer, '/dat-san/' + id + '/hoa-don', 200);
@@ -344,6 +369,7 @@ async function verifyInvoiceStates(customer, id, post) {
   for (const status of [409, 404]) {
     if (status === 404) {
       await db.query('DELETE FROM thanh_toan WHERE ma_dat_san=$1', [id]);
+      assert.match(await history(), /Chưa có hóa đơn/);
       await request(customer, url, 404);
       await request(customer, '/dat-san/' + id + '/hoa-don', 404);
       await request(customer, '/dat-san/' + id + '/dich-vu', 404);
@@ -420,6 +446,9 @@ async function verifyServiceForms(customer, id, setPrice) {
   const fields = { expectedVersion: confirm.match(/name="expectedVersion" value="(\d+)"/)[1], expectedQuantity: '21', expectedAmount: '212000', expectedTotal: '452000' };
   await submitForm(customer, remove, fields, 409);
   assert.deepEqual(await snapshot(), { tong_tien: '452000.00', tong_tien_dich_vu: '212000.00', lines: 2 });
+  for (const route of ['/lich-su-dat-san?q=' + id, '/dat-san/' + id, '/dat-san/' + id + '/hoa-don']) {
+    assert.match(await request(customer, route, 200), /452\.000\s*₫/u);
+  }
   assert.equal(await submitForm(customer, remove, { ...fields, confirmed: '1' }, 302), path);
   assert.deepEqual(await snapshot(), empty);
   console.log('PASS service forms without JS, stale preview and removal, exact two-rate 212000 deduction');
