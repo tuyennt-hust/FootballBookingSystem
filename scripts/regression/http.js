@@ -654,6 +654,39 @@ async function exercise() {
   const other = await login(fixture.customers[1]);
   const owner = await login(fixture.owner);
   const admin = await login(fixture.admin);
+  for (const route of ['dashboard', 'statistics', 'bookings', 'invoices']) {
+    const url = '/api/admin/' + route;
+    await request({}, url, 401);
+    await request(customer, url, 403);
+    await request(owner, url, 403);
+    const result = await request(admin, url, 200);
+    if (route === 'statistics') {
+      assert.deepEqual(Object.keys(result).sort(), [
+        'areas', 'cancellation', 'monthly', 'pitches', 'segmentCounts', 'services', 'topCustomers',
+      ]);
+      assert.deepEqual(Object.keys(result.cancellation).sort(), ['cancelled', 'rate', 'total']);
+      assert.equal(typeof result.cancellation.rate, 'number');
+      assert(result.monthly.length && result.topCustomers.length);
+      for (const row of result.monthly) {
+        assert.match(row.thang, /^\d{4}-\d\d-01$/);
+        assert.equal(typeof row.so_luot_dat, 'string');
+        assert.equal(typeof row.tong_doanh_thu, 'number');
+      }
+      for (const row of result.topCustomers) {
+        assert.deepEqual(Object.keys(row).sort(), ['ho_va_ten', 'ma_khach_hang', 'tong_chi_tieu', 'xep_hang']);
+        assert.equal(typeof row.xep_hang, 'string');
+        assert.equal(typeof row.tong_chi_tieu, 'number');
+      }
+    } else if (route === 'dashboard') {
+      assert.deepEqual(Object.keys(result).sort(), [
+        'recentBookings', 'recentPayments', 'revenueAreas', 'review', 'roleCounts', 'stats',
+      ]);
+    } else {
+      assert(Array.isArray(result[route]));
+      assert.equal(typeof result.pagination.totalItems, 'number');
+    }
+  }
+  console.log('PASS admin reporting API shapes, anonymous and cross-role denial');
   for (const [route, session] of [
     ['auth', {}], ['bookings', {}], ['customers', {}], ['payments', {}],
     ['pitches', {}], ['owners', owner], ['admin', admin],

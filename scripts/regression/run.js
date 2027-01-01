@@ -31,7 +31,7 @@ function identify() {
 
 function sql(database, command) {
   identify();
-  assert([db, user+'_edge', user+'_mig', user+'_big', user+'_guards', user+'_ops',
+  assert([db, user+'_edge', user+'_mig', user+'_big', user+'_guards', user+'_ops', user+'_reports',
     ...Array.from({length:6}, (_,i)=>user+'_s'+i)].includes(database));
   return docker(['exec','-i',id,'psql','-XAtq','-v','ON_ERROR_STOP=1','-U',user,'-d',database],
     "SELECT 1 / ((current_user = '"+user+"' AND current_database() = '"+database+
@@ -73,6 +73,9 @@ function run() {
   npm('run','check');
   npm('run','db:check');
   child('scripts/regression/finance.js');
+  sql(db,'CREATE DATABASE '+user+'_reports');
+  sql(user+'_reports',init);
+  child('scripts/regression/reporting.js', 'demo');
   sql(db,'CREATE DATABASE '+user+'_ops');
   sql(user+'_ops',init);
   child('scripts/regression/operations.js');
@@ -119,6 +122,7 @@ function run() {
   sql(db,'CREATE DATABASE '+user+'_guards');
   sql(user+'_guards',init);
   child('scripts/regression/a2.js');
+  child('scripts/regression/reporting.js', 'large');
   child('scripts/regression/pagination.js', 'demo');
   child('scripts/regression/pagination.js', 'large');
   child('scripts/regression/a3.js');
