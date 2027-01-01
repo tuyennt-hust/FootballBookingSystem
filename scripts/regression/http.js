@@ -654,6 +654,20 @@ async function exercise() {
   const other = await login(fixture.customers[1]);
   const owner = await login(fixture.owner);
   const admin = await login(fixture.admin);
+  for (const [url, actor, forbidden] of [['/admin/thong-ke', admin, owner], ['/chu-san/bao-cao', owner, admin]]) {
+    await request({}, url, 302);
+    await request(customer, url, 403);
+    await request(forbidden, url, 403);
+    await request(actor, url + '?ownerId=CS01', 400);
+    await request(actor, url + '?from=2026-02-29', 400);
+    await request(actor, url + '?from=2026-01-01&from=2026-02-01', 400);
+    const html = await request(actor, url + '?detail=cancelled', 200);
+    assert.match(html, /id="records"/);
+    assert.match(html, /id="cancellation"/);
+    assert.equal(html.includes('id="customers"'), actor === admin);
+    const paid = await request(actor, url + '?basis=paid', 200);
+    assert.doesNotMatch(paid, /id="cancellation"/);
+  }
   for (const route of ['dashboard', 'statistics', 'bookings', 'invoices']) {
     const url = '/api/admin/' + route;
     await request({}, url, 401);

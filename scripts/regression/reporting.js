@@ -15,6 +15,8 @@ const database = DB_USER + (large ? '_big' : '_reports');
 process.env.DB_NAME = database;
 
 const db = require('../../src/config/database');
+const { getReport } = require('../../src/services/analyticsService');
+const manager = { role: 'Admin' };
 const admin = require('../../src/repositories/adminRepository');
 const service = require('../../src/services/adminService');
 const { getFinancialSummary } = require('../../src/repositories/reporting');
@@ -103,6 +105,10 @@ async function ranking() {
     SELECT 'RANK'||i, DATE '2025-12-25'+i, 'S01', 'KH'||lpad(i::text,2,'0'), 'KG01'
     FROM generate_series(1,11) AS g(i)`);
   const pending = await compare('pending only');
+  const boundary = await getReport(manager, { from:'2025-12-31', to:'2026-01-01' });
+  assert.equal(boundary.total, 2);
+  assert.equal(boundary.cancellation.rate, 0);
+  assert.equal((await getReport(manager, { from:'2024-02-29', to:'2024-02-29' })).cancellation.rate, null);
   assert.equal(pending.cancellation.ty_le_huy_phan_tram, '0.00');
   await rows("UPDATE dat_san SET trang_thai_dat='Da xac nhan'");
   const unpaid = await compare('no paid invoices');
@@ -184,6 +190,12 @@ async function concurrentWrites() {
     reader.release();
   }
   const paid = await compare('payment with two historical prices');
+  const [event] = await rows(`SELECT (thoi_diem_thanh_toan AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text AS day
+    FROM v_doi_soat_hoa_don WHERE financial_state='paid'`);
+  const collected = await getReport(manager, { basis:'paid', from:event.day, to:event.day, detail:'paid' });
+  assert.equal(collected.income, '452000.00');
+  assert.equal(collected.extras, '212000.00');
+  assert.equal(collected.records[0].paid_day, event.day);
   assert.equal(paid.services.length, 1);
   assert.equal(paid.services[0].so_don_su_dung, '1');
   assert.equal(paid.services[0].tong_so_luong_ban, '21');
@@ -204,6 +216,38 @@ async function concurrentWrites() {
   console.log('PASS reports during creation, cancellation, confirmation, services, payment, rollback and locking');
 }
 
+async function analytics() {
+  const june = { from: '2026-06-01', to: '2026-06-30' };
+  const report = await getReport(manager, { ...june, detail: 'cancelled' });
+  assert.equal(report.income, '47794000.00');
+  assert.deepEqual(report.cancellation, { total: 120, cancelled: 18, rate: 15 });
+  assert.equal(report.unpaid, 23);
+  assert.equal(report.undated, 69);
+  const more = await getReport(manager, { ...june, detail: 'cancelled', page: '2' });
+  assert.deepEqual(report.cancellation, more.cancellation);
+  const ids = [...report.records, ...more.records].map(r => r.ma_dat_san);
+  assert.deepEqual(ids.sort(), (await rows("SELECT ma_dat_san FROM dat_san WHERE trang_thai_dat='Da huy'")).map(r => r.ma_dat_san).sort());
+  const cash = await getReport(manager, { ...june, basis: 'paid' });
+  assert.equal(cash.total, 0);
+  assert.equal(cash.undated, 69);
+  assert.equal(cash.income, null);
+  const owner = { role: 'Chu san', ownerId: 'CS01' };
+  const dashboard = await getReport(owner, { ...june, detail: 'all' });
+  const allowed = await rows("SELECT ma_san FROM san_bong WHERE ma_chu_san='CS01'");
+  const pitches = allowed.map(p => p.ma_san);
+  assert.deepEqual(dashboard.options.map(p => p.ma_san).sort(), pitches.sort());
+  assert.ok(dashboard.records.every(r => pitches.includes(r.ma_san)));
+  assert.equal(dashboard.demand.reduce((n,r) => n+r.bookings,0), dashboard.total);
+  assert.equal(dashboard.topCustomers.length + dashboard.customerSegments.length, 0);
+  assert.equal(dashboard.income, (await getFinancialSummary({ ...period, ownerId: owner.ownerId })).paid_revenue);
+  const foreign = report.options.find(p => !pitches.includes(p.ma_san));
+  await assert.rejects(getReport(owner, { pitch: foreign.ma_san }), { status: 404 });
+  const single = await getReport(owner, { pitch: pitches[0], detail:'all' });
+  assert.ok(single.records.every(r => r.ma_san === pitches[0]));
+  assert.equal(single.total, (await rows('SELECT COUNT(*)::int AS n FROM dat_san WHERE ma_san=$1',[pitches[0]]))[0].n);
+  console.log('PASS analytics scope, drill-down, historical dates and owner isolation');
+}
+
 async function run() {
   const guard = await rows("SELECT current_database() AS db, current_user AS role, current_setting('cluster_name') AS cluster");
   assert.deepEqual(guard, [{ db: database, role: DB_USER, cluster: DB_USER }]);
@@ -213,6 +257,7 @@ async function run() {
   assert.equal(summary.paid_revenue, large ? '1535196000.00' : '47794000.00');
   if (large) return concentrate();
   assert.equal(baseline.cancellation.ty_le_huy_phan_tram, '15.00');
+  await analytics();
   await anomalies();
   await ranking();
   await concurrentWrites();
