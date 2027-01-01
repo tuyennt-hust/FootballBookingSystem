@@ -13,7 +13,7 @@ const link = (detail, page = 1) => {
   if (page > 1) params.set('page', page);
   return path + '?' + params + (detail ? '#records' : '#summary');
 };
-const labels = { paid:'Đã thu', unpaid:'Phải thu', cancelled:'Đã hủy', all:'Tất cả đơn', confirmed:'Đã xác nhận', pending:'Chờ xác nhận' };
+const labels = { unknown:'Chưa phân loại', paid:'Đã thu', unpaid:'Phải thu', cancelled:'Đã hủy', all:'Tất cả đơn', confirmed:'Đã xác nhận', pending:'Chờ xác nhận' };
 const percent = value => value == null ? 'Không đủ cơ sở' : value.toLocaleString('vi-VN') + '%';
 const rate = cancellation.total ? percent(cancellation.rate) : 'Không đủ cơ sở';
 const cards = [['paid', cash ? 'Tiền có ngày thu xác định' : 'Doanh thu theo ngày đá', cash && !locals.paid && locals.undated ? 'Chưa có mốc thu' : formatMoney(locals.income ?? 0), (locals.paid ?? 0)+' đơn đã thu']];
@@ -40,10 +40,18 @@ const context = { link, labels, date, own, q, cash, percent };
         <option value="<%= pitch.ma_san %>" <%= q.pitch === pitch.ma_san ? 'selected' : '' %>><%= pitch.ma_san %> · <%= pitch.ten_san %></option>
       <% } %>
     </select></label>
-    <label>Từ ngày<input type="date" name="from" value="<%= q.from %>"></label>
-    <label>Đến ngày<input type="date" name="to" value="<%= q.to %>"></label>
+    <label>Từ ngày<input aria-describedby="an-range" type="date" name="from" value="<%= q.from %>"></label>
+    <label>Đến ngày<input aria-describedby="an-range" type="date" name="to" value="<%= q.to %>"></label>
     <button class="mg-btn" type="submit">Áp dụng</button><a href="<%= path %>">Đặt lại</a>
+    <p id="an-range">Chỉ chọn “Từ ngày” để xem từ mốc đó trở đi, hoặc “Đến ngày” để xem đến hết ngày đó. Chọn cả hai mốc tối đa 1.096 ngày.</p>
   </form>
+  <% if (cash && locals.undated > 0) { %>
+    <aside class="an-warning" aria-labelledby="an-coverage-title">
+      <h2 id="an-coverage-title">Dữ liệu ngày thanh toán chưa đầy đủ</h2>
+      <p>Trong toàn bộ lịch sử <%= q.pitch ? 'sân '+q.pitch : own ? 'các sân của bạn' : 'hệ thống' %>, có <b><%= undated %> hóa đơn</b> đã thanh toán chưa rõ ngày thu.
+        <%= q.from || q.to ? 'Không thể phân bổ các hóa đơn này vào kỳ cụ thể nên số tiền dưới đây không bao gồm chúng.' : 'Báo cáo theo ngày thanh toán không tính các hóa đơn này.' %></p>
+    </aside>
+  <% } %>
   <div id="summary" class="an-kpis mg-card">
     <% for (const [key, name, value, hint] of cards) { %>
       <a href="<%= link(key) %>"><span><%= name %></span><strong><%= value %></strong><small><%= hint %> ↗</small></a>
@@ -59,9 +67,20 @@ const context = { link, labels, date, own, q, cash, percent };
         <p><%= cancellation.total ? 'Tỷ lệ hủy trên tổng đơn theo ngày đá' : 'Chưa có đơn trong kỳ' %></p>
         <strong class="an-rate"><%= rate %></strong>
         <p><%= cancellation.cancelled %> đơn hủy / <%= cancellation.total %> đơn</p>
-        <% if (locals.distribution) for (const key of ['confirmed','pending','cancelled']) {
-          const stat = distribution[key]; %>
-          <a class="an-state" href="<%= link(key) %>"><span><%= labels[key] %></span><b><%= stat.count %></b><span><%= percent(stat.rate) %></span></a>
+        <% if (locals.bands && cancellation.total) { %>
+          <svg class="an-status-track" aria-hidden="true" viewBox="0 0 <%= cancellation.total %> 1" preserveAspectRatio="none">
+            <% for (const band of bands) { %>
+              <rect class="an-<%= band.key %>" x="<%= band.start %>" width="<%= band.count %>" height="1"/>
+            <% } %>
+          </svg>
+        <% } %>
+        <% for (const {key,count,rate} of locals.bands || []) { %>
+          <div class="an-state">
+            <% if (key === 'unknown') { %><span><%= labels[key] %></span><% } else { %>
+              <a href="<%= link(key) %>"><i class="an-<%= key %>" aria-hidden="true"></i><%= labels[key] %></a>
+            <% } %>
+            <b><%= count %></b><span><%= percent(rate) %></span>
+          </div>
         <% } %>
       </section>
     <% } %>
@@ -69,11 +88,13 @@ const context = { link, labels, date, own, q, cash, percent };
   <% if (own && !cash && demand.length) { %>
     <section class="mg-card an-panel">
       <h2>Nhu cầu theo khung giờ</h2>
-      <p>Tất cả đơn theo giờ bắt đầu, gồm cả đơn hủy. Số đơn không phản ánh số lượt đến sân.</p>
+      <p>Xếp theo giờ bắt đầu · Gồm đơn xác nhận, chờ và hủy. Chỉ hiển thị khung giờ có đơn.</p>
       <div class="an-slots">
         <% for (const slot of demand) { %>
-          <div><span><%= slot.starts %>–<%= slot.ends %></span> <b><%= slot.bookings %> đơn</b>
-            <meter min="0" max="<%= demand[0].bookings %>" value="<%= slot.bookings %>" aria-label="Số đơn lúc <%= slot.starts %>"></meter>
+          <div class="<%= slot.bookings === peakDemand ? 'an-peak' : '' %>">
+            <span><%= slot.starts %>–<%= slot.ends %></span> <b><%= slot.bookings %> đơn</b>
+            <% if (slot.bookings === peakDemand) { %><small>Nhiều đơn nhất</small><% } %>
+            <meter min="0" max="<%= peakDemand %>" value="<%= slot.bookings %>" aria-label="Số đơn lúc <%= slot.starts %>"></meter>
           </div>
         <% } %>
       </div>

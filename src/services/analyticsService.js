@@ -2,6 +2,7 @@ const AppError = require('../utils/AppError');
 const { requireOwner } = require('../utils/owner');
 const { parseDateInput } = require('../utils/dateTime');
 const { bookingDistribution } = require('../utils/reportingKpis');
+const { timeline, statusBands } = require('../utils/analyticsPresentation');
 const { snapshot } = require('../repositories/adminStatistics');
 
 function invalid(message) {
@@ -17,8 +18,11 @@ function filters(query) {
   if ((from && !parseDateInput(from)) || (to && !parseDateInput(to))) {
     invalid('Ngày không hợp lệ. Vui lòng kiểm tra lại lịch.');
   }
-  if (from && to && (from > to || Date.parse(to) - Date.parse(from) >= 1096 * 86400000)) {
-    invalid('Ngày bắt đầu phải trước hoặc trùng ngày kết thúc. Chọn tối đa 1.096 ngày.');
+  // ISO date-only strings parse as UTC midnight, independent of local DST.
+  if (from && to) {
+    const days = (Date.parse(to) - Date.parse(from)) / 86400000 + 1;
+    if (days < 1) invalid('Ngày bắt đầu phải trước hoặc trùng ngày kết thúc.');
+    if (days > 1096) invalid('Khi chọn cả hai mốc, khoảng báo cáo tối đa 1.096 ngày, tính cả hai đầu.');
   }
   if (!['play', 'paid'].includes(basis) ||
       !['', 'all', 'paid', 'unpaid', 'cancelled', 'confirmed', 'pending'].includes(detail) ||
@@ -44,6 +48,9 @@ async function getReport(user, query) {
   if (period.page > pages) invalid('Trang vượt quá số đơn trong kỳ.');
   return {
     ...row, owner, period, pages, distribution,
+    timeline: timeline(row.monthly, period),
+    bands: period.basis === 'play' ? statusBands(distribution) : [],
+    peakDemand: owner ? Math.max(0, ...row.demand.map(slot => slot.bookings)) : 0,
     segmentCounts: Object.fromEntries(row.customerSegments.map(r => [r.phan_loai, r.customers])),
     cancellation: { total, cancelled: cancelled.count, rate: cancelled.rate },
   };

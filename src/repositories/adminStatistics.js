@@ -96,7 +96,7 @@ function reportQuery(ownerId, period = {}) {
            to_char(kg.gio_ket_thuc, 'HH24:MI') AS ends, COUNT(*)::int AS bookings
     FROM ledger JOIN dat_san ds USING (ma_dat_san)
     JOIN khung_gio kg USING (ma_khung_gio)
-    GROUP BY kg.ma_khung_gio ORDER BY COUNT(*) DESC, kg.gio_bat_dau, kg.ma_khung_gio`) : 'ARRAY[]::json[]';
+    GROUP BY kg.ma_khung_gio ORDER BY kg.gio_bat_dau, kg.gio_ket_thuc, kg.ma_khung_gio`) : 'ARRAY[]::json[]';
   const extra = basis ? `
     ${demand} AS demand,
     ${reportRows(`SELECT ma_san, ten_san FROM san_bong ${directory} ORDER BY ten_san, ma_san`)} AS options,
