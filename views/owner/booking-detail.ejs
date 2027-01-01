@@ -1,68 +1,67 @@
-<section class="page-hero page-hero-compact owner-hero">
-  <div class="container page-hero-inner">
-    <div>
-      <span class="section-kicker section-kicker-light">Chi tiết đơn của chủ sân</span>
-      <h1><%= booking.ma_dat_san %></h1>
-      <p>Kiểm tra thông tin khách hàng, lịch sân và trạng thái hóa đơn trước khi xử lý đơn.</p>
-    </div>
-    <span class="booking-status-badge booking-status-badge-large <%= booking.bookingStatus.className %>"><%= booking.bookingStatus.label %></span>
-  </div>
-</section>
-
-<section class="section booking-detail-section">
-  <div class="container booking-detail-layout">
-    <div class="booking-detail-main">
-      <article class="booking-detail-card booking-detail-pitch-card">
-        <img src="<%= booking.imageUrl %>" alt="Ảnh <%= booking.ten_san %>">
-        <div>
-          <span class="section-kicker"><%= booking.ma_san %> · <%= booking.loai_san %></span>
-          <h2><%= booking.ten_san %></h2>
-          <p>⌖ <%= booking.dia_chi %></p>
-        </div>
-      </article>
-
-      <article class="booking-detail-card">
-        <div class="booking-detail-card-heading"><div><span class="section-kicker">Khách hàng và lịch</span><h2>Thông tin đơn đặt sân</h2></div></div>
-        <dl class="booking-detail-grid">
-          <div><dt>Khách hàng</dt><dd><%= booking.ten_khach_hang %></dd></div>
-          <div><dt>Số điện thoại</dt><dd><%= booking.sdt_khach_hang || 'Chưa cập nhật' %></dd></div>
-          <div><dt>Ngày đặt sân</dt><dd><%= booking.ngay_dat_label %></dd></div>
-          <div><dt>Khung giờ</dt><dd><%= booking.timeLabel %></dd></div>
-          <div><dt>Loại ca</dt><dd><%= booking.la_gio_diem ? 'Giờ điểm (+20%)' : 'Ca thường' %></dd></div>
-          <div><dt>Trạng thái</dt><dd><span class="booking-status-badge <%= booking.bookingStatus.className %>"><%= booking.bookingStatus.label %></span></dd></div>
-        </dl>
-      </article>
-
-      <article class="booking-detail-card">
-        <div class="booking-detail-card-heading"><div><span class="section-kicker">Hóa đơn</span><h2>Chi phí hiện tại</h2></div><span class="payment-badge <%= booking.paymentStatus.className %>"><%= booking.paymentStatus.label %></span></div>
-        <% if (!booking.ma_thanh_toan) { %>
-          <p>Chưa có hóa đơn. Cần kiểm tra dữ liệu thanh toán.</p>
-        <% } else { %>
-        <div class="invoice-lines">
-          <div><span>Tiền sân</span><strong><%= formatMoney(booking.tong_tien_san) %></strong></div>
-          <div><span>Tiền dịch vụ</span><strong><%= formatMoney(booking.tong_tien_dich_vu) %></strong></div>
-          <div class="invoice-total"><span>Tổng cộng</span><strong><%= formatMoney(booking.tong_tien) %></strong></div>
-        </div>
+<%
+  const row = booking;
+  const tone = { pending: 'pending', confirmed: 'success', unknown: 'danger' }[row.bookingStatus.key] || 'muted';
+  const warning = {
+    missing_invoice: 'Chưa có hóa đơn. Cần kiểm tra dữ liệu thanh toán.',
+    unknown_payment: 'Không xác định được trạng thái thanh toán.',
+    unknown_booking: 'Không xác định được trạng thái đơn.',
+    invalid_total: 'Số tiền trên hóa đơn chưa khớp với dữ liệu đặt sân và dịch vụ.',
+    ineligible_paid: 'Đơn đã ghi nhận thanh toán nhưng chưa đủ điều kiện đối soát.',
+  }[row.financial_state];
+  const origin = back || '/chu-san/don-dat-san';
+  const backLabel = origin === '/chu-san' ? 'Về tổng quan' : origin.startsWith('/chu-san/lich-san') ? 'Về lịch sân' : 'Về danh sách đơn';
+%>
+<article class="mg-card ob-detail">
+  <header>
+    <h1 id="ob-title">Đơn <%= row.ma_dat_san %></h1>
+    <a href="<%= origin %>" class="mg-btn ob-back"><%= backLabel %></a>
+  </header>
+  <section>
+    <span class="mg-status is-<%= tone %>"><%= row.bookingStatus.label %></span>
+    <h2><%= row.ten_san %> · <%= row.ma_san %></h2>
+    <p><%= row.dia_chi %></p>
+    <dl>
+      <div><dt>Ngày đá</dt><dd><%= row.ngay_dat_label %></dd></div>
+      <div><dt>Khung giờ</dt><dd><%= row.timeLabel %></dd></div>
+      <div><dt>Loại ca</dt><dd><%= row.la_gio_diem ? 'Cao điểm (+20%)' : 'Ca thường' %></dd></div>
+      <div><dt>Khách hàng</dt><dd><%= row.ten_khach_hang %></dd></div>
+      <div><dt>Điện thoại</dt><dd><%= row.sdt_khach_hang || 'Chưa cập nhật' %></dd></div>
+    </dl>
+  </section>
+  <section>
+    <h2>Hóa đơn <%= row.ma_thanh_toan || '' %></h2>
+    <strong class="ob-<%= row.paymentStatus.tone %>"><%= row.paymentStatus.label %></strong>
+    <% if (row.paymentStatus.key === 'unknown') { %>
+      <p class="ob-warning"><%= warning || 'Cần kiểm tra dữ liệu hóa đơn.' %></p>
+    <% } else { %>
+      <dl>
+        <div><dt>Tiền sân</dt><dd><%= formatMoney(row.tong_tien_san) %></dd></div>
+        <div><dt>Tiền dịch vụ</dt><dd><%= formatMoney(row.tong_tien_dich_vu) %></dd></div>
+        <div class="ob-total"><dt><%= row.financial_state === 'not_required' ? 'Tổng sau hủy' : 'Tổng cộng' %></dt><dd><%= formatMoney(row.tong_tien) %></dd></div>
+      </dl>
+    <% } %>
+    <% if (row.services.length) { %>
+      <h3><%= row.trang_thai_dat === 'Da huy' ? 'Dịch vụ trước khi hủy · Chỉ để đối chiếu' : 'Dịch vụ theo đơn giá đã ghi' %></h3>
+      <dl>
+        <% for (const item of row.services) { %>
+          <div><dt><%= item.name %><br><%= item.quantity %> × <%= formatMoney(item.price) %></dt><dd><%= formatMoney(item.subtotal) %></dd></div>
         <% } %>
-      </article>
-    </div>
-
-    <aside class="booking-detail-sidebar">
-      <div class="booking-action-card">
-        <span class="section-kicker">Xử lý đơn</span>
-        <h2>Thao tác chủ sân</h2>
-        <% if (booking.canConfirm) { %>
-          <p>Kiểm tra thông tin và xác nhận để khách hàng biết lịch đã được chấp thuận.</p>
-          <form action="/chu-san/don-dat-san/<%= encodeURIComponent(booking.ma_dat_san) %>/xac-nhan" method="post" data-confirm="Xác nhận đơn <%= booking.ma_dat_san %>?">
-            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <button class="button button-primary button-block" type="submit">Xác nhận đơn đặt sân</button>
-          </form>
-        <% } else { %>
-          <p><%= booking.confirmReason %></p>
-          <button class="button button-disabled button-block" type="button" disabled>Không thể xác nhận</button>
-        <% } %>
-        <a class="button button-outline button-block" href="/chu-san/don-dat-san">← Về danh sách đơn</a>
-      </div>
-    </aside>
-  </div>
-</section>
+      </dl>
+    <% } %>
+  </section>
+  <section>
+    <h2>Lịch sử đơn</h2>
+    <ol class="ob-life">
+      <% for (const event of events) { %>
+        <li><strong><%= event.label %></strong><span><%= event.time || 'Chưa ghi nhận thời điểm' %></span></li>
+      <% } %>
+    </ol>
+  </section>
+  <% if (row.canConfirm) { %>
+    <form method="post" action="/chu-san/don-dat-san/<%= encodeURIComponent(row.ma_dat_san) %>/xac-nhan" data-booking-confirm>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="back" value="<%= back %>">
+      <button type="submit" class="mg-btn mg-primary">Xác nhận đơn <%= row.ma_dat_san %></button>
+    </form>
+  <% } %>
+</article>

@@ -1,0 +1,70 @@
+<% const id = encodeURIComponent(pitch.ma_san); %>
+<div class="mg-heading">
+  <h1>Đổi trạng thái sân</h1>
+  <a href="/chu-san/san-bong">Danh sách sân</a>
+</div>
+<% if (formError) { %>
+  <div class="op-errors" role="alert" tabindex="-1" autofocus>
+    <strong><%= formError %></strong>
+    <% if (conflictId) { %>
+      <a href="/chu-san/don-dat-san/<%= encodeURIComponent(conflictId) %>">Xem đơn <%= conflictId %></a>
+    <% } %>
+    <p>Trạng thái sân được giữ nguyên.</p>
+  </div>
+<% } %>
+<div class="op-layout">
+  <form class="mg-card op-panel owner-status-form" action="/chu-san/san-bong/<%= id %>/trang-thai" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="previous" value="<%= pitch.trang_thai %>">
+    <div>
+      <h2><%= pitch.ten_san %></h2>
+      <p><%= pitch.ma_san %> · Hiện tại <strong><%= pitchStatusMeta(pitch.trang_thai).label %></strong></p>
+    </div>
+    <label>Trạng thái mới
+      <select name="status" required aria-describedby="op-effect">
+        <option value="">Chọn trạng thái</option>
+        <% for (const status of statuses) { if (status !== pitch.trang_thai) { %>
+          <option value="<%= status %>" <%= status === selected ? 'selected' : '' %>><%= pitchStatusMeta(status).label %></option>
+        <% }} %>
+      </select>
+    </label>
+    <div id="op-effect">
+      <% if (pitch.trang_thai !== 'Hoat dong') { %>
+        <p><strong>Hoạt động</strong> cho phép khách tìm sân và đặt ca trống.</p>
+      <% } %>
+      <% if (pitch.trang_thai !== 'Bao tri') { %>
+        <p><strong>Bảo trì</strong> tạm dừng nhận đơn. Sân phải hết ca đang diễn ra và không có đơn sắp tới.</p>
+      <% } %>
+      <% if (pitch.trang_thai !== 'Ngung hoat dong') { %>
+        <p><strong>Ngừng hoạt động</strong> ẩn sân và dừng nhận đơn. Sân phải không còn đơn sắp tới.</p>
+      <% } %>
+      <p>Đơn đã hủy không cản trở thay đổi. Lịch sử và hóa đơn được giữ nguyên.</p>
+    </div>
+    <label class="op-check">
+      <input type="checkbox" name="confirm" value="yes" required>
+      Tôi xác nhận thay đổi trạng thái sân này
+    </label>
+    <div class="op-actions">
+      <button class="mg-btn mg-primary" type="submit">Cập nhật trạng thái</button>
+      <a class="mg-btn" href="/chu-san/san-bong">Hủy</a>
+    </div>
+  </form>
+  <aside class="mg-card op-panel">
+    <h2>Ca đang diễn ra và sắp tới</h2>
+    <% if (!bookings.length) { %>
+      <p>Không có đơn nào đang giữ chỗ. Hệ thống sẽ kiểm tra lại khi bạn lưu.</p>
+    <% } else { %>
+      <p>Các đơn gần nhất cần kiểm tra trước khi bảo trì</p>
+      <% for (const booking of bookings) { %>
+        <a class="op-conflict" href="/chu-san/don-dat-san/<%= encodeURIComponent(booking.ma_dat_san) %>">
+          <strong><%= booking.ma_dat_san %></strong>
+          <span><%= booking.start_time %> – <%= booking.end_time %></span>
+        </a>
+      <% } %>
+    <% } %>
+    <div class="op-actions">
+      <a href="/chu-san/don-dat-san?pitch=<%= id %>">Xem tất cả đơn</a>
+      <a href="/chu-san/lich-san?pitch=<%= id %>">Xem lịch sân</a>
+    </div>
+  </aside>
+</div>

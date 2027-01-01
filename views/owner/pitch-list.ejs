@@ -1,71 +1,92 @@
-<section class="page-hero page-hero-compact owner-hero">
-  <div class="container page-hero-inner">
-    <div>
-      <span class="section-kicker section-kicker-light">Quản lý sân bóng</span>
-      <h1>Sân thuộc <%= owner.fullName %></h1>
-      <p>Mỗi thao tác đều được giới hạn theo mã chủ sân đang đăng nhập.</p>
+<%
+  const base = '/chu-san/san-bong';
+  const { page, totalPages, totalItems } = pagination;
+  const pageLink = number => base + '?' + new URLSearchParams({ ...filters, page: number });
+  const filtered = filters.q || filters.type || filters.status;
+%>
+<div class="mg-heading">
+  <h1>Sân bóng</h1>
+  <a href="<%= base %>/them" class="mg-btn mg-primary"><span aria-hidden="true">+</span> Thêm sân bóng</a>
+</div>
+<section class="mg-card op-list" aria-label="Danh sách sân">
+  <form action="<%= base %>" class="op-filters" role="search">
+    <label>Tìm kiếm
+      <input type="search" name="q" maxlength="100" placeholder="Tên, mã sân hoặc địa chỉ" value="<%= filters.q %>">
+    </label>
+    <label>Trạng thái
+      <select name="status">
+        <option value="">Tất cả</option>
+        <% for (const state of statuses) { %>
+          <option value="<%= state %>" <%= filters.status === state ? 'selected' : '' %>><%= pitchStatusMeta(state).label %></option>
+        <% } %>
+      </select>
+    </label>
+    <label>Loại sân
+      <select name="type">
+        <option value="">Tất cả</option>
+        <% for (const type of pitchTypes) { %>
+          <option value="<%= type %>" <%= filters.type === type ? 'selected' : '' %>><%= pitchTypeLabel(type) %></option>
+        <% } %>
+      </select>
+    </label>
+    <label>Sắp xếp
+      <select name="sort">
+        <option value="">Mã sân</option>
+        <option value="asc" <%= filters.sort === 'asc' ? 'selected' : '' %>>Giá tăng dần</option>
+        <option value="desc" <%= filters.sort === 'desc' ? 'selected' : '' %>>Giá giảm dần</option>
+      </select>
+    </label>
+    <div class="op-actions">
+      <button class="mg-btn mg-primary" type="submit">Lọc</button>
+      <a href="<%= base %>">Đặt lại</a>
     </div>
-    <a class="button button-light" href="/chu-san/san-bong/them">+ Thêm sân mới</a>
-  </div>
-</section>
-
-<section class="section owner-pitch-section">
-  <div class="container">
-    <div class="owner-subnav">
-      <a href="/chu-san">Tổng quan</a>
-      <a class="active" href="/chu-san/san-bong">Sân bóng</a>
-      <a href="/chu-san/don-dat-san">Đơn đặt sân</a>
+  </form>
+  <% if (!pitches.length) { %>
+    <div class="mg-empty">
+      <h2><%= filtered ? 'Không có sân phù hợp' : 'Bạn chưa có sân bóng' %></h2>
+      <% if (filtered) { %>
+        <a href="<%= base %>">Xóa bộ lọc và xem tất cả sân</a>
+      <% } else { %>
+        <p>Thêm thông tin sân và giá thuê để khách có thể đặt lịch.</p>
+        <a class="mg-btn mg-primary" href="<%= base %>/them">Thêm sân đầu tiên</a>
+      <% } %>
     </div>
-
-    <% if (pitches.length === 0) { %>
-      <div class="empty-state">
-        <strong>Bạn chưa có sân bóng</strong>
-        <p>Hãy tạo sân đầu tiên để khách hàng có thể tìm và đặt lịch.</p>
-        <a class="button button-primary" href="/chu-san/san-bong/them">Thêm sân mới</a>
-      </div>
-    <% } else { %>
-      <div class="owner-pitch-grid">
-        <% pitches.forEach((pitch) => { %>
-          <article class="owner-pitch-card">
-            <div class="owner-pitch-media">
-              <img src="<%= pitch.imageUrl %>" alt="Ảnh <%= pitch.ten_san %>">
-              <span class="status-badge <%= pitch.statusMeta.className %>"><%= pitch.statusMeta.label %></span>
-            </div>
-            <div class="owner-pitch-body">
-              <div class="owner-pitch-heading">
-                <div>
-                  <span class="section-kicker"><%= pitch.ma_san %> · <%= pitch.loai_san %></span>
-                  <h2><%= pitch.ten_san %></h2>
-                </div>
-                <strong><%= formatMoney(pitch.gia_thue) %></strong>
-              </div>
-              <p>⌖ <%= pitch.dia_chi %>, <%= pitch.quan_huyen %></p>
-              <div class="owner-pitch-metrics">
-                <div><span>Đơn sắp tới</span><strong><%= pitch.so_don_sap_toi %></strong></div>
-                <div><span>Chờ xác nhận</span><strong><%= pitch.so_don_cho_xac_nhan %></strong></div>
-              </div>
-              <div class="owner-pitch-actions">
-                <a class="button button-outline" href="/chu-san/san-bong/<%= encodeURIComponent(pitch.ma_san) %>/chinh-sua">Chỉnh sửa</a>
-                <% if (pitch.trang_thai === 'Hoat dong') { %>
-                  <a class="button button-ghost" href="/san-bong/<%= encodeURIComponent(pitch.ma_san) %>" target="_blank" rel="noopener">Xem công khai</a>
-                <% } %>
-              </div>
-              <form class="owner-status-form" action="/chu-san/san-bong/<%= encodeURIComponent(pitch.ma_san) %>/trang-thai" method="post">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                <label for="status-<%= pitch.ma_san %>">Trạng thái vận hành</label>
-                <div>
-                  <select id="status-<%= pitch.ma_san %>" name="status">
-                    <option value="Hoat dong" <%= pitch.trang_thai === 'Hoat dong' ? 'selected' : '' %>>Hoạt động</option>
-                    <option value="Bao tri" <%= pitch.trang_thai === 'Bao tri' ? 'selected' : '' %>>Bảo trì</option>
-                    <option value="Ngung hoat dong" <%= pitch.trang_thai === 'Ngung hoat dong' ? 'selected' : '' %>>Ngừng hoạt động</option>
-                  </select>
-                  <button class="button button-primary" type="submit">Cập nhật</button>
-                </div>
-              </form>
-            </div>
-          </article>
-        <% }) %>
-      </div>
+  <% } else { %>
+    <p class="op-count"><%= totalItems %> sân<%= totalPages > 1 ? ' · Trang ' + page + '/' + totalPages : '' %></p>
+    <div class="op-columns op-labels" aria-hidden="true">
+      <span>Sân bóng</span><span>Loại sân</span><span>Giá / ca thường</span><span>Trạng thái</span><span>Thao tác</span>
+    </div>
+    <% for (const pitch of pitches) {
+      const id = encodeURIComponent(pitch.ma_san);
+      const state = pitch.trang_thai === 'Hoat dong' ? 'is-success' : pitch.trang_thai === 'Bao tri' ? 'is-pending' : 'is-muted';
+    %>
+      <article class="op-columns op-row" aria-labelledby="pitch-<%= id %>">
+        <div class="op-name">
+          <img src="<%= pitch.imageUrl %>" width="80" height="56" alt="">
+          <div>
+            <h2 id="pitch-<%= id %>"><%= pitch.ten_san %></h2>
+            <p><%= pitch.ma_san %> · <%= pitch.ten_khu_vuc %></p>
+            <p><%= pitch.dia_chi %>, <%= pitch.quan_huyen %></p>
+          </div>
+        </div>
+        <span><%= pitchTypeLabel(pitch.loai_san) %></span>
+        <strong><%= formatMoney(pitch.gia_thue) %><span class="op-mobile"> / ca thường</span></strong>
+        <span class="mg-status <%= state %>"><%= pitch.statusMeta.label %></span>
+        <div class="op-actions">
+          <a href="/chu-san/lich-san?pitch=<%= id %>" aria-label="Lịch sân <%= pitch.ten_san %>">Lịch sân</a>
+          <a href="<%= base %>/<%= id %>/chinh-sua" aria-label="Chỉnh sửa <%= pitch.ten_san %>">Chỉnh sửa</a>
+          <a href="<%= base %>/<%= id %>/trang-thai" aria-label="Đổi trạng thái <%= pitch.ten_san %>">Đổi trạng thái</a>
+        </div>
+      </article>
     <% } %>
-  </div>
+    <% if (totalPages > 1) { %>
+      <nav class="mg-pagination" aria-label="Trang danh sách sân">
+        <% if (page > 1) { %><a href="<%= pageLink(page - 1) %>" rel="prev">Trước</a><% } %>
+        <% for (let n = Math.max(1, page - 2); n <= Math.min(page + 2, totalPages); n++) { %>
+          <a href="<%= pageLink(n) %>" <%- n === page ? 'aria-current="page"' : '' %>><%= n %></a>
+        <% } %>
+        <% if (page < totalPages) { %><a href="<%= pageLink(page + 1) %>" rel="next">Sau</a><% } %>
+      </nav>
+    <% } %>
+  <% } %>
 </section>

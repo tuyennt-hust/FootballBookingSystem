@@ -57,6 +57,20 @@ const OWNER_PITCH_GROUP_BY = `
     kv.quan_huyen
 `;
 
+// Keep contact, lifecycle and historical price groups together in the same
+// owner-scoped snapshot. JSON numbers would lose the exact NUMERIC text.
+const DETAIL_COLUMNS = `
+  kh.sdt AS sdt_khach_hang,
+  ds.thoi_diem_tao, ds.thoi_diem_xac_nhan, ds.thoi_diem_huy, tt.thoi_diem_thanh_toan,
+  ARRAY(
+    SELECT json_build_object('name', dv.ten_dv, 'quantity', ct.so_luong,
+      'price', ct.don_gia::text, 'subtotal', ct.thanh_tien::text)
+    FROM chi_tiet_dich_vu ct
+    JOIN dich_vu dv ON dv.ma_dich_vu = ct.ma_dich_vu
+    WHERE ct.ma_dat_san = ds.ma_dat_san
+    ORDER BY dv.ten_dv, ct.ma_dich_vu, ct.don_gia
+  ) AS services,`;
+
 const ownerBookingSelect = (clock, contact = false) => `
   SELECT
     ds.ma_dat_san,
@@ -73,7 +87,7 @@ const ownerBookingSelect = (clock, contact = false) => `
     sb.image_url,
     sb.ma_chu_san,
     kh.ho_va_ten AS ten_khach_hang,
-    ${contact ? 'kh.sdt AS sdt_khach_hang,' : ''}
+    ${contact ? DETAIL_COLUMNS : ''}
     ${bookingState(clock)} AS operational_state,
     TO_CHAR(kg.gio_bat_dau, 'HH24:MI') AS gio_bat_dau,
     TO_CHAR(kg.gio_ket_thuc, 'HH24:MI') AS gio_ket_thuc,
@@ -208,7 +222,41 @@ module.exports = {
     return result.rows;
   },
 
+  async findPitchPage({ ownerId, q, type, status, sort, limit, offset }) {
+    const params = [ownerId];
+    const conditions = ['sb.ma_chu_san = $1'];
+    if (q) {
+      const term = `NULLIF(public.fn_pitch_search(${bind(params, q)}), '')`;
+      conditions.push(`(strpos(lower(sb.ma_san), ${term}) > 0
+        OR strpos(sb.ten_san_search, ${term}) > 0
+        OR strpos(sb.dia_chi_search, ${term}) > 0
+        OR strpos(kv.ten_khu_vuc_search, ${term}) > 0
+        OR strpos(kv.quan_huyen_search, ${term}) > 0)`);
+    }
+    if (type) conditions.push(`sb.loai_san = ${bind(params, type)}`);
+    if (status) conditions.push(`sb.trang_thai = ${bind(params, status)}`);
+    const from = `FROM san_bong sb JOIN khu_vuc kv ON kv.ma_khu_vuc = sb.ma_khu_vuc
+                  WHERE ${conditions.join(' AND ')}`;
+    const order = sort === 'asc' ? 'sb.gia_thue ASC,' : sort === 'desc' ? 'sb.gia_thue DESC,' : '';
+    return readPage(
+      `SELECT COUNT(*)::integer AS total ${from}`,
+      `SELECT sb.ma_san, sb.ten_san, sb.dia_chi, sb.loai_san, sb.gia_thue,
+              sb.trang_thai, sb.ma_chu_san, sb.ma_khu_vuc, sb.image_url, kv.ten_khu_vuc, kv.quan_huyen
+       ${from} ORDER BY ${order} sb.ma_san`,
+      params, limit, offset,
+    );
+  },
+
   findOwnerPitchById,
+
+  async findEditablePitch(pitchId, ownerId) {
+    const { rows } = await db.query(`
+      SELECT ma_san, ten_san, dia_chi, loai_san, gia_thue, trang_thai,
+             ma_chu_san, ma_khu_vuc, image_url, xmin::text AS revision
+      FROM san_bong WHERE ma_san = $1 AND ma_chu_san = $2
+    `, [pitchId, ownerId]);
+    return rows[0];
+  },
 
   async createPitch({ ownerId, name, address, pitchType, price, areaId, imageUrl }) {
     return db.withTransaction(async (client) => {
@@ -240,10 +288,10 @@ module.exports = {
     });
   },
 
-  async updatePitch({ pitchId, ownerId, name, address, pitchType, price, areaId, imageUrl }) {
+  async updatePitch({ pitchId, ownerId, name, address, pitchType, price, areaId, imageUrl, revision }) {
     return db.withTransaction(async (client) => {
       const lockResult = await client.query(
-        `SELECT ma_san, image_url
+        `SELECT ma_san, image_url, xmin::text AS revision
          FROM san_bong
          WHERE ma_san = $1 AND ma_chu_san = $2
          FOR UPDATE`,
@@ -256,6 +304,12 @@ module.exports = {
         throw error;
       }
 
+      // The HTML form supplies a version. Older multipart clients omit it.
+      if (revision !== undefined && revision !== lockResult.rows[0].revision) {
+        const error = new Error('Thông tin sân vừa được cập nhật. Hãy tải lại trước khi chỉnh sửa.');
+        error.code = 'PITCH_EDIT_CHANGED';
+        throw error;
+      }
       const previousImageUrl = lockResult.rows[0].image_url || null;
       await client.query(`
         UPDATE san_bong
@@ -274,7 +328,25 @@ module.exports = {
     });
   },
 
-  async updatePitchStatus({ pitchId, ownerId, status }) {
+  async findPitchStatus(pitchId, ownerId) {
+    const { rows } = await db.query(`
+      SELECT sb.ma_san, sb.ten_san, sb.trang_thai,
+             b.ma_dat_san, b.start_time, b.end_time
+      FROM san_bong sb
+      LEFT JOIN LATERAL (
+        SELECT ds.ma_dat_san, to_char(${START}, 'DD/MM/YYYY HH24:MI') AS start_time,
+               to_char(kg.gio_ket_thuc, 'HH24:MI') AS end_time
+        FROM dat_san ds JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
+        WHERE ds.ma_san = sb.ma_san AND ds.trang_thai_dat IS DISTINCT FROM 'Da huy'
+          AND ${END} > ${LOCAL_TIME}
+        ORDER BY ${START}, ds.ma_dat_san LIMIT 3
+      ) b ON true
+      WHERE sb.ma_san = $1 AND sb.ma_chu_san = $2
+    `, [pitchId, ownerId]);
+    return rows;
+  },
+
+  async updatePitchStatus({ pitchId, ownerId, status, previous }) {
     return db.withTransaction(async (client) => {
       const lockResult = await client.query(
         `SELECT ma_san, trang_thai
@@ -287,6 +359,12 @@ module.exports = {
       if (!lockResult.rowCount) {
         const error = new Error('Không tìm thấy sân thuộc tài khoản chủ sân này.');
         error.code = 'OWNER_PITCH_NOT_FOUND';
+        throw error;
+      }
+
+      if (previous !== undefined && (lockResult.rows[0].trang_thai || '') !== previous) {
+        const error = new Error('Trạng thái sân vừa thay đổi. Hãy kiểm tra lại trước khi xác nhận.');
+        error.code = 'PITCH_STATUS_CHANGED';
         throw error;
       }
 
@@ -312,6 +390,7 @@ module.exports = {
         if (conflict) {
           const error = new Error(`Chưa thể đổi trạng thái sân. Vui lòng kiểm tra đơn ${conflict.ma_dat_san} (${conflict.start_time} – ${conflict.end_time}).`);
           error.code = 'PITCH_HAS_FUTURE_BOOKINGS';
+          error.bookingId = conflict.ma_dat_san;
           throw error;
         }
       }
@@ -334,16 +413,35 @@ module.exports = {
     });
   },
 
-  async findOwnerBookings({ ownerId, status, pitchId, limit, offset, clock }) {
+  async findOwnerBookings({ ownerId, status, pitchId, limit, offset, clock,
+    valid, waiting, q, dateFrom, dateTo, time, finance }) {
     const params = [ownerId];
     const conditions = ['sb.ma_chu_san = $1'];
-    // Only a pending filter needs a shared time in the count predicate.
-    if (status === 'Cho xac nhan' && !clock) clock = await readClock();
+    if ((time || status === 'Cho xac nhan') && !clock) clock = await readClock();
     const asOf = clock ? `${bind(params, clock)}::timestamp` : LOCAL_TIME;
     const actionable = `${bookingState(asOf)} = 'pending'`;
     if (status === 'Cho xac nhan') conditions.push(actionable);
     else if (status) conditions.push(`ds.trang_thai_dat = ${bind(params, status)}`);
     if (pitchId) conditions.push(`ds.ma_san = ${bind(params, pitchId)}`);
+    if (valid) conditions.push("ds.trang_thai_dat IN ('Cho xac nhan', 'Da xac nhan')");
+    if (waiting) conditions.push("ds.trang_thai_dat = 'Cho xac nhan'");
+    if (dateFrom) conditions.push(`ds.ngay_dat >= ${bind(params, dateFrom)}::date`);
+    if (dateTo) conditions.push(`ds.ngay_dat <= ${bind(params, dateTo)}::date`);
+    if (time === 'upcoming') conditions.push(`${START} > ${asOf} AND ds.trang_thai_dat IN ('Cho xac nhan', 'Da xac nhan')`);
+    if (time === 'live') {
+      conditions.push(`${START} <= ${asOf} AND ${END} > ${asOf}`,
+        "ds.trang_thai_dat = 'Da xac nhan'", OPERATIONAL_PITCH);
+    }
+    if (time === 'past') conditions.push(`${END} <= ${asOf}`);
+    if (finance === 'review') {
+      conditions.push("tt.financial_state NOT IN ('paid', 'unpaid', 'not_eligible', 'not_required')");
+    } else if (finance) conditions.push(`tt.financial_state = ${bind(params, finance)}`);
+    if (q) {
+      const term = `public.fn_pitch_search(${bind(params, q)})`;
+      conditions.push(`(strpos(lower(ds.ma_dat_san), ${term}) > 0
+        OR strpos(sb.ten_san_search, ${term}) > 0
+        OR strpos(public.fn_pitch_search(kh.ho_va_ten), ${term}) > 0)`);
+    }
 
     const whereSql = conditions.join(' AND ');
     return readPage(
@@ -351,6 +449,8 @@ module.exports = {
        FROM dat_san ds
        JOIN san_bong sb ON sb.ma_san = ds.ma_san
        JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
+       ${q ? 'JOIN khach_hang kh ON kh.ma_khach_hang = ds.ma_khach_hang' : ''}
+       ${finance ? 'JOIN v_doi_soat_hoa_don tt ON tt.ma_dat_san = ds.ma_dat_san' : ''}
        WHERE ${whereSql}`,
       `${ownerBookingSelect(asOf)}
        WHERE ${whereSql}

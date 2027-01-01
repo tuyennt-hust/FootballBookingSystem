@@ -40,16 +40,19 @@ const pitchUpload = [
   handlePitchUpload,
   verifyMultipartCsrf,
   validatePitchImageSignature,
+  ownerController.pitchImageError,
 ];
 
 router.use('/chu-san', requireRole('Chu san'));
 
 router.get('/chu-san', ownerController.dashboardPage);
+router.get('/chu-san/lich-san', ownerController.schedulePage);
 router.get('/chu-san/san-bong', ownerController.pitchListPage);
 router.get('/chu-san/san-bong/them', ownerController.newPitchPage);
 router.post('/chu-san/san-bong', ...pitchUpload, ownerController.createPitch);
 router.get('/chu-san/san-bong/:pitchId/chinh-sua', ownerController.editPitchPage);
 router.post('/chu-san/san-bong/:pitchId/chinh-sua', ...pitchUpload, ownerController.updatePitch);
+router.get('/chu-san/san-bong/:pitchId/trang-thai', ownerController.pitchStatusPage);
 router.post('/chu-san/san-bong/:pitchId/trang-thai', ownerController.updatePitchStatus);
 
 router.get('/chu-san/don-dat-san', ownerController.bookingListPage);

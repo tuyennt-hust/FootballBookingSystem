@@ -1,0 +1,82 @@
+/* The list responds to usable width, including a collapsed sidebar. */
+.op-list, .op-panel { padding: clamp(14px, 2vw, 24px); }
+.op-list { container: pitches / inline-size; }
+.op-filters, .op-pair, .op-layout, .op-panel { display: grid; gap: var(--fb-inset); }
+.op-filters { grid-template-columns: minmax(0,1fr) 11rem 9rem 9rem auto; align-items: end; gap: var(--fb-gap); }
+.op-panel label, .op-filters label {
+  display: grid; min-width: 0; gap: 6px; font-weight: 600; font-size: .8125rem;
+}
+.op-panel :is(input:not([type=checkbox]), select), .op-filters :is(input, select) {
+  width: 100%; font-weight: 400; font-size: var(--fb-small);
+}
+.op-actions { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; }
+.op-actions a { display: inline-flex; align-items: center; min-height: var(--fb-control); }
+.op-count { margin: 16px 0 12px; color: var(--fb-secondary); }
+.op-columns {
+  display: grid; gap: var(--fb-gap); align-items: center; padding: 12px 8px;
+  grid-template-columns: minmax(0,1fr) 6.5rem 8rem 9.5rem 16rem;
+  border-bottom: 1px solid var(--fb-divider);
+}
+.op-labels { font-weight: 600; color: var(--fb-secondary); background: #f0f5ef; font-size: .8125rem; }
+.op-row .mg-status { justify-self: start; }
+.op-row .op-actions { font-size: .8125rem; }
+.op-row:hover, .op-row:focus-within { background: var(--fb-canvas); }
+.op-mobile { display: none; }
+.op-name { display: grid; grid-template-columns: 80px minmax(0,1fr); align-items: center; gap: var(--fb-gap); }
+.op-name h2 { font-size: .9375rem; }
+.op-name p { margin-top: 2px; font-size: .8125rem; color: var(--fb-muted); }
+.op-name img, .op-photo img { width: 100%; border-radius: 4px; object-fit: cover; background: var(--fb-canvas); }
+.op-photo img { aspect-ratio: 16 / 9; }
+.op-layout { grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); align-items: start; }
+.op-panel { align-content: start; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.op-pair { grid-template-columns: minmax(0,2fr) minmax(0,3fr); }
+.op-panel p, .op-panel small { color: var(--fb-secondary); font-weight: 400; }
+.op-panel p { margin-top: 6px; }
+.op-panel small { font-size: .8125rem; }
+.op-save { margin-top: 18px; }
+.op-panel .op-check { display: flex; align-items: center; gap: 10px; min-height: var(--fb-control); cursor: pointer; }
+.op-check input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--fb-green); }
+.op-conflict { display: flex; flex-wrap: wrap; gap: 4px 12px; border-bottom: 1px solid var(--fb-divider); padding-block: 10px; }
+.op-conflict span { color: var(--fb-secondary); font-weight: 400; }
+.op-upload input::file-selector-button {
+  cursor: pointer; font: inherit; color: var(--fb-green); background: var(--fb-canvas); border: 1px solid var(--fb-divider);
+  border-radius: 4px; margin-right: 10px; padding: 6px 10px; max-width: 100%; white-space: normal;
+}
+.op-errors {
+  margin-bottom: 18px; padding: 12px 16px; color: var(--fb-error);
+  border-left: 4px solid currentColor; border-radius: 4px; background: #fff0ee;
+}
+.op-errors a { text-decoration: underline; }
+.op-panel [aria-invalid=true] { border-color: var(--fb-error); }
+.op-panel .op-invalid { color: var(--fb-error); font-weight: 500; }
+
+@container pitches (max-width: 62rem) {
+  .op-filters { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .op-filters label:first-child { grid-column: 1 / -1; }
+  .op-columns { grid-template-columns: minmax(0,1fr) auto; gap: 6px 16px; padding-inline: 0; }
+  .op-labels { display: none; }
+  .op-name { grid-column: 1; grid-row: 1 / 4; }
+  .op-actions { grid-column: 1 / -1; }
+  .op-row .op-actions { border-top: 1px solid var(--fb-divider); }
+  .op-mobile { display: inline; font-weight: 400; }
+}
+@container pitches (max-width: 37rem) {
+  .op-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .op-filters label:nth-child(2) { grid-column: 1 / -1; }
+  .op-columns { display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 16px 0 8px; }
+  .op-row .op-actions, .op-name { width: 100%; }
+  .op-name { grid-template-columns: min(30%,80px) minmax(0,1fr); }
+  .op-row .op-actions { justify-content: space-between; }
+  .op-filters select { padding-inline: 5px; }
+}
+@container pitches (max-width: 18rem) {
+  .op-filters { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 68rem) {
+  .op-layout { grid-template-columns: minmax(0,1fr); }
+  .op-photo img { max-width: 26rem; }
+}
+@media (max-width: 39rem) {
+  .op-pair { grid-template-columns: minmax(0,1fr); }
+  .op-panel :is(input:not([type=checkbox]), select), .op-filters :is(input, select) { font-size: 1rem; }
+}

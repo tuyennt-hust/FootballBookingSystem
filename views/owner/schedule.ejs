@@ -1,0 +1,111 @@
+<%
+const url = changes => {
+  const params = new URLSearchParams({ ...filters, ...changes });
+  for (const key of ['pitch', 'status', 'view']) if (!params.get(key)) params.delete(key);
+  return '/chu-san/lich-san?' + params;
+};
+const agenda = filters.view === 'agenda';
+const back = encodeURIComponent(url());
+%>
+<div class="mg-heading">
+  <div><h1>Lịch sân</h1><span class="ops-note"><%= dateLabel %><%= date === today ? ' · Hôm nay' : '' %></span></div>
+  <a class="mg-btn" href="/chu-san/don-dat-san?date=<%= date %>&amp;pitch=<%= filters.pitch %>">Đơn trong ngày <%- include('../partials/mg-icon', { icon: 'arrow' }) %></a>
+</div>
+<section class="mg-card ops-board <%= agenda ? 'ops-agenda' : '' %>" aria-label="Lịch theo khung giờ">
+  <form class="ops-filters" method="get" action="/chu-san/lich-san">
+    <div class="ops-dates">
+      <label for="ops-date">Ngày đá</label>
+      <div>
+        <% if (previous) { %><a class="mg-btn" aria-label="Ngày trước" href="<%= url({ date: previous }) %>"><%- include('../partials/mg-icon', { icon: 'left' }) %></a><% } %>
+        <input id="ops-date" type="date" min="0100-01-01" max="9999-12-31" name="date" value="<%= date %>" required>
+        <% if (next) { %><a class="mg-btn" aria-label="Ngày sau" href="<%= url({ date: next }) %>"><%- include('../partials/mg-icon', { icon: 'right' }) %></a><% } %>
+      </div>
+    </div>
+    <a class="mg-btn ops-today" href="<%= url({ date: today }) %>">Hôm nay</a>
+    <label>Sân
+      <select name="pitch">
+        <option value="">Tất cả sân</option>
+        <% for (const p of pitches) { %>
+          <option value="<%= p.ma_san %>" <%= filters.pitch === p.ma_san ? 'selected' : '' %>><%= p.ten_san %> · <%= p.ma_san %></option>
+        <% } %>
+      </select>
+    </label>
+    <label>Trạng thái
+      <select name="status">
+        <option value="">Tất cả trạng thái</option>
+        <% for (const [key, label] of Object.entries(labels)) { %>
+          <option value="<%= key %>" <%= filters.status === key ? 'selected' : '' %>><%= label %></option>
+        <% } %>
+      </select>
+    </label>
+    <% if (agenda) { %><input type="hidden" name="view" value="agenda"><% } %>
+    <button class="mg-btn mg-primary" type="submit">Xem lịch</button>
+    <a class="mg-btn ops-switch" href="<%= url({ view: agenda ? '' : 'agenda' }) %>">
+      <%- include('../partials/mg-icon', { icon: agenda ? 'calendar' : 'booking' }) %>
+      <%= agenda ? 'Xem bảng' : 'Xem danh sách' %>
+    </a>
+  </form>
+  <div class="ops-context">
+    <span><%= time %> (GMT+7)</span>
+    <% if (focus && pitches.length && today === date) { %>
+      <a href="#slot-<%= encodeURIComponent(focus.ma_khung_gio) %>">Tới ca <%= focus.start %> ↓</a>
+    <% } %>
+    <% if (filters.status || filters.pitch) { %>
+      <a href="<%= url({ status: '', pitch: '' }) %>">Xóa bộ lọc</a>
+    <% } %>
+    <div class="ops-legend">
+      <% for (const state of ['available', 'pending', 'confirmed', 'ongoing', 'maintenance']) { %>
+        <span class="ops-tag ops-<%= state %>"><%= labels[state] %></span>
+      <% } %>
+    </div>
+  </div>
+  <% if (!pitches.length) { %>
+    <div class="mg-empty"><h2>Bạn chưa có sân bóng</h2><a class="mg-btn" href="/chu-san/san-bong/them">Thêm sân</a></div>
+  <% } else if (!slots.length) { %>
+    <div class="mg-empty">
+      <h2>Không có ca phù hợp</h2>
+      <% if (filters.status) { %><a href="<%= url({ status: '' }) %>">Xem mọi trạng thái</a><% } %>
+    </div>
+  <% } else { %>
+    <div class="ops-grid" tabindex="0" role="region" aria-label="Các ca ngày <%= dateLabel %>">
+      <table aria-label="Lịch ngày <%= dateLabel %>">
+        <thead><tr><th scope="col">Giờ đá</th>
+          <% for (const p of columns) { %>
+            <th scope="col"><%= p.ten_san %> <small><%= p.ma_san %></small></th>
+          <% } %>
+        </tr></thead>
+        <tbody>
+          <% for (const slot of slots) { %>
+            <tr id="slot-<%= slot.ma_khung_gio %>" class="<%= slot.stage === 'current' ? 'ops-current' : '' %>">
+              <th scope="row">
+                <span class="ops-slot"><%= slot.start %> – <%= slot.finish %></span>
+                <% if (slot.stage === 'current') { %><small>Ca hiện tại</small><% } %>
+                <% if (slot.la_gio_diem) { %><small>Cao điểm +20%</small><% } %>
+              </th>
+              <% for (const { pitch, state, booking, matches } of slot.cells) { %>
+                <% if (!matches) { %>
+                  <td class="ops-unmatched" aria-label="Ngoài bộ lọc">—</td>
+                <% } else { %>
+                  <td>
+                    <% if (booking) { %>
+                      <a class="ops-cell ops-<%= state %>" data-booking-detail href="/chu-san/don-dat-san/<%= encodeURIComponent(booking.ma_dat_san) %>?back=<%= back %>">
+                        <span class="ops-name"><%= pitch.ten_san %> · <%= pitch.ma_san %></span>
+                        <b><%= booking.customer %></b>
+                        <span><%= labels[state] %> · <span class="ops-code"><%= booking.ma_dat_san %></span></span>
+                      </a>
+                    <% } else { %>
+                      <div class="ops-cell ops-<%= state %>">
+                        <span class="ops-name"><%= pitch.ten_san %> · <%= pitch.ma_san %></span>
+                        <%= labels[state] %>
+                      </div>
+                    <% } %>
+                  </td>
+                <% } %>
+              <% } %>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>

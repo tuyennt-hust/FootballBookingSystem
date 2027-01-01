@@ -1,5 +1,7 @@
 const { normalizePage, pageBounds, pageMetadata } = require('../utils/pagination');
+const { bookingFilters } = require('../utils/ownerBookings');
 const ownerRepository = require('../repositories/ownerRepository');
+const { getOverview, getSchedule } = require('./ownerOperationsService');
 const { invoiceStatus } = require('../utils/transaction');
 const { amount } = require('../utils/formatMoney');
 const AppError = require('../utils/AppError');
@@ -9,15 +11,18 @@ const {
   bookingStatusTabs,
   getStatusFilterValue,
   normalizeBookingId,
-  normalizeStatusFilter,
   toDateInput,
 } = require('../utils/booking');
 const {
   getPitchImage,
+  pitchTypeLabel,
   pitchStatusMeta,
   PITCH_STATUSES,
   PITCH_TYPES,
 } = require('../utils/pitch');
+const { demoEnabled, createFeaturedImageResolver } = require('../utils/featuredImage');
+const config = require('../config/env');
+const pitchRepository = require('../repositories/pitchRepository');
 
 const {
   normalizePitchId,
@@ -27,6 +32,11 @@ const {
 } = require('../utils/owner');
 
 const PAGE_SIZE = 10;
+
+async function pitchPhotos(hasUpload) {
+  const rows = demoEnabled(config) ? await pitchRepository.findDemoIdentities() : [];
+  return createFeaturedImageResolver(rows, hasUpload);
+}
 
 function mapPitch(record) {
   return {
@@ -71,8 +81,8 @@ function mapRepositoryError(error) {
   if (['OWNER_PITCH_NOT_FOUND', 'OWNER_BOOKING_NOT_FOUND'].includes(error.code)) {
     return new AppError(error.message, 404, error.code);
   }
-  if (error.code === 'PITCH_HAS_FUTURE_BOOKINGS') {
-    return new AppError(error.message, 409, error.code);
+  if (['PITCH_HAS_FUTURE_BOOKINGS', 'PITCH_STATUS_CHANGED', 'PITCH_EDIT_CHANGED'].includes(error.code)) {
+    return new AppError(error.message, 409, error.code, { bookingId: error.bookingId });
   }
   if (['BOOKING_NOT_PENDING', 'BOOKING_ALREADY_STARTED', 'PITCH_UNAVAILABLE'].includes(error.code)) {
     return new AppError(error.message, 409, error.code);
@@ -87,6 +97,9 @@ function mapRepositoryError(error) {
 }
 
 module.exports = {
+  getOverview,
+  getSchedule,
+
   async getStatus() {
     return ownerRepository.healthCheck();
   },
@@ -122,12 +135,34 @@ module.exports = {
     return { owner, pitches: records.map(mapPitch) };
   },
 
-  async getPitchForm(rawPitchId, currentUser) {
+  async getPitchPage(query, currentUser, hasUpload) {
+    const owner = requireOwner(currentUser);
+    const filters = {
+      q: typeof query.q === 'string' ? normalizeText(query.q, 100) : '',
+      status: PITCH_STATUSES.includes(query.status) ? query.status : '',
+      type: PITCH_TYPES.includes(query.type) ? query.type : '',
+      sort: ['asc', 'desc'].includes(query.sort) ? query.sort : '',
+    };
+    const load = page => ownerRepository.findPitchPage({
+      ownerId: owner.ownerId, ...filters, ...pageBounds(page, PAGE_SIZE),
+    });
+    const page = Math.min(normalizePage(query.page), 1_000_000);
+    const [result, image] = await Promise.all([load(page), pitchPhotos(hasUpload)]);
+    const pagination = pageMetadata(page, PAGE_SIZE, result.total);
+    pagination.page = Math.min(page, pagination.totalPages);
+    const { rows } = result.total && page > pagination.page ? await load(pagination.page) : result;
+    return {
+      owner, filters, pagination, pitchTypes: PITCH_TYPES, statuses: PITCH_STATUSES, pitchStatusMeta, pitchTypeLabel,
+      pitches: rows.map(row => ({ ...row, ...image(row), statusMeta: pitchStatusMeta(row.trang_thai) })),
+    };
+  },
+
+  async getPitchForm(rawPitchId, currentUser, hasUpload) {
     const owner = requireOwner(currentUser);
     const [areas, pitch] = await Promise.all([
       ownerRepository.findAreas(),
       rawPitchId
-        ? ownerRepository.findOwnerPitchById(normalizePitchId(rawPitchId), owner.ownerId)
+        ? ownerRepository.findEditablePitch(normalizePitchId(rawPitchId), owner.ownerId)
         : Promise.resolve(null),
     ]);
 
@@ -135,10 +170,12 @@ module.exports = {
       throw new AppError('Không tìm thấy sân thuộc tài khoản chủ sân này.', 404, 'OWNER_PITCH_NOT_FOUND');
     }
 
+    const image = pitch && await pitchPhotos(hasUpload);
     return {
       owner,
       areas,
-      pitch: pitch ? mapPitch(pitch) : null,
+      pitch: pitch ? { ...mapPitch(pitch), ...image(pitch) } : null,
+      pitchTypeLabel,
       pitchTypes: PITCH_TYPES,
     };
   },
@@ -167,6 +204,7 @@ module.exports = {
     try {
       const result = await ownerRepository.updatePitch({
         pitchId,
+        revision: payload.revision,
         ownerId: owner.ownerId,
         ...input,
         imageUrl,
@@ -180,7 +218,27 @@ module.exports = {
     }
   },
 
-  async updatePitchStatus(rawPitchId, rawStatus, currentUser) {
+  async getPitchStatus(rawPitchId, currentUser) {
+    const owner = requireOwner(currentUser);
+    const rows = await ownerRepository.findPitchStatus(normalizePitchId(rawPitchId), owner.ownerId);
+    if (!rows.length) {
+      throw new AppError('Không tìm thấy sân thuộc tài khoản chủ sân này.', 404, 'OWNER_PITCH_NOT_FOUND');
+    }
+    return {
+      owner, pitch: rows[0], bookings: rows.filter(row => row.ma_dat_san),
+      statuses: PITCH_STATUSES, pitchStatusMeta,
+    };
+  },
+
+  async changePitchStatus(rawPitchId, form, currentUser) {
+    requireOwner(currentUser);
+    if (form?.confirm !== 'yes' || typeof form.previous !== 'string' || form.previous === form.status) {
+      throw new AppError('Vui lòng chọn trạng thái mới và xác nhận thay đổi.', 422, 'CONFIRM_PITCH_STATUS');
+    }
+    return this.updatePitchStatus(rawPitchId, form.status, currentUser, form.previous);
+  },
+
+  async updatePitchStatus(rawPitchId, rawStatus, currentUser, previous) {
     const owner = requireOwner(currentUser);
     const pitchId = normalizePitchId(rawPitchId);
     const status = normalizeText(rawStatus, 30);
@@ -194,6 +252,7 @@ module.exports = {
         pitchId,
         ownerId: owner.ownerId,
         status,
+        previous,
       }));
     } catch (error) {
       throw mapRepositoryError(error);
@@ -202,33 +261,33 @@ module.exports = {
 
   async getBookingList(query, currentUser) {
     const owner = requireOwner(currentUser);
-    const statusKey = normalizeStatusFilter(query.status);
-    const status = getStatusFilterValue(statusKey);
-    const pitchId = query.pitch ? normalizePitchId(query.pitch) : '';
-    const page = normalizePage(query.page);
+    const { page, filters } = bookingFilters(query);
 
     const clock = await ownerRepository.readClock();
+    const load = number => ownerRepository.findOwnerBookings({
+      ownerId: owner.ownerId,
+      clock,
+      ...filters,
+      status: getStatusFilterValue(filters.status),
+      valid: filters.status === 'valid',
+      waiting: filters.status === 'waiting',
+      pitchId: filters.pitch,
+      ...pageBounds(number, PAGE_SIZE),
+    });
     const [result, pitchRecords] = await Promise.all([
-      ownerRepository.findOwnerBookings({
-        ownerId: owner.ownerId,
-        clock,
-        status,
-        pitchId,
-        ...pageBounds(page, PAGE_SIZE),
-      }),
+      load(page),
       ownerRepository.findOwnerPitches(owner.ownerId, clock),
     ]);
 
     const pagination = pageMetadata(page, PAGE_SIZE, result.total);
-    if (page > pagination.totalPages && result.total > 0) {
-      return this.getBookingList({ ...query, page: pagination.totalPages }, currentUser);
-    }
+    pagination.page = Math.min(page, pagination.totalPages);
+    const { rows } = result.total && page > pagination.page ? await load(pagination.page) : result;
 
     return {
       owner,
-      bookings: result.rows.map(mapBooking),
+      bookings: rows.map(mapBooking),
       pitches: pitchRecords.map(mapPitch),
-      filters: { status: statusKey, pitch: pitchId },
+      filters,
       statusTabs: bookingStatusTabs(),
       pagination,
     };
