@@ -10,6 +10,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <% const management = currentUser?.role === 'Chu san' && /^\/chu-san(?:\/|$)/i.test(currentPath); %>
+  <% if (management) { %>
+    <link rel="stylesheet" href="/css/booking-foundation.css">
+    <link rel="stylesheet" href="/css/management.css">
+    <script src="/js/management.js" defer></script>
+    <% if (currentPath.startsWith('/chu-san/san-bong')) { %>
+      <link rel="stylesheet" href="/css/owner-pitches.css">
+      <script src="/js/owner-pitches.js" defer></script>
+    <% } else { %>
+      <link rel="stylesheet" href="/css/owner-bookings.css">
+      <script src="/js/owner-bookings.js" defer></script>
+      <% if (!currentPath.startsWith('/chu-san/don-dat-san')) { %>
+        <link rel="stylesheet" href="/css/owner-operations.css">
+      <% } %>
+    <% } %>
+  <% } else { %>
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/ui-v1.css">
   <link rel="stylesheet" href="/css/ui-v3.css">
@@ -33,7 +49,17 @@
   <% } else if (currentPath.startsWith('/san-bong/')) { %>
     <link rel="stylesheet" href="/css/pitch-detail.css">
   <% } %>
+  <% } %>
 </head>
+<% if (management) { %>
+<body class="mgmt" data-ui="d3">
+  <a class="mg-skip" href="#main-content">Bỏ qua điều hướng</a>
+  <%- include('../partials/management') %>
+  <main id="main-content" tabindex="-1">
+    <%- include('../partials/flash') %>
+    <%- body %>
+  </main>
+<% } else { %>
 <body<% if (locals.checkoutPage || locals.servicesPage || locals.transactionPage) { %> class="fb-booking-page"<% } %>>
   <a class="skip-link" href="#main-content">Bỏ qua điều hướng</a>
   <%- include('../partials/header') %>
@@ -45,5 +71,6 @@
 
   <%- include('../partials/footer') %>
   <script src="/js/main.js" defer></script>
+<% } %>
 </body>
 </html>

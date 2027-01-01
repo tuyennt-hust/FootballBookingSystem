@@ -1,0 +1,44 @@
+<%
+const sections = [
+  ['/chu-san', 'Tổng quan', 'home'],
+  ['/chu-san/lich-san', 'Lịch sân', 'calendar'],
+  ['/chu-san/don-dat-san', 'Đơn đặt sân', 'booking'],
+  ['/chu-san/san-bong', 'Sân bóng', 'pitch'],
+];
+const active = sections.find(([path]) => path !== '/chu-san' &&
+  (currentPath === path || currentPath.startsWith(path + '/'))) || sections[0];
+const identity = currentUser.fullName?.trim() || currentUser.username;
+%>
+<aside class="mg-rail" id="mg-rail">
+  <a class="mg-brand" href="/" aria-label="Football Booking · Trang chủ">
+    <img src="/images/d3/brand/logo-white.svg" width="30" height="30" alt="">
+    <span>Football Booking</span>
+  </a>
+  <nav aria-label="Quản lý sân">
+    <% for (const item of sections) { const [path, label, icon] = item; %>
+      <a href="<%= path %>"<% if (active === item) { %> aria-current="page"<% } %> aria-label="<%= label %>" title="<%= label %>">
+        <%- include('mg-icon', { icon }) %><span><%= label %></span>
+      </a>
+    <% } %>
+  </nav>
+</aside>
+<dialog class="mg-drawer" aria-label="Điều hướng chủ sân">
+  <button class="mg-square" type="button" aria-label="Đóng điều hướng" autofocus><%- include('mg-icon', {icon:'close'}) %></button>
+</dialog>
+<header class="mg-top">
+  <button class="mg-square" type="button" aria-label="Mở điều hướng" aria-controls="mg-rail" aria-expanded="false" hidden><%- include('mg-icon', {icon:'menu'}) %></button>
+  <strong>Chủ sân</strong>
+  <span class="mg-trail">/　<%= active[1] %></span>
+  <details class="mg-user">
+    <summary><span><%= identity %></span><%- include('mg-icon', {icon:'down'}) %></summary>
+    <div>
+      <strong><%= identity %></strong>
+      <small>Chủ sân</small>
+      <a href="/tai-khoan">Tài khoản</a>
+      <form action="/dang-xuat" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit">Đăng xuất</button>
+      </form>
+    </div>
+  </details>
+</header>
