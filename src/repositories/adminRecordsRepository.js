@@ -47,13 +47,16 @@ function filterSql(isPitch, filters, params) {
   equal('sb.ma_khu_vuc', filters.area);
   if (filters.q) {
     const term = `(SELECT NULLIF(public.fn_pitch_search(${bind(params, filters.q)}), ''))`;
-    const columns = ['lower(sb.ma_san)', 'sb.ten_san_search', 'kv.ten_khu_vuc_search'];
-    if (!isPitch) columns.push('lower(ds.ma_dat_san)', 'lower(ds.ma_khach_hang)', 'lower(tt.ma_thanh_toan)');
-    // Normalize each person's name once, even for customers with many bookings.
-    const matches = columns.map(column => `strpos(${column}, ${term}) > 0`);
-    matches.push(`sb.ma_chu_san IN (SELECT ma_chu_san FROM chu_san WHERE strpos(public.fn_pitch_search(ho_va_ten), ${term}) > 0)`);
-    if (!isPitch) matches.push(`ds.ma_khach_hang IN (SELECT ma_khach_hang FROM khach_hang WHERE strpos(public.fn_pitch_search(ho_va_ten), ${term}) > 0)`);
-    where.push('(' + matches.join(' OR ') + ')');
+    // Match the small pitch directory once, independently of booking volume.
+    const pitchMatch = `strpos(lower(sb.ma_san), ${term}) > 0
+      OR strpos(sb.ten_san_search, ${term}) > 0
+      OR strpos(kv.ten_khu_vuc_search, ${term}) > 0
+      OR sb.ma_chu_san IN (SELECT ma_chu_san FROM chu_san WHERE strpos(public.fn_pitch_search(ho_va_ten), ${term}) > 0)`;
+    where.push(isPitch ? `(${pitchMatch})` : `(strpos(lower(ds.ma_dat_san), ${term}) > 0
+      OR strpos(lower(ds.ma_khach_hang), ${term}) > 0
+      OR strpos(lower(tt.ma_thanh_toan), ${term}) > 0
+      OR ds.ma_san IN (SELECT sb.ma_san ${pitchFrom} WHERE ${pitchMatch})
+      OR ds.ma_khach_hang IN (SELECT ma_khach_hang FROM khach_hang WHERE strpos(public.fn_pitch_search(ho_va_ten), ${term}) > 0))`);
   }
   if (isPitch) {
     equal('sb.loai_san', filters.type);
@@ -99,10 +102,14 @@ function transactionQuery(filters) {
   const checked = 'JOIN v_doi_soat_hoa_don tt ON tt.ma_dat_san = ds.ma_dat_san';
   const raw = 'LEFT JOIN thanh_toan tt ON tt.ma_dat_san = ds.ma_dat_san';
   const needsPayment = filters.paymentStatus || filters.status || filters.issued || filters.q;
+  // Only the selected page needs customer, owner and area display fields.
+  const needsPitch = filters.owner || filters.area || ['actionable', 'expired'].includes(filters.time);
   return {
     keys: `SELECT ds.ma_dat_san AS id, ds.ngay_dat AS day_key, kg.gio_bat_dau AS slot_key
       ${filters.finance ? ', tt.financial_state' : ''}
-      ${bookingFrom} ${filters.finance ? checked : needsPayment ? raw : ''}`,
+      FROM dat_san ds JOIN khung_gio kg ON kg.ma_khung_gio = ds.ma_khung_gio
+      ${needsPitch ? 'JOIN san_bong sb ON sb.ma_san = ds.ma_san' : ''}
+      ${filters.finance ? checked : needsPayment ? raw : ''}`,
     order: `day_key ${direction}, slot_key ${direction}, id ${direction}`,
     rows: `SELECT ${bookingFields}, ${filters.finance ? 'page' : 'tt'}.financial_state
       ${bookingFrom} JOIN page ON page.id = ds.ma_dat_san ${filters.finance ? raw :
