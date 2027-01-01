@@ -1,4 +1,4 @@
-.an-report { --ink:#123b26; --muted:#526555; --rule:#dce6db; display:grid; gap:18px; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+.an-report { container-type:inline-size; --ink:#123b26; --muted:#526555; --rule:#dce6db; display:grid; gap:18px; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
 .an-report :is(h1,h2,p,.mg-heading) { margin:0; }
 .an-report h2 { font-size:1.06rem; line-height:1.45; }
 .an-report p,.an-report small { color:var(--muted); font-size:.8125rem; line-height:1.6; }
@@ -45,8 +45,7 @@
   .an-chart>div { grid-template-columns:1fr auto; }
   .an-chart svg { grid-column:1/-1; grid-row:2; height:10px; }
   .an-chart b { min-width:0; }
-  .an-filter { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:14px; gap:10px; }
-  .an-filter label:nth-child(-n+2) { grid-column:1/-1; }
+  .an-filter { padding:14px; gap:10px; }
   .an-filter a { justify-content:center; }
   .an-kpis a { padding:12px; }
   .an-kpis strong { font-size:1rem; }
@@ -63,12 +62,21 @@
 .an-slots { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)); }
 .an-slots b { float:right; }
 .an-filter select { text-overflow:ellipsis; }
-@media(max-width:375px) {
+/* Use the report's text size so larger fonts also stack native date controls. */
+@container (max-width:73em) {
+  .an-filter { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .an-filter a { justify-content:center; }
+  .an-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container (max-width:36em) {
+  .an-filter label:nth-child(-n+2) { grid-column:1/-1; }
+  .an-kpis { grid-template-columns:minmax(0,1fr); }
+}
+@container (max-width:25em) {
   .an-filter label { grid-column:1/-1; }
   .an-filter .mg-btn { padding-inline:8px; }
 }
-@media(min-width:681px) and (max-width:1300px) {
-  .an-filter { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; }
-  .an-filter button { grid-column:3; grid-row:1; }
-  .an-filter a { justify-content:center; }
+@container (max-width:17em) {
+  .an-filter { grid-template-columns:minmax(0,1fr); }
+  .an-kpis a { grid-template-columns:minmax(0,1fr); }
 }
