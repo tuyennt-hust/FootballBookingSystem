@@ -82,7 +82,28 @@ async function run() {
   await assert.rejects(owner.confirmBooking('DSOLD', user), { code: 'BOOKING_ALREADY_STARTED' });
   assert.equal((await detail('DSOLD')).bookingStatus.label, 'Ca đã kết thúc');
   assert((await detail('DSPLAN')).sdt_khach_hang);
+  await assert.rejects(owner.getBookingDetail('DSPLAN', foreign), { status: 404 });
+  const ids = async (query, viewer = user) =>
+    (await owner.getBookingList(query, viewer)).bookings.map(row => row.ma_dat_san);
+  const plan = await detail('DSPLAN');
+  assert(plan.thoi_diem_tao);
+  assert.equal(plan.thoi_diem_xac_nhan, null);
+  assert.deepEqual(plan.services, []);
+  assert.deepEqual(await ids({ q: 'san kiem thu', pitch: 'SOPS', time: 'upcoming',
+    status: 'valid', finance: 'not_eligible', date: plan.ngay_dat }), ['DSPLAN']);
+  assert.deepEqual(await ids({ q: 'dsplan' }, foreign), []);
+  assert.deepEqual(await ids({ q: '%_' }), []);
+  assert.deepEqual(await ids({ q: plan.ten_khach_hang, time: 'past', status: 'waiting' }), ['DSOLD']);
   const dashboard = await owner.getDashboard(user);
+  const overview = await owner.getOverview(user);
+  assert.equal(overview.pendingCount, 1);
+  assert.deepEqual(overview.pending.map(row => row.ma_dat_san), ['DSPLAN']);
+  const schedule = (date, viewer = user) => owner.getSchedule({ date, pitch: 'SOPS' }, viewer);
+  const slotState = async (date, id = 'KG01') =>
+    (await schedule(date)).slots.find(row => row.ma_khung_gio === id).cells[0].state;
+  await assert.rejects(schedule(plan.ngay_dat, foreign), { status: 404 });
+  assert.equal(await slotState(plan.ngay_dat), 'pending');
+  assert.equal(await slotState((await detail('DSOLD')).ngay_dat), 'expired');
   const list = await owner.getBookingList({ status: 'pending' }, user);
   assert.equal(dashboard.stats.pendingBookings, 1);
   assert.equal(list.pitches[0].so_don_cho_xac_nhan, 1);
@@ -93,15 +114,28 @@ async function run() {
     assert(result[0].canConfirm);
   }
   await owner.confirmBooking('DSPLAN', user);
+  assert.equal(await slotState(plan.ngay_dat), 'confirmed');
+  assert((await detail('DSPLAN')).thoi_diem_xac_nhan);
+  await assert.rejects(owner.confirmBooking('DSPLAN', user), { code: 'BOOKING_NOT_PENDING' });
   await blocked('DSPLAN');
   await cancel('DSPLAN');
+  assert.equal(await slotState(plan.ngay_dat), 'available');
+  assert((await detail('DSPLAN')).thoi_diem_huy);
+  assert.deepEqual(await ids({ finance: 'not_required', status: 'cancelled' }), ['DSPLAN']);
   await status('Bao tri');
   await status('Hoat dong');
   await db.query(`INSERT INTO dat_san(ma_dat_san,ma_san,ma_khach_hang,ma_khung_gio,ngay_dat,trang_thai_dat)
     VALUES ('DSNOW','SOPS','KH01','KGOPS',${now}::date,'Cho xac nhan')`);
   await blocked('DSNOW');
+  assert.deepEqual(await ids({ time: 'live' }), []); // pending past its start, not confirmed activity
+  assert.equal(await slotState(undefined, 'KGOPS'), 'expired');
+  assert.equal((await owner.getOverview(user)).financial.valid, 1);
   assert.equal((await detail('DSNOW')).bookingStatus.label, 'Đã qua giờ bắt đầu');
   await db.query("UPDATE dat_san SET trang_thai_dat=NULL WHERE ma_dat_san='DSNOW'");
+  assert.equal(await slotState(undefined, 'KGOPS'), 'review');
+  const unknownDay = await owner.getOverview(user);
+  assert.equal(unknownDay.financial.valid, 0);
+  assert.equal(unknownDay.financial.exceptions, 1);
   await blocked('DSNOW');
   assert.equal((await detail('DSNOW')).bookingStatus.label, 'Cần kiểm tra');
   await cancel('DSNOW');
@@ -133,6 +167,8 @@ async function run() {
   assert.equal((await receipt()).booking.bookable, false);
   await assert.rejects(owner.confirmBooking('DSKEEP', user), { code: 'PITCH_UNAVAILABLE' });
   assert.equal((await owner.getDashboard(user)).stats.pendingBookings, 0);
+  assert.equal((await owner.getOverview(user)).pendingCount, 0);
+  assert.equal(await slotState(staleDate), 'unavailable');
   const unlock = () => db.query("UPDATE tai_khoan SET trang_thai='Hoat dong' WHERE ma_tai_khoan='TK_OPS'");
   await unlock();
   assert(await pitches.findPublicById('SOPS'));

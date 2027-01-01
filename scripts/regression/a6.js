@@ -177,6 +177,8 @@ async function main() {
       }),
     });
     assert.equal(badMime.status, 422);
+    assert.match(badMime.text, /name="name"[^>]*value="San Upload Test A6"/);
+    assert.match(badMime.text, /id="op-image"[^>]*aria-invalid="true"/);
     assert.deepEqual(listFiles(), []);
     console.log('PASS A6 invalid MIME type rejected with zero files left');
 
@@ -217,6 +219,7 @@ async function main() {
       }),
     });
     assert.equal(badForm.status, 422);
+    assert.match(badForm.text, /id="op-price"[^>]*aria-invalid="true"/);
     assert.deepEqual(listFiles(), []);
     console.log('PASS A6 invalid form payload cleans up uploaded file');
 
@@ -245,6 +248,39 @@ async function main() {
     assert.equal(served.status, 200);
     assert.equal(Buffer.from(await served.arrayBuffer()).equals(VALID_PNG), true);
     console.log('PASS A6 valid upload persisted with server-generated name and served');
+
+    const pitchPath = '/chu-san/san-bong/' + createdPitchId;
+    const edit = await req(owner, pitchPath + '/chinh-sua');
+    assert.equal(edit.status, 200);
+    const revision = edit.text.match(/name="revision" value="(\d+)"/)?.[1];
+    assert(revision);
+    assert(edit.text.includes(pitchRow.image_url));
+    const statusPath = pitchPath + '/trang-thai';
+    const change = { _csrf: owner.token, previous: 'Hoat dong', status: 'Bao tri', confirm: 'yes' };
+    const preview = await req(owner, statusPath);
+    assert.equal(preview.status, 200);
+    assert.match(preview.headers.get('cache-control'), /no-store/);
+    assert.equal((await req(customer, statusPath)).status, 403);
+    const foreignStatus = '/chu-san/san-bong/' + other_pitch + '/trang-thai';
+    assert.equal((await req(owner, foreignStatus)).status, 404);
+    assert.equal((await req(owner, foreignStatus, { body: change })).status, 404);
+    assert.equal((await req(owner, statusPath, { body: { ...change, _csrf: null } })).status, 403);
+    assert.equal((await req(owner, statusPath, { body: { ...change, confirm: '' } })).status, 422);
+    assert.equal((await req(owner, statusPath, { body: change })).status, 302);
+    assert.equal((await req(owner, statusPath, { body: change })).status, 409);
+    const listing = await req(owner,
+      '/chu-san/san-bong?q=upload&status=Bao+tri&type=San+5+nguoi&sort=desc&page=999');
+    assert.equal(listing.status, 200);
+    assert(listing.text.includes(statusPath));
+    assert(listing.text.includes(pitchRow.image_url));
+    const stale = await req(owner, pitchPath + '/chinh-sua', {
+      body: buildPitchForm({ ...validFields, revision }, {
+        name: 'old-form.png', type: 'image/png', content: VALID_PNG,
+      }),
+    });
+    assert.equal(stale.status, 409);
+    assert.deepEqual(listFiles(), [firstFile]);
+    console.log('PASS A6 scoped status, owner filters, confirmation, stale forms and replacement cleanup');
 
     // 8. Replacement failure (DB error) preserves previous image and deletes failed replacement file
     const origUpdate = ownerService.updatePitch;
