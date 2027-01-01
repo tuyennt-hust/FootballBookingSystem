@@ -1,12 +1,22 @@
 <%
-const sections = [
+const roleLabel = adminPage ? 'Quản trị viên' : 'Chủ sân';
+const sections = adminPage ? [
+  ['/admin', 'Tổng quan', 'home'],
+  ['/admin/tai-khoan', 'Tài khoản', 'users'],
+  ['/admin/khu-vuc', 'Khu vực', 'area'],
+  ['/admin/san-bong', 'Sân bóng', 'pitch'],
+  ['/admin/don-dat-san', 'Đơn đặt sân', 'booking'],
+  ['/admin/hoa-don', 'Hóa đơn', 'invoice'],
+  ['/admin/thong-ke', 'Thống kê', 'chart'],
+] : [
   ['/chu-san', 'Tổng quan', 'home'],
   ['/chu-san/lich-san', 'Lịch sân', 'calendar'],
   ['/chu-san/don-dat-san', 'Đơn đặt sân', 'booking'],
   ['/chu-san/san-bong', 'Sân bóng', 'pitch'],
 ];
-const active = sections.find(([path]) => path !== '/chu-san' &&
-  (currentPath === path || currentPath.startsWith(path + '/'))) || sections[0];
+const route = currentPath.toLowerCase();
+const active = sections.slice(1).find(([path]) =>
+  route === path || route.startsWith(path + '/')) || sections[0];
 const identity = currentUser.fullName?.trim() || currentUser.username;
 %>
 <aside class="mg-rail" id="mg-rail">
@@ -14,7 +24,7 @@ const identity = currentUser.fullName?.trim() || currentUser.username;
     <img src="/images/d3/brand/logo-white.svg" width="30" height="30" alt="">
     <span>Football Booking</span>
   </a>
-  <nav aria-label="Quản lý sân">
+  <nav aria-label="<%= adminPage ? 'Quản trị hệ thống' : 'Quản lý sân' %>">
     <% for (const item of sections) { const [path, label, icon] = item; %>
       <a href="<%= path %>"<% if (active === item) { %> aria-current="page"<% } %> aria-label="<%= label %>" title="<%= label %>">
         <%- include('mg-icon', { icon }) %><span><%= label %></span>
@@ -22,18 +32,18 @@ const identity = currentUser.fullName?.trim() || currentUser.username;
     <% } %>
   </nav>
 </aside>
-<dialog class="mg-drawer" aria-label="Điều hướng chủ sân">
+<dialog class="mg-drawer" aria-label="Điều hướng <%= roleLabel.toLowerCase() %>">
   <button class="mg-square" type="button" aria-label="Đóng điều hướng" autofocus><%- include('mg-icon', {icon:'close'}) %></button>
 </dialog>
 <header class="mg-top">
   <button class="mg-square" type="button" aria-label="Mở điều hướng" aria-controls="mg-rail" aria-expanded="false" hidden><%- include('mg-icon', {icon:'menu'}) %></button>
-  <strong>Chủ sân</strong>
-  <span class="mg-trail">/　<%= active[1] %></span>
+  <strong><%= roleLabel %></strong>
+  <span class="mg-trail">/　<% if (route !== active[0]) { %><a href="<%= active[0] %>"><%= active[1] %></a><% } else { %><%= active[1] %><% } %></span>
   <details class="mg-user">
     <summary><span><%= identity %></span><%- include('mg-icon', {icon:'down'}) %></summary>
     <div>
       <strong><%= identity %></strong>
-      <small>Chủ sân</small>
+      <small><%= roleLabel %></small>
       <a href="/tai-khoan">Tài khoản</a>
       <form action="/dang-xuat" method="post">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">

@@ -1,0 +1,60 @@
+/* Shared administration primitives. Keep horizontal space for records. */
+.ad-panel {
+  container: admin-panel / inline-size;
+  min-width: 0;
+  padding: clamp(12px, 1.5vw, 20px);
+  background: white;
+  border: 1px solid var(--fb-divider);
+  border-radius: var(--fb-radius);
+}
+.ad-panel + .ad-panel { margin-top: 16px; }
+.ad-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ad-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.ad-filter label { display: grid; gap: 5px; min-width: 0; font-weight: 600; }
+.ad-filter :is(input,select) { width: 100%; min-height: 44px; font-weight: 400; }
+.ad-danger { color: var(--fb-error); border-color: currentColor; }
+.ad-danger:hover { color: white; background: var(--fb-error); border-color: var(--fb-error); }
+.ad-table { width: 100%; border-collapse: collapse; text-align: left; }
+.ad-table :where(th,td) { border-bottom: 1px solid var(--fb-divider); padding: 12px 10px; }
+.ad-table thead th { font-size: .8125rem; font-weight: 600; color: var(--fb-secondary); background: #f1f5ef; }
+.ad-table tbody tr:is(:hover,:focus-within) { background: #f7faf5; }
+.ad-table small { font-size: .8125rem; color: var(--fb-muted); }
+.ad-table a:focus-visible { outline-offset: 0; }
+.ad-table :where(time,.ad-money) { white-space: nowrap; }
+.ad-table :where(.ad-money) { text-align: right; font-weight: 600; }
+.ad-panel .mg-pagination { margin-bottom: 0; }
+@container admin-panel (max-width: 58rem) {
+  .ad-table, .ad-table tbody { display: block; }
+  .ad-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ad-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    border-top: 1px solid var(--fb-divider);
+    gap: 10px 18px;
+    padding: 16px 0;
+  }
+  .ad-table tbody :is(td,th) { display: block; border: 0; min-width: 0; padding: 0; text-align: left; }
+  .ad-table [data-label]::before {
+    display: block;
+    content: attr(data-label);
+    font-size: .8125rem;
+    color: var(--fb-muted);
+    font-weight: 500;
+    margin-bottom: 3px;
+  }
+}
+@container admin-panel (max-width: 26rem) {
+  .ad-table tbody tr { grid-template-columns: minmax(0,1fr); }
+}

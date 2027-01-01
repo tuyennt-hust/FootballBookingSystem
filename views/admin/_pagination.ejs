@@ -7,12 +7,17 @@
     params.set('page', page);
     return params.toString();
   };
-%><div class="admin-pagination">
+  const { page, totalPages } = pagination;
+  const pages = [...new Set([1, page - 1, page, page + 1, totalPages])].filter(n => n > 0 && n <= totalPages);
+%><nav class="mg-pagination" aria-label="Phân trang">
   <% if (pagination.page > 1) { %>
-    <a href="?<%= pageQuery(pagination.page - 1) %>">← Trang trước</a>
+    <a rel="prev" href="?<%= pageQuery(page - 1) %>">Trước</a>
   <% } %>
-  <span>Trang <%= pagination.page %> / <%= pagination.totalPages %></span>
+  <% for (const [i, n] of pages.entries()) { %>
+    <% if (n - pages[i - 1] > 1) { %><span aria-hidden="true">…</span><% } %>
+    <a href="?<%= pageQuery(n) %>" aria-label="Trang <%= n %>"<% if (n === page) { %> aria-current="page"<% } %>><%= n %></a>
+  <% } %>
   <% if (pagination.page < pagination.totalPages) { %>
-    <a href="?<%= pageQuery(pagination.page + 1) %>">Trang sau →</a>
+    <a rel="next" href="?<%= pageQuery(page + 1) %>">Sau</a>
   <% } %>
-</div><% } -%>
+</nav><% } -%>

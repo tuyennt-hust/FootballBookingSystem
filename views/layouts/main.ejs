@@ -10,12 +10,25 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <% const management = currentUser?.role === 'Chu san' && /^\/chu-san(?:\/|$)/i.test(currentPath); %>
+  <%
+    const adminPage = currentUser?.role === 'Admin' && /^\/admin(?:\/|$)/i.test(currentPath);
+    const management = adminPage || (currentUser?.role === 'Chu san' && /^\/chu-san(?:\/|$)/i.test(currentPath));
+  %>
   <% if (management) { %>
     <link rel="stylesheet" href="/css/booking-foundation.css">
     <link rel="stylesheet" href="/css/management.css">
     <script src="/js/management.js" defer></script>
-    <% if (currentPath.startsWith('/chu-san/san-bong')) { %>
+    <% if (adminPage) {
+      const adminSection = currentPath.split('/')[2]?.toLowerCase();
+      const bundle = ['tai-khoan', 'khu-vuc'].includes(adminSection) ? 'accounts'
+        : ['san-bong', 'don-dat-san', 'hoa-don'].includes(adminSection) ? 'records' : 'dashboard';
+    %>
+      <link rel="stylesheet" href="/css/admin.css">
+      <link rel="stylesheet" href="/css/admin-<%= bundle %>.css">
+      <% if (bundle === 'accounts') { %>
+        <script src="/js/admin-accounts.js" defer></script>
+      <% } %>
+    <% } else if (currentPath.startsWith('/chu-san/san-bong')) { %>
       <link rel="stylesheet" href="/css/owner-pitches.css">
       <script src="/js/owner-pitches.js" defer></script>
     <% } else { %>
@@ -54,7 +67,7 @@
 <% if (management) { %>
 <body class="mgmt" data-ui="d3">
   <a class="mg-skip" href="#main-content">Bỏ qua điều hướng</a>
-  <%- include('../partials/management') %>
+  <%- include('../partials/management', { adminPage }) %>
   <main id="main-content" tabindex="-1">
     <%- include('../partials/flash') %>
     <%- body %>
