@@ -17,6 +17,9 @@
   <% if (management) { %>
     <link rel="stylesheet" href="/css/booking-foundation.css">
     <link rel="stylesheet" href="/css/management.css">
+    <% if (/^\/(admin\/thong-ke|chu-san\/bao-cao)\/?$/i.test(currentPath)) { %>
+      <link rel="stylesheet" href="/css/analytics.css">
+    <% } %>
     <script src="/js/management.js" defer></script>
     <% if (adminPage) {
       const adminSection = currentPath.split('/')[2]?.toLowerCase();

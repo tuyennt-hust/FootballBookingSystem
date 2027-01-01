@@ -176,11 +176,6 @@ module.exports = {
   bookingDetailPage: bookingPages.detail,
   invoicesPage: invoicePages.list,
   invoiceDetailPage: invoicePages.detail,
-  statisticsPage: adminPage(
-    'admin/statistics', 'Báo cáo và thống kê',
-    'Các chỉ số doanh thu và hành vi sử dụng hệ thống.', getStatistics,
-  ),
-
   apiDashboard: jsonHandler(getDashboard),
   apiAccounts: jsonHandler(getAccounts),
   apiSetAccountStatus: jsonHandler(setAccountStatus),

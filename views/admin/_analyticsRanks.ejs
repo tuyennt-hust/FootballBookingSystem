@@ -1,0 +1,43 @@
+<%
+const groups = [
+  ['pitches','Doanh thu theo sân','Đơn',pitches.map(r=>[r.ten_san,r.ma_san,r.so_luot_dat,r.tong_doanh_thu])],
+  ['areas','Doanh thu theo khu vực','Đơn',areas.map(r=>[r.ten_khu_vuc,r.ma_khu_vuc+' · '+r.quan_huyen+' · '+r.so_luong_san+' sân',r.so_luot_dat,r.tong_doanh_thu])],
+  ['customers','Khách hàng chi tiêu nhiều nhất','Hạng',topCustomers.map(r=>[r.ho_va_ten,r.ma_khach_hang,r.xep_hang,r.tong_chi_tieu])],
+  ['services','Dịch vụ bán chạy','Số lượng',services.map(r=>[r.ten_dv,r.ma_dich_vu,r.tong_so_luong_ban,r.doanh_thu_dich_vu])],
+];
+for (const [id,title,unit,rows] of groups) {
+  if (own && ['areas','customers'].includes(id)) continue;
+  const max = Math.max(1,...rows.map(row=>Number(row[3])));
+%>
+<section id="<%= id %>" class="mg-card an-panel">
+  <h2><%= title %></h2>
+  <p><%= id === 'customers' ? 'Tối đa 10 khách · Cùng chi tiêu, cùng hạng' : id === 'services' ? 'Top 10 theo doanh thu · Đơn giá lúc đặt' : 'Top 10 theo doanh thu đã ghi nhận' %></p>
+  <% if (!rows.length) { %><p class="mg-empty">Chưa có dữ liệu trong kỳ.</p><% } else { %>
+    <table aria-label="<%= title %>"><thead><tr><th>Tên</th><th><%= unit %></th><th><%= id === 'customers' ? 'Chi tiêu' : 'Doanh thu' %></th></tr></thead>
+      <tbody><% for (const [name,code,count,value] of rows) { %>
+        <tr><th scope="row"><%= name %><small><%= code %></small></th>
+          <td><%= count %></td><td><%= formatMoney(value) %>
+            <svg aria-hidden="true" viewBox="0 0 100 4" preserveAspectRatio="none">
+              <rect width="100" height="4" fill="#eaf1e8"/>
+              <rect width="<%= Number(value)*100/max %>" height="4" fill="#337956"/>
+            </svg>
+          </td></tr>
+      <% } %></tbody>
+    </table>
+  <% } %>
+</section>
+<% } %>
+<% if (!own) { const total = Object.values(segmentCounts).reduce((sum,n)=>sum+n,0); %>
+<section class="mg-card an-panel an-wide">
+  <h2>Phân loại khách hàng</h2><p>Theo chi tiêu trong kỳ · Gồm cả khách chưa phát sinh chi tiêu</p>
+  <div class="an-segments">
+    <% for (const [key,name,hint] of [['VIP','VIP','Từ 2 triệu'],['Than thiet','Thân thiết','Từ 500 nghìn đến dưới 2 triệu'],['Tiem nang','Tiềm năng','Dưới 500 nghìn']]) {
+      const count = segmentCounts[key] || 0; %>
+      <div><b><%= name %> · <%= count %> khách</b> <%= percent(total ? Math.round(10000*count/total)/100 : null) %>
+        <small><%= hint %> đồng</small>
+        <meter min="0" max="<%= total || 1 %>" value="<%= count %>" aria-label="<%= name %>"></meter>
+      </div>
+    <% } %>
+  </div>
+</section>
+<% } %>

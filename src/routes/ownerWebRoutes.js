@@ -45,6 +45,7 @@ const pitchUpload = [
 
 router.use('/chu-san', requireRole('Chu san'));
 
+router.get('/chu-san/bao-cao', require('../controllers/analyticsController'));
 router.get('/chu-san', ownerController.dashboardPage);
 router.get('/chu-san/lich-san', ownerController.schedulePage);
 router.get('/chu-san/san-bong', ownerController.pitchListPage);

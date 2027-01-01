@@ -22,5 +22,5 @@ router.get('/admin/don-dat-san', adminController.bookingsPage);
 router.get('/admin/don-dat-san/:id', adminController.bookingDetailPage);
 router.get('/admin/hoa-don', adminController.invoicesPage);
 router.get('/admin/hoa-don/:id', adminController.invoiceDetailPage);
-router.get('/admin/thong-ke', adminController.statisticsPage);
+router.get('/admin/thong-ke', require('../controllers/analyticsController'));
 module.exports = router;

@@ -1,79 +1,85 @@
 <%
-const reports = [
-  {
-    title: 'Doanh thu theo tháng', hint: '12 tháng có doanh thu gần nhất',
-    headers: ['Tháng đá', 'Lượt đặt', 'Doanh thu'],
-    rows: monthly.map(row => [row.thang.slice(5,7) + '/' + row.thang.slice(0,4), row.so_luot_dat, formatMoney(row.tong_doanh_thu)]),
-  },
-  {
-    title: 'Khách hàng chi tiêu nhiều nhất', hint: '10 khách hàng đứng đầu',
-    headers: ['Hạng', 'Khách hàng', 'Chi tiêu'],
-    rows: topCustomers.map(row => [row.xep_hang, [row.ho_va_ten, row.ma_khach_hang], formatMoney(row.tong_chi_tieu)]),
-  },
-  {
-    title: 'Doanh thu theo sân', hint: '10 sân đứng đầu',
-    headers: ['Sân', 'Lượt đặt', 'Doanh thu'],
-    rows: pitches.map(row => [[row.ten_san, row.ma_san], row.so_luot_dat, formatMoney(row.tong_doanh_thu)]),
-  },
-  {
-    title: 'Doanh thu theo khu vực', hint: '10 khu vực đứng đầu',
-    headers: ['Khu vực', 'Sân', 'Lượt đặt', 'Doanh thu'],
-    rows: areas.map(row => [[row.ten_khu_vuc, row.quan_huyen], row.so_luong_san, row.so_luot_dat, formatMoney(row.tong_doanh_thu)]),
-  },
-  {
-    title: 'Dịch vụ bán chạy', hint: '10 dịch vụ dẫn đầu theo doanh thu',
-    headers: ['Dịch vụ', 'Số lượng', 'Doanh thu'],
-    rows: services.map(row => [row.ten_dv, row.tong_so_luong_ban, formatMoney(row.doanh_thu_dich_vu)]),
-  },
-];
+const own = locals.owner === true;
+const path = own ? '/chu-san/bao-cao' : '/admin/thong-ke';
+const q = locals.period || { basis: 'play' };
+const cash = q.basis === 'paid';
+const date = day => day ? day.split('-').reverse().join('/') : '';
+const link = (detail, page = 1) => {
+  const params = new URLSearchParams({basis:q.basis});
+  if (q.pitch) params.set('pitch', q.pitch);
+  if (q.from) params.set('from', q.from);
+  if (q.to) params.set('to', q.to);
+  if (detail) params.set('detail', detail);
+  if (page > 1) params.set('page', page);
+  return path + '?' + params + (detail ? '#records' : '#summary');
+};
+const labels = { paid:'Đã thu', unpaid:'Phải thu', cancelled:'Đã hủy', all:'Tất cả đơn', confirmed:'Đã xác nhận', pending:'Chờ xác nhận' };
+const percent = value => value == null ? 'Không đủ cơ sở' : value.toLocaleString('vi-VN') + '%';
+const rate = cancellation.total ? percent(cancellation.rate) : 'Không đủ cơ sở';
+const cards = [['paid', cash ? 'Tiền có ngày thu xác định' : 'Doanh thu theo ngày đá', cash && !locals.paid && locals.undated ? 'Chưa có mốc thu' : formatMoney(locals.income ?? 0), (locals.paid ?? 0)+' đơn đã thu']];
+if (!cash) cards.push(['unpaid','Còn phải thu',formatMoney(locals.debt ?? 0),(locals.unpaid ?? 0)+' đơn hợp lệ'],
+  ['all','Tổng đơn',cancellation.total,'Mọi trạng thái'],['cancelled','Tỷ lệ hủy',rate,cancellation.total ? cancellation.cancelled+' / '+cancellation.total+' đơn' : 'Chưa có đơn']);
+const context = { link, labels, date, own, q, cash, percent };
 %>
-<div class="mg-heading">
-  <div><h1>Báo cáo và thống kê</h1><p class="overview-note">Toàn hệ thống · Tất cả các kỳ</p></div>
-  <a class="mg-btn" href="/admin/hoa-don?finance=paid">Xem hóa đơn đã thu</a>
-</div>
-<div class="overview">
-  <div class="mg-card overview-kpis">
-    <article class="ad-kpi">
-      <span>Tỷ lệ hủy đơn</span>
-      <strong><%= cancellation.total ? cancellation.rate.toFixed(2).replace('.', ',') + '%' : 'Chưa có đơn' %></strong>
-      <small><%= cancellation.cancelled %> / <%= cancellation.total %> đơn</small>
-    </article>
-    <% for (const [key, label, threshold] of [['VIP', 'Khách VIP', 'Từ 2 triệu đồng'], ['Than thiet', 'Khách thân thiết', 'Từ 500 nghìn đến dưới 2 triệu đồng'], ['Tiem nang', 'Khách tiềm năng', 'Dưới 500 nghìn đồng']]) { %>
-      <article class="ad-kpi">
-        <span><%= label %></span><strong><%= segmentCounts[key] || 0 %></strong><small><%= threshold %></small>
-      </article>
+<div class="an-report">
+  <div class="mg-heading">
+    <div><h1><%= own ? 'Báo cáo sân' : 'Báo cáo và thống kê' %></h1>
+      <p><%= own ? 'Các sân của bạn' : 'Toàn hệ thống' %><%= q.pitch ? ' · '+q.pitch : '' %> · <%= cash ? 'Theo ngày thanh toán' : 'Theo ngày đá' %> ·
+        <%= q.from ? 'Từ '+date(q.from) : '' %> <%= q.to ? 'Đến '+date(q.to) : '' %><%= !q.from && !q.to ? 'Tất cả các kỳ' : '' %></p>
+    </div>
+    <a href="#breakdown" class="mg-btn">Phân tích chi tiết ↓</a>
+  </div>
+  <form class="an-filter mg-card" action="<%= path %>" method="get">
+    <label>Mốc thời gian<select name="basis">
+      <option value="play" <%= !cash ? 'selected' : '' %>>Ngày đá</option>
+      <option value="paid" <%= cash ? 'selected' : '' %>>Ngày thanh toán</option>
+    </select></label>
+    <label>Sân bóng<select name="pitch">
+      <option value="">Tất cả sân</option>
+      <% for (const pitch of locals.options || []) { %>
+        <option value="<%= pitch.ma_san %>" <%= q.pitch === pitch.ma_san ? 'selected' : '' %>><%= pitch.ma_san %> · <%= pitch.ten_san %></option>
+      <% } %>
+    </select></label>
+    <label>Từ ngày<input type="date" name="from" value="<%= q.from %>"></label>
+    <label>Đến ngày<input type="date" name="to" value="<%= q.to %>"></label>
+    <button class="mg-btn" type="submit">Áp dụng</button><a href="<%= path %>">Đặt lại</a>
+  </form>
+  <div id="summary" class="an-kpis mg-card">
+    <% for (const [key, name, value, hint] of cards) { %>
+      <a href="<%= link(key) %>"><span><%= name %></span><strong><%= value %></strong><small><%= hint %> ↗</small></a>
+    <% } %>
+    <% if (cash) { %><p>Chỉ tính đơn đã thu có ngày thanh toán xác định theo giờ Việt Nam. Chọn ngày đá để xem đơn hủy và phải thu.</p><% } %>
+  </div>
+  <% if (q.detail) { %><%- include('_analyticsRecords', context) %><% } %>
+  <div class="an-grid">
+    <%- include('_analyticsRevenue', context) %>
+    <% if (!cash) { %>
+      <section class="mg-card an-panel" id="cancellation">
+        <h2>Tình hình đặt sân</h2>
+        <p><%= cancellation.total ? 'Tỷ lệ hủy trên tổng đơn theo ngày đá' : 'Chưa có đơn trong kỳ' %></p>
+        <strong class="an-rate"><%= rate %></strong>
+        <p><%= cancellation.cancelled %> đơn hủy / <%= cancellation.total %> đơn</p>
+        <% if (locals.distribution) for (const key of ['confirmed','pending','cancelled']) {
+          const stat = distribution[key]; %>
+          <a class="an-state" href="<%= link(key) %>"><span><%= labels[key] %></span><b><%= stat.count %></b><span><%= percent(stat.rate) %></span></a>
+        <% } %>
+      </section>
     <% } %>
   </div>
-  <p class="overview-wide overview-note">Doanh thu chỉ gồm đơn đã xác nhận và thanh toán hợp lệ.
-    Số liệu theo tháng dùng ngày đá. Hóa đơn cũ có thể thiếu ngày thanh toán nên không thể xác định đầy đủ thời điểm thu tiền.</p>
-  <% for (const report of reports) { %>
-    <section class="mg-card overview-section overview-stats">
-      <h2><%= report.title %></h2>
-      <p class="overview-note"><%= report.hint %></p>
-      <% if (!report.rows.length) { %>
-        <p class="mg-empty">Chưa có dữ liệu thanh toán hợp lệ.</p>
-      <% } else { %>
-        <table aria-label="<%= report.title %>">
-          <thead><tr>
-            <% for (const header of report.headers) { %><th scope="col"><%= header %></th><% } %>
-          </tr></thead>
-          <tbody>
-            <% for (const row of report.rows) { %>
-              <tr>
-                <% for (const [index, cell] of row.entries()) { %>
-                  <td data-label="<%= report.headers[index] %>">
-                    <% if (Array.isArray(cell)) { %>
-                      <div><b><%= cell[0] %></b><small><%= cell[1] %></small></div>
-                    <% } else { %>
-                      <span><%= cell %></span>
-                    <% } %>
-                  </td>
-                <% } %>
-              </tr>
-            <% } %>
-          </tbody>
-        </table>
-      <% } %>
+  <% if (own && !cash && demand.length) { %>
+    <section class="mg-card an-panel">
+      <h2>Nhu cầu theo khung giờ</h2>
+      <p>Tất cả đơn theo giờ bắt đầu, gồm cả đơn hủy. Số đơn không phản ánh số lượt đến sân.</p>
+      <div class="an-slots">
+        <% for (const slot of demand) { %>
+          <div><span><%= slot.starts %>–<%= slot.ends %></span> <b><%= slot.bookings %> đơn</b>
+            <meter min="0" max="<%= demand[0].bookings %>" value="<%= slot.bookings %>" aria-label="Số đơn lúc <%= slot.starts %>"></meter>
+          </div>
+        <% } %>
+      </div>
     </section>
   <% } %>
+  <div id="breakdown" class="an-grid an-equal">
+    <%- include('_analyticsRanks', context) %>
+  </div>
 </div>

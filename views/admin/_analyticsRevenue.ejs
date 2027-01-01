@@ -1,0 +1,30 @@
+<%
+const months = monthly.slice().reverse();
+const peak = Math.max(1, ...months.map(m => Number(m.tong_doanh_thu)));
+const stamp = m => m.thang.slice(5,7)+'/'+m.thang.slice(0,4);
+%>
+<section class="mg-card an-panel an-revenue <%= cash ? 'an-wide' : '' %>">
+  <h2><%= cash ? 'Tiền thu' : 'Doanh thu' %> theo tháng</h2>
+  <p>12 tháng gần nhất có đơn đã thu · <%= cash ? 'Ngày thanh toán' : 'Theo ngày đá, không phải ngày thanh toán' %></p>
+  <% if (!months.length) { %><p class="mg-empty"><%= cash ? 'Chưa có khoản thu xác định được ngày trong kỳ.' : 'Chưa có khoản thu trong kỳ.' %></p><% } else { %>
+    <div class="an-chart">
+      <% for (const m of months) { %>
+        <div>
+          <span><%= stamp(m) %></span>
+          <svg role="img" aria-label="<%= stamp(m) %> đạt <%= formatMoney(m.tong_doanh_thu) %>" viewBox="0 0 100 10" preserveAspectRatio="none">
+            <rect width="100" height="10" fill="#edf3eb"/>
+            <rect width="<%= 100*Number(m.tong_doanh_thu)/peak %>" height="10" fill="#207446"/>
+          </svg>
+          <b><%= formatMoney(m.tong_doanh_thu) %></b>
+        </div>
+      <% } %>
+    </div>
+    <details><summary>Bảng số liệu theo tháng</summary>
+      <table><thead><tr><th>Tháng</th><th>Đơn</th><th>Doanh thu</th></tr></thead>
+        <tbody><% for (const m of months) { %><tr><th scope="row"><%= stamp(m) %></th><td><%= m.so_luot_dat %></td><td><%= formatMoney(m.tong_doanh_thu) %></td></tr><% } %></tbody>
+      </table>
+    </details>
+    <p class="an-split">Cả kỳ · Tiền sân <b><%= formatMoney(locals.rent ?? 0) %></b> · Dịch vụ <b><%= formatMoney(locals.extras ?? 0) %></b></p>
+  <% } %>
+  <p><%= locals.undated ?? 0 %> đơn đã thu thiếu thời điểm thanh toán <%= cash ? 'trên toàn bộ các kỳ, không tính vào báo cáo này.' : 'trong kỳ, vẫn tính theo ngày đá.' %></p>
+</section>

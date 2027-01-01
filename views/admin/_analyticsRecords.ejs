@@ -1,0 +1,17 @@
+<section id="records" class="mg-card an-panel" tabindex="-1">
+  <div class="mg-heading"><h2>Chi tiết · <%= labels[q.detail] %></h2><a href="<%= link() %>">Đóng chi tiết</a></div>
+  <% if (!records.length) { %><p>Không có đơn phù hợp.</p><% } %>
+  <% for (const row of records) { %>
+    <a class="an-record" href="<%= own ? '/chu-san' : '/admin' %>/don-dat-san/<%= encodeURIComponent(row.ma_dat_san) %>">
+      <b><%= row.ma_dat_san %> · <%= row.ma_san %></b>
+      <span>Đá <%= date(row.played) %></span>
+      <span><%= row.paid_day ? 'Thu '+date(row.paid_day) : row.financial_state === 'paid' ? 'Chưa rõ ngày thu' : row.financial_state === 'unpaid' ? 'Phải thu' : row.financial_state === 'not_required' ? 'Không thu' : 'Chưa ghi nhận' %></span>
+      <strong><%= row.amount == null ? '—' : formatMoney(row.amount) %> ↗</strong>
+    </a>
+  <% } %>
+  <% if (pages > 1) { %><nav class="mg-pagination" aria-label="Trang chi tiết">
+    <% if (q.page > 1) { %><a href="<%= link(q.detail,q.page-1) %>">Trước</a><% } %>
+    Trang <%= q.page %> / <%= pages %>
+    <% if (q.page < pages) { %><a href="<%= link(q.detail,q.page+1) %>">Sau</a><% } %>
+  </nav><% } %>
+</section>

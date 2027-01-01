@@ -79,28 +79,82 @@ const reportRows = query => `ARRAY(SELECT row_to_json(r) FROM (${query}) r)`;
 
 // One statement snapshot. Keep all bookings, even missing invoices and
 // cancellations, until each aggregate applies its own eligibility rules.
-const statistics = `
-  WITH ledger AS MATERIALIZED (
-    SELECT ma_dat_san, ma_san, ma_khach_hang, ngay_dat, trang_thai_dat,
-           tong_tien_san, tong_tien_dich_vu, tong_tien, financial_state
-    FROM v_doi_soat_hoa_don
+const details = {
+  all: 'TRUE', paid: "financial_state = 'paid'", unpaid: "financial_state = 'unpaid'",
+  cancelled: "trang_thai_dat = 'Da huy'", confirmed: "trang_thai_dat = 'Da xac nhan'",
+  pending: "trang_thai_dat = 'Cho xac nhan'",
+};
+
+function reportQuery(ownerId, period = {}) {
+  const { basis, detail } = period;
+  const cash = basis === 'paid';
+  // Only the collection calendar needs a second consumer of scoped rows:
+  // count missing timestamps outside the range without repeating reconciliation.
+  const directory = ownerId ? 'WHERE ma_chu_san = $3' : '';
+  const demand = ownerId && !cash ? reportRows(`
+    SELECT kg.ma_khung_gio, to_char(kg.gio_bat_dau, 'HH24:MI') AS starts,
+           to_char(kg.gio_ket_thuc, 'HH24:MI') AS ends, COUNT(*)::int AS bookings
+    FROM ledger JOIN dat_san ds USING (ma_dat_san)
+    JOIN khung_gio kg USING (ma_khung_gio)
+    GROUP BY kg.ma_khung_gio ORDER BY COUNT(*) DESC, kg.gio_bat_dau, kg.ma_khung_gio`) : 'ARRAY[]::json[]';
+  const extra = basis ? `
+    ${demand} AS demand,
+    ${reportRows(`SELECT ma_san, ten_san FROM san_bong ${directory} ORDER BY ten_san, ma_san`)} AS options,
+    COUNT(*) FILTER (WHERE financial_state = 'paid')::int AS paid,
+    COUNT(*) FILTER (WHERE financial_state = 'unpaid')::int AS unpaid,
+    SUM(tong_tien) FILTER (WHERE financial_state = 'paid')::text AS income,
+    SUM(tong_tien_san) FILTER (WHERE financial_state = 'paid')::text AS rent,
+    SUM(tong_tien_dich_vu) FILTER (WHERE financial_state = 'paid')::text AS extras,
+    SUM(tong_tien) FILTER (WHERE financial_state = 'unpaid')::text AS debt,
+    ${cash ? "(SELECT COUNT(*)::int FROM scoped WHERE financial_state = 'paid' AND paid_day IS NULL)"
+      : "COUNT(*) FILTER (WHERE financial_state = 'paid' AND paid_day IS NULL)::int"} AS undated,
+    ${detail ? reportRows(`
+      SELECT ma_dat_san, ma_san, played::text, paid_day::text, financial_state,
+             CASE WHEN financial_state IN ('paid','unpaid') THEN tong_tien::text END AS amount
+      FROM ledger WHERE ${details[detail]}
+      ORDER BY ngay_dat DESC, ma_dat_san LIMIT 12 OFFSET $${ownerId ? 5 : 4}`) : 'ARRAY[]::json[]'} AS records,` : '';
+  return `WITH ${basis ? `scoped AS ${cash ? "" : "NOT "}MATERIALIZED (
+    SELECT f.ma_dat_san, f.ma_san, f.ma_khach_hang, f.trang_thai_dat,
+           f.tong_tien_san, f.tong_tien_dich_vu, f.tong_tien, f.financial_state, f.ngay_dat AS played,
+           (f.thoi_diem_thanh_toan AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS paid_day
+    FROM v_doi_soat_hoa_don f
+    WHERE (${ownerId ? '$4' : '$3'}::text IS NULL OR f.ma_san = ${ownerId ? '$4' : '$3'})
+      ${ownerId ? 'AND f.ma_san IN (SELECT ma_san FROM san_bong WHERE ma_chu_san = $3)' : ''}
+  ),` : ''} ledger AS MATERIALIZED (
+    SELECT ma_dat_san, ma_san, ma_khach_hang, trang_thai_dat,
+           tong_tien_san, tong_tien_dich_vu, tong_tien, financial_state,
+           ${basis ? `played, paid_day, ${cash ? 'paid_day' : 'played'} AS ngay_dat
+    FROM scoped WHERE ${cash ? "financial_state = 'paid' AND paid_day" : 'played'} BETWEEN $1::date AND $2::date`
+    : 'ngay_dat FROM v_doi_soat_hoa_don'}
   ), spending AS (
     SELECT ma_khach_hang, SUM(tong_tien) AS spent
     FROM ledger
     WHERE financial_state = 'paid'
     GROUP BY ma_khach_hang
   )
-  SELECT ${reportRows(topCustomers)} AS "topCustomers",
-         ${reportRows(customerSegments)} AS "customerSegments",
+  SELECT ${ownerId ? 'ARRAY[]::json[]' : reportRows(topCustomers)} AS "topCustomers",
+         ${ownerId ? 'ARRAY[]::json[]' : reportRows(customerSegments)} AS "customerSegments",
          ${reportRows(monthly)} AS monthly,
-         ${reportRows(areas)} AS areas,
+         ${ownerId ? 'ARRAY[]::json[]' : reportRows(areas)} AS areas,
          ${reportRows(pitches)} AS pitches,
-         ${reportRows(services)} AS services,
+         ${reportRows(services)} AS services,${extra}
          COUNT(*)::integer AS total,
          COUNT(*) FILTER (WHERE trang_thai_dat = 'Da xac nhan')::integer AS confirmed,
          COUNT(*) FILTER (WHERE trang_thai_dat = 'Cho xac nhan')::integer AS pending,
          COUNT(*) FILTER (WHERE trang_thai_dat = 'Da huy')::integer AS cancelled
   FROM ledger`;
+}
+
+async function snapshot(ownerId, period) {
+  const params = [period.from || '-infinity', period.to || 'infinity'];
+  if (ownerId) params.push(ownerId);
+  params.push(period.pitch || null);
+  if (period.detail) params.push((period.page - 1) * 12);
+  const { rows } = await db.query(reportQuery(ownerId, period), params);
+  return rows[0];
+}
+
+const statistics = reportQuery();
 
 async function getStatistics() {
   const { rows: [row] } = await db.query(statistics);
@@ -120,4 +174,4 @@ async function getStatistics() {
   };
 }
 
-module.exports = { getStatistics };
+module.exports = { getStatistics, snapshot };
