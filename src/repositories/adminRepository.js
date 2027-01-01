@@ -1,6 +1,7 @@
 const db = require('../config/database');
 const { bind, readPage } = require('./pagination');
 const { FINANCIAL_TOTALS } = require('./reporting');
+const { getStatistics } = require('./adminStatistics');
 const { TOTALS_VALID } = require('./invoiceSql');
 
 const ACCOUNT_FROM = `
@@ -335,19 +336,6 @@ async function findInvoices({ status, limit, offset }) {
     `${INVOICE_SELECT} ${where} ${INVOICE_ORDER}`,
     params, limit, offset,
   );
-}
-
-async function getStatistics() {
-  const [topCustomers, customerSegments, monthly, areas, pitches, services, cancellation] = await Promise.all([
-    db.query('SELECT xep_hang, ma_khach_hang, ho_va_ten, tong_chi_tieu FROM fn_top_10_khach_hang_chi_tieu()'),
-    db.query('SELECT phan_loai, COUNT(*)::integer AS customers FROM fn_phan_loai_khach_hang() GROUP BY phan_loai'),
-    db.query('SELECT * FROM v_doanh_thu_theo_thang ORDER BY thang DESC LIMIT 12'),
-    db.query('SELECT * FROM v_doanh_thu_theo_khu_vuc ORDER BY tong_doanh_thu DESC NULLS LAST, ma_khu_vuc LIMIT 10'),
-    db.query('SELECT * FROM v_doanh_thu_theo_san ORDER BY tong_doanh_thu DESC NULLS LAST, ma_san LIMIT 10'),
-    db.query('SELECT * FROM v_dich_vu_ban_chay ORDER BY doanh_thu_dich_vu DESC NULLS LAST, ma_dich_vu LIMIT 10'),
-    db.query(`SELECT COUNT(*)::INTEGER AS tong_so_don, COUNT(*) FILTER (WHERE trang_thai_dat='Da huy')::INTEGER AS so_don_huy, CASE WHEN COUNT(*)=0 THEN 0 ELSE ROUND(COUNT(*) FILTER (WHERE trang_thai_dat='Da huy')::NUMERIC*100/COUNT(*),2) END AS ty_le_huy_phan_tram FROM dat_san`),
-  ]);
-  return { topCustomers:topCustomers.rows, customerSegments:customerSegments.rows, monthly:monthly.rows, areas:areas.rows, pitches:pitches.rows, services:services.rows, cancellation:cancellation.rows[0] || {} };
 }
 
 module.exports = {

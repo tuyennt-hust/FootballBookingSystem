@@ -344,7 +344,8 @@ module.exports = {
       cancellation: {
         total: Number(data.cancellation.tong_so_don || 0),
         cancelled: Number(data.cancellation.so_don_huy || 0),
-        rate: Number(data.cancellation.ty_le_huy_phan_tram || 0),
+        // The legacy API exposes a numeric rate even with no bookings.
+        rate: Number(data.cancellation.ty_le_huy_phan_tram ?? 0),
       },
     };
   },

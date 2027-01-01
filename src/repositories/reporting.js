@@ -17,7 +17,8 @@ async function getFinancialSummary({ ownerId, from, until }, executor = db) {
   if (!parseDateInput(from) || !parseDateInput(until) || from >= until) throw new RangeError('period');
   const { rows } = await executor.query(`
     WITH scoped AS (
-      SELECT f.* FROM v_doi_soat_hoa_don f
+      SELECT f.ngay_dat, f.financial_state, f.tong_tien, f.tien_san, f.thoi_diem_thanh_toan
+      FROM v_doi_soat_hoa_don f
       JOIN san_bong sb ON sb.ma_san = f.ma_san
       WHERE ($1::text IS NULL OR sb.ma_chu_san = $1)
     ), playing AS (
