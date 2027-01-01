@@ -667,6 +667,10 @@ async function exercise() {
     assert.equal(html.includes('id="customers"'), actor === admin);
     const paid = await request(actor, url + '?basis=paid', 200);
     assert.doesNotMatch(paid, /id="cancellation"/);
+    if (actor === admin) assert.match(paid, /class="an-warning"/);
+    await request(actor, url + '?from=2024-01-01&to=2026-12-31', 200);
+    await request(actor, url + '?from=2024-01-01&to=2027-01-01', 400);
+    await request(actor, url + '?to=2026-06-30', 200);
   }
   for (const route of ['dashboard', 'statistics', 'bookings', 'invoices']) {
     const url = '/api/admin/' + route;

@@ -193,6 +193,7 @@ async function concurrentWrites() {
   const [event] = await rows(`SELECT (thoi_diem_thanh_toan AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text AS day
     FROM v_doi_soat_hoa_don WHERE financial_state='paid'`);
   const collected = await getReport(manager, { basis:'paid', from:event.day, to:event.day, detail:'paid' });
+  assert.equal(collected.undated, 0);
   assert.equal(collected.income, '452000.00');
   assert.equal(collected.extras, '212000.00');
   assert.equal(collected.records[0].paid_day, event.day);
@@ -237,6 +238,9 @@ async function analytics() {
   const pitches = allowed.map(p => p.ma_san);
   assert.deepEqual(dashboard.options.map(p => p.ma_san).sort(), pitches.sort());
   assert.ok(dashboard.records.every(r => pitches.includes(r.ma_san)));
+  const keys = dashboard.demand.map(r => [r.starts, r.ends, r.ma_khung_gio].join('/'));
+  assert.deepEqual(keys, keys.slice().sort());
+  assert.equal((await getReport(owner, { basis: 'paid' })).undated, dashboard.paid);
   assert.equal(dashboard.demand.reduce((n,r) => n+r.bookings,0), dashboard.total);
   assert.equal(dashboard.topCustomers.length + dashboard.customerSegments.length, 0);
   assert.equal(dashboard.income, (await getFinancialSummary({ ...period, ownerId: owner.ownerId })).paid_revenue);
@@ -244,6 +248,10 @@ async function analytics() {
   await assert.rejects(getReport(owner, { pitch: foreign.ma_san }), { status: 404 });
   const single = await getReport(owner, { pitch: pitches[0], detail:'all' });
   assert.ok(single.records.every(r => r.ma_san === pitches[0]));
+  const untilJune = await getReport(owner, { pitch: pitches[0], to:'2026-06-30', basis:'paid' });
+  assert.equal(untilJune.undated, single.paid);
+  assert.equal((await getReport(manager, { from:'2026-07-01' })).total, 0);
+  assert.equal((await getReport(manager, { to:'2026-06-30' })).total, report.total);
   assert.equal(single.total, (await rows('SELECT COUNT(*)::int AS n FROM dat_san WHERE ma_san=$1',[pitches[0]]))[0].n);
   console.log('PASS analytics scope, drill-down, historical dates and owner isolation');
 }
@@ -255,7 +263,14 @@ async function run() {
   assert.equal(baseline.cancellation.tong_so_don, large ? 5120 : 120);
   const summary = await getFinancialSummary(period);
   assert.equal(summary.paid_revenue, large ? '1535196000.00' : '47794000.00');
-  if (large) return concentrate();
+  if (large) {
+    const cash = await getReport(manager, { basis:'paid' });
+    const [ref] = await rows(`SELECT count(*)::int AS n FROM v_doi_soat_hoa_don
+      WHERE financial_state='paid' AND thoi_diem_thanh_toan IS NULL`);
+    assert.equal(cash.undated, ref.n);
+    console.log('PASS large payment coverage', cash.undated);
+    return concentrate();
+  }
   assert.equal(baseline.cancellation.ty_le_huy_phan_tram, '15.00');
   await analytics();
   await anomalies();
