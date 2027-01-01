@@ -1,0 +1,64 @@
+<%
+  const row = record;
+  const invoice = section === 'invoices';
+  const key = encodeURIComponent(row.ma_dat_san);
+  const money = value => value == null ? 'Chưa rõ' : formatMoney(value);
+%>
+<div class="mg-heading">
+  <h1><%= invoice ? row.ma_thanh_toan ? 'Hóa đơn ' + row.ma_thanh_toan : 'Đối soát đơn ' + row.ma_dat_san : 'Đơn đặt sân ' + row.ma_dat_san %></h1>
+  <a class="mg-btn" href="<%= back %>">Về danh sách <%= invoice ? 'đối soát' : 'đơn' %></a>
+</div>
+<div class="ar-layout">
+  <div>
+    <section class="ad-panel">
+      <h2>Thông tin đặt sân</h2>
+      <dl class="ar-data">
+        <dt>Đơn đặt sân</dt><dd><a href="/admin/don-dat-san/<%= key %>"><%= row.ma_dat_san %></a> · <%= row.status.label %></dd>
+        <dt>Sân bóng</dt><dd><a href="/admin/san-bong/<%= encodeURIComponent(row.ma_san) %>"><%= row.ten_san %> · <%= row.ma_san %></a></dd>
+        <dt>Chủ sân</dt><dd><%= row.ten_chu_san %></dd>
+        <dt>Khách hàng</dt><dd><%= row.ten_khach_hang %></dd>
+        <dt>Lịch đá</dt><dd><span class="ar-time"><%= row.day %></span> · <span class="ar-time"><%= row.start_time %> – <%= row.end_time %></span></dd>
+        <dt>Tình trạng</dt><dd><%= row.phase %></dd>
+        <dt>Giá sân lúc đặt</dt><dd><%= money(row.tien_san) %></dd>
+      </dl>
+    </section>
+    <section class="ad-panel">
+      <h2>Dịch vụ theo giá lúc đặt</h2>
+      <% if (row.services.length) { %>
+        <table class="ad-table" aria-label="Chi tiết dịch vụ">
+          <thead><tr><th scope="col">Dịch vụ</th><th scope="col">SL</th><th class="ar-right" scope="col">Đơn giá</th><th class="ar-right" scope="col">Thành tiền</th></tr></thead>
+          <tbody>
+            <% for (const line of row.services) { %>
+              <tr><th scope="row"><%= line.name %></th><td data-label="Số lượng"><%= line.quantity %></td>
+                <td class="ad-money" data-label="Đơn giá"><%= money(line.price) %></td>
+                <td class="ad-money" data-label="Thành tiền"><%= money(line.subtotal) %></td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      <% } else { %><p class="mg-empty">Không có dịch vụ đi kèm.</p><% } %>
+    </section>
+  </div>
+  <div>
+    <section class="ad-panel">
+      <h2>Đối soát hóa đơn</h2>
+      <dl class="ar-data">
+        <dt>Hóa đơn</dt><dd><%= row.ma_thanh_toan || 'Chưa có hóa đơn' %></dd>
+        <dt>Đã ghi nhận</dt><dd><%= row.recorded %></dd>
+        <dt>Đối soát</dt><dd><strong><%= row.explanation %></strong></dd>
+        <dt>Tiền sân</dt><dd><%= money(row.tong_tien_san) %></dd>
+        <dt>Dịch vụ</dt><dd><%= money(row.tong_tien_dich_vu) %></dd>
+        <dt>Tổng tiền</dt><dd><strong><%= money(row.tong_tien) %></strong></dd>
+      </dl>
+      <% if (row.payment.tone === 'danger') { %><p class="ar-warning">Cần kiểm tra dữ liệu. Không tính vào doanh thu hoặc khoản phải thu.</p><% } %>
+      <% if (!invoice) { %><a class="mg-btn" href="/admin/hoa-don/<%= key %>">Xem đối soát</a><% } %>
+    </section>
+    <section class="ad-panel">
+      <h2>Lịch sử đơn</h2>
+      <ol class="ar-life">
+        <% for (const event of events) { %>
+          <li><strong><%= event.label %></strong><span><%= event.time || 'Chưa ghi nhận thời điểm' %></span></li>
+        <% } %>
+      </ol>
+    </section>
+  </div>
+</div>

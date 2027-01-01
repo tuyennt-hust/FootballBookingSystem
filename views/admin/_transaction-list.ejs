@@ -1,0 +1,43 @@
+<div class="mg-heading"><h1><%= heading %></h1></div>
+<section class="ad-panel">
+  <%- include('_record-filter', {
+    primary: invoice ? 'finance' : 'bookingStatus',
+    unit: invoice ? 'hồ sơ đối soát' : 'đơn đặt sân',
+    hint: 'Mã đơn, hóa đơn, khách, sân hoặc chủ sân',
+  }) %>
+  <% if (rows.length) { %>
+    <table class="ad-table ar-list" aria-label="<%= heading %>">
+      <thead><tr>
+        <th scope="col"><%= invoice ? 'Hóa đơn' : 'Đơn đặt' %></th>
+        <th scope="col">Sân và chủ sân</th><th scope="col">Lịch đá</th>
+        <th scope="col"><%= invoice ? 'Khách hàng' : 'Trạng thái đơn' %></th>
+        <th scope="col">Đối soát</th><th scope="col" class="ar-right">Tổng tiền</th>
+        <th scope="col">Chi tiết</th>
+      </tr></thead>
+      <tbody>
+        <% for (const row of rows) { %>
+          <tr>
+            <th scope="row">
+              <%= invoice ? row.ma_thanh_toan || 'Chưa phát hành' : row.ma_dat_san %>
+              <small><%= invoice ? row.ma_dat_san : row.ten_khach_hang %></small>
+            </th>
+            <td data-label="Sân và chủ sân"><%= row.ten_san %><small><%= row.ten_chu_san %></small></td>
+            <td data-label="Lịch đá"><time><%= row.day %></time><small class="ar-time"><%= row.start_time %> – <%= row.end_time %></small></td>
+            <td data-label="<%= invoice ? 'Khách hàng' : 'Trạng thái đơn' %>">
+              <%= invoice ? row.ten_khach_hang : row.phase %>
+              <small><%= invoice ? row.status.label : row.ma_thanh_toan || 'Chưa có hóa đơn' %></small>
+            </td>
+            <td data-label="Đối soát">
+              <span class="mg-status is-<%= ({ warning: 'pending', success: 'success', danger: 'danger' })[row.payment.tone] || 'muted' %>"><%= row.payment.label %></span>
+              <% if (row.undated) { %><small>Chưa rõ ngày thu</small><% } %>
+            </td>
+            <td class="ad-money" data-label="Tổng tiền"><%= row.tong_tien == null ? 'Chưa rõ' : formatMoney(row.tong_tien) %></td>
+            <td><a class="mg-btn" href="<%= detailUrl(row.ma_dat_san) %>" aria-label="Xem <%= row.ma_dat_san %>">Xem</a></td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  <% } else { %><p class="mg-empty">Không có kết quả phù hợp. Hãy thử thay đổi bộ lọc.</p><% } %>
+  <%- include('_pagination', { filterKeys: ['q','owner','area','pitch','customer','bookingStatus','finance','dateFrom','dateTo','time','sort',
+    ...(invoice ? ['status','issued'] : ['paymentStatus'])] }) %>
+</section>

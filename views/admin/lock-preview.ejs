@@ -1,20 +1,35 @@
-<section class="section admin-section"><div class="container admin-panel">
-  <h1>Xác nhận khóa tài khoản</h1>
-  <p><strong><%= account.ho_va_ten %></strong> · <%= account.ten_dang_nhap %> · <%= account.ma_tai_khoan %></p>
-  <% if (account.trang_thai === 'Bi khoa') { %>
-    <p>Tài khoản đã bị khóa.</p>
-  <% } else { %>
-    <p>Khóa sẽ thu hồi các phiên đăng nhập. Đơn đặt sân và hóa đơn hiện có vẫn được giữ nguyên.</p>
+<% const source = back.split('?')[1] || ''; %>
+<div class="mg-heading"><h1><%= title %></h1></div>
+<section class="ad-panel aa-card">
+  <%- include('_account', { account }) %>
+  <div class="aa-note">
+    <strong>Trạng thái sau khi xác nhận · <%= unlock ? 'Hoạt động' : 'Bị khóa' %></strong>
+    <p><%= unlock ? 'Người dùng có thể đăng nhập lại. Các phiên đã thu hồi không được khôi phục.' : 'Các phiên đăng nhập sẽ bị thu hồi. Người dùng không thể đăng nhập lại cho đến khi được mở khóa.' %></p>
+    <p>Đơn đặt sân và hóa đơn hiện có được giữ nguyên.</p>
     <% if (account.vai_tro === 'Chu san') { %>
-      <p>Các sân của chủ này sẽ ngừng nhận đơn mới. Số đơn đang diễn ra hoặc sắp tới tại thời điểm xem là <strong><%= pagination.totalItems %></strong>.</p>
-      <ul><% bookings.forEach(row => { %><li><%= row %></li><% }) %></ul>
-      <%- include('_pagination', { pagination, filters: {}, filterKeys: [] }) %>
+      <p><%= unlock ? 'Chỉ sân đủ điều kiện hoạt động được nhận đơn mới. Sân bảo trì vẫn được giữ nguyên.' : 'Mọi sân của chủ này sẽ ngừng nhận đơn mới.' %></p>
     <% } %>
-    <form method="post" action="/admin/tai-khoan/<%= encodeURIComponent(account.ma_tai_khoan) %>/trang-thai">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <input type="hidden" name="status" value="Bi khoa">
-      <button class="admin-text-button danger" type="submit">Xác nhận khóa</button>
-    </form>
+  </div>
+  <% if (!unlock && account.vai_tro === 'Chu san') { %>
+    <h2><%= pagination.totalItems %> đơn đang diễn ra hoặc sắp tới</h2>
+    <% if (bookings.length) { %>
+      <ul class="aa-impact">
+        <% for (const booking of bookings) { const time = booking.lastIndexOf(' · '); %>
+          <li><%= time < 0 ? booking : booking.slice(0, time) %>
+            <% if (time >= 0) { %><span class="ad-time"><%= booking.slice(time + 3) %></span><% } %>
+          </li>
+        <% } %>
+      </ul>
+      <%- include('_pagination', { pagination, filters: { back: source }, filterKeys: ['back'] }) %>
+    <% } %>
   <% } %>
-  <a href="/admin/tai-khoan">Quay lại danh sách</a>
-</div></section>
+  <form class="ad-actions aa-confirm" method="post" action="/admin/tai-khoan/<%= encodeURIComponent(account.ma_tai_khoan) %>/trang-thai">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="status" value="<%= unlock ? 'Hoat dong' : 'Bi khoa' %>">
+    <input type="hidden" name="previous" value="<%= account.trang_thai %>">
+    <input type="hidden" name="revision" value="<%= account.revision %>">
+    <input type="hidden" name="back" value="<%= source %>">
+    <button class="mg-btn <%= unlock ? 'mg-primary' : 'ad-danger' %>" type="submit"><%= unlock ? 'Xác nhận mở khóa' : 'Xác nhận khóa' %></button>
+    <a class="mg-btn" href="<%= back %>">Hủy</a>
+  </form>
+</section>

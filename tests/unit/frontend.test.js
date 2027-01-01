@@ -35,13 +35,13 @@ test('admin pagination retains only the filters of each list in the original ord
     ['accounts', 'q=a+%26+b&role=R&status=S'],
     ['pitches', 'q=a+%26+b&type=T&status=S'],
     ['bookings', 'q=a+%26+b&bookingStatus=B&paymentStatus=P'],
-    ['invoices', 'status=S'],
+    ['invoices', 'q=a+%26+b&bookingStatus=B&status=S'],
   ]) {
     const html = await render('admin/' + list, {
       currentPath: '/admin', filters, pagination: { page: 2, totalPages: 3, totalItems: 21 },
       [list]: [], roles: [], pitchTypes: [], statuses: [], bookingStatuses: [], paymentStatuses: [],
     });
-    const links = [...html.matchAll(/href="\?([^"]+)"/g)].map(match => match[1]);
+    const links = [...html.matchAll(/rel="(?:prev|next)" href="\?([^"]+)"/g)].map(match => match[1]);
     assert.deepEqual(links, [1, 3].map(page => (query + '&page=' + page).replaceAll('&', '&amp;')));
   }
 });
@@ -52,8 +52,9 @@ test('invoice navigation omits unavailable directions and empty filters', async 
       currentPath: '/admin/hoa-don', filters: {}, invoices: [], paymentStatuses: [],
       pagination: { page, totalPages, totalItems: 0 },
     });
-    assert.equal(html.includes('class="admin-pagination"'), totalPages > 1);
-    assert.deepEqual([...html.matchAll(/href="\?page=(\d+)"/g)].map(m => Number(m[1])), destinations);
+    assert.equal(html.includes('class="mg-pagination"'), totalPages > 1);
+    assert.deepEqual([...html.matchAll(/rel="(?:prev|next)" href="\?page=(\d+)"/g)].map(m => Number(m[1])), destinations);
+    assert.equal(html.includes('aria-current="page">' + page + '</a>'), totalPages > 1);
   }
 });
 

@@ -1,0 +1,21 @@
+<div class="mg-heading"><h1><%= area.so_san ? 'Chưa thể xóa khu vực' : 'Xác nhận xóa khu vực' %></h1></div>
+<section class="ad-panel aa-card">
+  <h2><%= area.ten_khu_vuc %> · <%= area.ma_khu_vuc %></h2>
+  <p><%= area.quan_huyen %> · <strong><%= area.so_san %> sân liên kết</strong></p>
+  <% if (area.so_san) { %>
+    <p class="aa-note">Khu vực đang có sân bóng. Không thể xóa để bảo vệ liên kết sân, đơn đặt sân và hóa đơn.</p>
+    <div class="ad-actions">
+      <a class="mg-btn mg-primary" href="/admin/san-bong?area=<%= encodeURIComponent(area.ma_khu_vuc) %>">Xem sân liên quan</a>
+      <a class="mg-btn" href="<%= back %>">Quay lại</a>
+    </div>
+  <% } else { %>
+    <p class="aa-note">Khu vực chưa có sân liên kết. Nếu xóa, khu vực sẽ không còn trong danh mục để chọn khi tạo sân. Không thể hoàn tác.</p>
+    <form class="ad-actions aa-confirm" action="/admin/khu-vuc/<%= encodeURIComponent(area.ma_khu_vuc) %>/xoa" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="revision" value="<%= area.revision %>">
+      <input type="hidden" name="back" value="<%= back.split('?')[1] || '' %>">
+      <button class="mg-btn ad-danger" type="submit" name="confirm" value="yes">Xác nhận xóa</button>
+      <a class="mg-btn" href="<%= back %>">Hủy</a>
+    </form>
+  <% } %>
+</section>

@@ -1,9 +1,70 @@
-<section class="admin-hero admin-hero-compact"><div class="container"><span class="section-kicker section-kicker-light">QUẢN TRỊ TÀI KHOẢN</span><h1>Tài khoản hệ thống</h1></div></section>
-<div class="admin-subnav-shell"><div class="container"><%- include('_nav') %></div></div>
-<section class="section admin-section"><div class="container">
-<form class="admin-filter" method="get" action="/admin/tai-khoan"><label>Tìm kiếm<input name="q" value="<%= filters.q %>" placeholder="Tên, username hoặc mã..."></label><label>Vai trò<select name="role"><option value="">Tất cả</option><% roles.forEach(r=>{ %><option value="<%= r.value %>" <%= filters.role===r.value?'selected':'' %>><%= r.label %></option><% }) %></select></label><label>Trạng thái<select name="status"><option value="">Tất cả</option><% statuses.forEach(s=>{ %><option value="<%= s %>" <%= filters.status===s?'selected':'' %>><%= s==='Hoat dong'?'Hoạt động':'Bị khóa' %></option><% }) %></select></label><button class="button button-primary" type="submit">Lọc</button><a class="button button-ghost" href="/admin/tai-khoan">Xóa lọc</a></form>
-<div class="admin-panel admin-table-panel"><div class="admin-panel-head"><div><span class="section-kicker">Kết quả</span><h2><%= pagination.totalItems %> tài khoản</h2></div><small>Trang <%= pagination.page %>/<%= pagination.totalPages %></small></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-<% accounts.forEach(a=>{ %><tr><td><strong><%= a.ten_dang_nhap %></strong><br><small><%= a.ma_tai_khoan %></small></td><td><%= a.ho_va_ten %></td><td><%= a.roleLabel %></td><td><span class="admin-badge <%= a.statusMeta.tone %>"><%= a.statusMeta.label %></span></td><td><% if(a.canChangeStatus && a.trang_thai === "Hoat dong"){ %><a class="admin-text-button danger" href="/admin/tai-khoan/<%= encodeURIComponent(a.ma_tai_khoan) %>/khoa">Khóa</a><% } else if(a.canChangeStatus){ %><form method="post" action="/admin/tai-khoan/<%= encodeURIComponent(a.ma_tai_khoan) %>/trang-thai"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="Hoat dong"><button class="admin-text-button success" type="submit">Mở khóa</button></form><% } else { %><small>Được bảo vệ</small><% } %></td></tr><% }) %>
-<% if(!accounts.length){ %><tr><td colspan="5" class="admin-empty">Không tìm thấy tài khoản phù hợp.</td></tr><% } %></tbody></table></div></div>
-<%- include('_pagination', { pagination, filters, filterKeys: ['q', 'role', 'status'] }) %>
-</div></section>
+<%
+const params = new URLSearchParams();
+const keys = ['q', 'role', 'status', 'sort'];
+for (const key of keys) if (filters[key]) params.set(key, filters[key]);
+const filtered = !!(filters.q || filters.role || filters.status);
+if (pagination.page > 1) params.set('page', pagination.page);
+const suffix = params.size ? '?back=' + encodeURIComponent(params.toString()) : '';
+%>
+<div class="mg-heading"><h1>Quản lý tài khoản</h1></div>
+<section class="ad-panel">
+  <form class="ad-filter aa-filters" method="get" action="/admin/tai-khoan">
+    <label>Tìm tài khoản
+      <input type="search" name="q" maxlength="80" value="<%= filters.q %>" placeholder="Mã, tên đăng nhập, họ tên">
+    </label>
+    <label>Vai trò
+      <select name="role">
+        <option value="">Tất cả vai trò</option>
+        <% for (const role of roles) { %>
+          <option value="<%= role.value %>" <%= filters.role === role.value ? 'selected' : '' %>><%= role.label %></option>
+        <% } %>
+      </select>
+    </label>
+    <label>Trạng thái
+      <select name="status">
+        <option value="">Tất cả trạng thái</option>
+        <% for (const status of statuses) { %>
+          <option value="<%= status %>" <%= filters.status === status ? 'selected' : '' %>><%= status === 'Hoat dong' ? 'Hoạt động' : 'Bị khóa' %></option>
+        <% } %>
+      </select>
+    </label>
+    <label>Sắp xếp
+      <select name="sort">
+        <option value="">Theo vai trò</option>
+        <option value="name" <%= filters.sort === 'name' ? 'selected' : '' %>>Họ tên A–Z</option>
+        <option value="username" <%= filters.sort === 'username' ? 'selected' : '' %>>Tên đăng nhập A–Z</option>
+      </select>
+    </label>
+    <div class="ad-actions"><button class="mg-btn mg-primary" type="submit">Lọc</button><a href="/admin/tai-khoan">Xóa lọc</a></div>
+  </form>
+  <p class="aa-count"><strong><%= pagination.totalItems %> tài khoản</strong></p>
+  <% if (!accounts.length) { %>
+    <p class="mg-empty"><%= filtered ? 'Không có tài khoản phù hợp. Hãy thử từ khóa hoặc bộ lọc khác.' : 'Chưa có tài khoản.' %></p>
+  <% } else { %>
+    <table class="ad-table aa-table" aria-label="Danh sách tài khoản">
+      <thead><tr><th scope="col">Tài khoản</th><th scope="col">Họ tên</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+      <tbody>
+      <% for (const item of accounts) {
+        const path = '/admin/tai-khoan/' + encodeURIComponent(item.ma_tai_khoan);
+        const lock = item.trang_thai === 'Hoat dong';
+      %>
+        <tr>
+          <td data-label="Tài khoản"><div><strong><%= item.ten_dang_nhap %></strong><small><%= item.ma_tai_khoan %></small></div></td>
+          <td data-label="Họ tên"><%= item.ho_va_ten %></td>
+          <td data-label="Vai trò"><%= item.roleLabel %></td>
+          <td data-label="Trạng thái"><span class="mg-status is-<%= item.statusMeta.tone === 'warning' ? 'pending' : item.statusMeta.tone %>"><%= item.statusMeta.label %></span></td>
+          <td data-label="Thao tác">
+            <div class="ad-actions">
+              <a href="<%= path + suffix %>" aria-label="Xem tài khoản <%= item.ten_dang_nhap %>">Chi tiết</a>
+              <% if (item.canChangeStatus) { %>
+                <a href="<%= path + (lock ? '/khoa' : '/mo-khoa') + suffix %>" aria-label="<%= lock ? 'Khóa' : 'Mở khóa' %> tài khoản <%= item.ten_dang_nhap %>"><%= lock ? 'Khóa' : 'Mở khóa' %></a>
+              <% } %>
+            </div>
+          </td>
+        </tr>
+      <% } %>
+      </tbody>
+    </table>
+  <% } %>
+  <%- include('_pagination', { pagination, filters, filterKeys: keys }) %>
+</section>

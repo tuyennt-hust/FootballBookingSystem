@@ -30,11 +30,19 @@ async function checkFixtures() {
   const dashboard = await admin.getDashboard();
   assert.equal(dashboard.stats.paid_revenue, all.paid_revenue);
   assert.equal(dashboard.stats.unpaid_count, 23);
+  assert.equal(dashboard.stats.paid_count, 69);
+  assert.equal(dashboard.stats.undated_count, 69);
+  assert.equal(dashboard.stats.cancelled_count, 18);
+  assert.equal(dashboard.stats.tong_don, 120);
+  assert.deepEqual(dashboard.stats.review, []);
   const { rows } = await db.query(`
     SELECT COUNT(*) AS total FROM v_doi_soat_hoa_don
     WHERE financial_state = 'not_required' AND trang_thai_thanh_toan = 'Chua thanh toan'`);
   assert.equal(rows[0].total, '18');
   const stats = await admin.getStatistics();
+  assert.deepEqual(dashboard.stats.revenue_areas, stats.areas.slice(0, 5).map(area => ({
+    areaId: area.ma_khu_vuc, name: area.ten_khu_vuc, revenue: area.tong_doanh_thu,
+  })));
   assert(stats.topCustomers.every(row => !('sdt' in row)));
   assert(dashboard.recentBookings.every(row => !('sdt' in row)));
   const { invoiceStatus } = require('../../src/utils/transaction');

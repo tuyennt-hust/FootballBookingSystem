@@ -1,0 +1,89 @@
+.overview {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 18px;
+}
+.overview-wide, .overview-kpis, .overview-stats:first-of-type { grid-column: 1 / -1; }
+.overview-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.ad-kpi {
+  display: grid; min-width: 0; align-content: start; gap: 7px;
+  padding: 18px; color: inherit; font-weight: 500;
+}
+.ad-kpi + .ad-kpi { border-left: 1px solid var(--fb-divider); }
+.ad-kpi:first-child { box-shadow: inset 0 3px var(--fb-green); }
+.ad-kpi span { display: flex; align-items: center; gap: 8px; }
+.ad-kpi svg { color: var(--fb-green); flex: none; }
+.ad-kpi strong { font-size: clamp(1.25rem,1.6vw,1.625rem); line-height: 1.25; letter-spacing: -.03em; }
+.overview-note, .overview small {
+  display: block; color: var(--fb-muted); font-size: .8125rem; font-weight: 400;
+}
+.overview-section { padding: 14px 20px; }
+.overview-title, .overview-row {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 4px 12px;
+}
+.overview-title a, .overview-links a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+}
+.overview-title { margin-bottom: 6px; }
+.overview-row { padding: 10px 0; border-top: 1px solid var(--fb-divider); }
+.overview-row > span:first-child { flex: 1 1 10rem; }
+.overview-section > .overview-note { margin: 0 0 12px; }
+.overview-section > .overview-note:last-child { margin: 14px 0 2px; }
+.overview-section h3 { margin-top: 14px; font-size: .9375rem; }
+.overview-links { display: flex; gap: 2px 20px; flex-wrap: wrap; align-items: center; }
+.overview-links b { color: var(--fb-text); }
+.overview-row, .ad-amount { color: inherit; font-weight: 500; }
+.ad-amount {
+  display: flex; flex-wrap: wrap; justify-content: space-between;
+  align-items: center; gap: 4px 10px; padding-block: 8px;
+}
+.ad-amount span { flex: 1 1 8rem; }
+.ad-amount meter {
+  flex: 1 0 100%; width: 100%; height: 14px;
+  border: 0; border-radius: 3px; background: #edf2eb;
+}
+.ad-amount meter::-webkit-meter-bar { border: 0; border-radius: 3px; background: #edf2eb; }
+.ad-amount meter::-webkit-meter-optimum-value { background: var(--fb-green); }
+.ad-amount meter::-moz-meter-bar { background: var(--fb-green); }
+.overview :is(a.ad-kpi,.ad-amount,.overview-row):hover {
+  color: var(--fb-green); background: #f1f7ef; text-decoration: none;
+}
+@container (min-width: 58rem) {
+  .overview .ad-table td:nth-child(4) div { white-space: nowrap; }
+  .overview .ad-table :is(th,td):last-child { text-align: right; }
+}
+.overview-stats { container: ranking / inline-size; padding-block: 20px; }
+.overview-stats table { border-collapse: collapse; width: 100%; font-size: .875rem; }
+.overview-stats :is(th,td) { border-bottom: 1px solid var(--fb-divider); padding: 10px 6px; text-align: left; }
+.overview-stats th { background: #f1f5ef; color: var(--fb-secondary); font-size: .8125rem; }
+.overview-stats :is(th,td):last-child { text-align: right; font-weight: 600; }
+.overview-stats td:last-child { white-space: nowrap; }
+@container ranking (max-width: 26rem) {
+  .overview-stats :is(table,tbody) { display: block; }
+  .overview-stats thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .overview-stats tr { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--fb-divider); }
+  .overview-stats td, .overview-stats td:last-child {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px;
+    min-width: 0; padding: 0; border: none; text-align: right; white-space: normal;
+  }
+  .overview-stats td::before { content: attr(data-label); font-weight: 400; color: var(--fb-muted); }
+}
+@media (max-width: 80rem) {
+  .overview-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ad-kpi:nth-child(odd) { border-left: 0; }
+  .ad-kpi:nth-child(n+3) { border-top: 1px solid var(--fb-divider); }
+}
+@media (max-width: 62rem) {
+  .overview { grid-template-columns: minmax(0,1fr); gap: 12px; }
+}
+@media (max-width: 37rem) {
+  .overview-section { padding: 14px; }
+  .ad-kpi { padding: 12px; gap: 5px; }
+  .ad-kpi svg { display: none; }
+  .ad-kpi strong { font-size: 1rem; }
+}
+@media (max-width: 22rem) {
+  .ad-kpi { padding: 10px; }
+  .ad-kpi strong { font-size: .9375rem; }
+}

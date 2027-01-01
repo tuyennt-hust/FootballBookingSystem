@@ -1,6 +1,34 @@
-<section class="admin-hero admin-hero-compact"><div class="container"><span class="section-kicker section-kicker-light">GIÁM SÁT VẬN HÀNH</span><h1>Toàn bộ sân bóng</h1></div></section>
-<div class="admin-subnav-shell"><div class="container"><%- include('_nav') %></div></div><section class="section admin-section"><div class="container">
-<form class="admin-filter" method="get"><label>Tìm kiếm<input name="q" value="<%= filters.q %>" placeholder="Mã, tên sân, chủ sân..."></label><label>Loại sân<select name="type"><option value="">Tất cả</option><% pitchTypes.forEach(t=>{ %><option <%= filters.type===t?'selected':'' %> value="<%= t %>"><%= t %></option><% }) %></select></label><label>Trạng thái<select name="status"><option value="">Tất cả</option><% statuses.forEach(s=>{ %><option <%= filters.status===s?'selected':'' %> value="<%= s %>"><%= s %></option><% }) %></select></label><button class="button button-primary">Lọc</button><a class="button button-ghost" href="/admin/san-bong">Xóa lọc</a></form>
-<div class="admin-panel admin-table-panel"><div class="admin-panel-head"><h2><%= pagination.totalItems %> sân bóng</h2><small>Trang <%= pagination.page %>/<%= pagination.totalPages %></small></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Sân</th><th>Loại</th><th>Chủ sân</th><th>Khu vực</th><th>Giá ca thường</th><th>Lượt đặt</th><th>Trạng thái</th></tr></thead><tbody><% pitches.forEach(p=>{ %><tr><td><a href="/san-bong/<%= encodeURIComponent(p.ma_san) %>"><strong><%= p.ten_san %></strong></a><br><small><%= p.ma_san %></small></td><td><%= p.loai_san %></td><td><%= p.ten_chu_san %></td><td><%= p.ten_khu_vuc %><br><small><%= p.quan_huyen %></small></td><td><%= formatMoney(p.gia_thue) %></td><td><%= p.so_luot_dat %></td><td><span class="admin-badge <%= p.statusMeta.tone %>"><%= p.statusMeta.label %></span></td></tr><% }) %><% if(!pitches.length){ %><tr><td colspan="7" class="admin-empty">Không có sân phù hợp.</td></tr><% } %></tbody></table></div></div>
-<%- include('_pagination', { pagination, filters, filterKeys: ['q', 'type', 'status'] }) %>
-</div></section>
+<div class="mg-heading"><h1>Quản lý sân bóng</h1></div>
+<section class="ad-panel">
+  <%- include('_record-filter', { primary: 'status', unit: 'sân bóng', hint: 'Mã sân, tên sân, chủ sân, khu vực' }) %>
+  <% if (pitches.length) { %>
+    <table class="ad-table ar-list" aria-label="Danh sách sân bóng">
+      <thead><tr>
+        <th scope="col">Sân bóng</th><th scope="col">Chủ sân</th><th scope="col">Khu vực</th>
+        <th scope="col" class="ar-right">Giá ca thường</th><th scope="col">Trạng thái</th><th scope="col">Chi tiết</th>
+      </tr></thead>
+      <tbody>
+        <% for (const row of pitches) { %>
+          <tr>
+            <th scope="row">
+              <div class="ar-pitch">
+                <img src="<%= row.imageUrl %>" width="72" height="52" loading="lazy" alt="">
+                <div><%= row.ten_san %><small><%= row.ma_san %> · <%= row.typeLabel %></small></div>
+              </div>
+            </th>
+            <td data-label="Chủ sân"><%= row.ten_chu_san %><small><%= row.ma_chu_san %></small></td>
+            <td data-label="Khu vực"><%= row.ten_khu_vuc %><small><%= row.quan_huyen %></small></td>
+            <td data-label="Giá ca thường" class="ad-money"><%= formatMoney(row.gia_thue) %></td>
+            <td data-label="Trạng thái">
+              <span class="mg-status is-<%= row.operational ? 'success' : row.trang_thai === 'Bao tri' ? 'pending' : 'muted' %>"><%= row.status %></span>
+              <% if (!row.operational && row.trang_thai === 'Hoat dong') { %><small>Chưa thể nhận đơn</small><% } %>
+              <small><%= row.so_luot_dat %> lượt đặt</small>
+            </td>
+            <td><a class="mg-btn" href="<%= detailUrl(row.ma_san) %>" aria-label="Xem sân <%= row.ma_san %>">Xem</a></td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  <% } else { %><p class="mg-empty">Không tìm thấy sân bóng phù hợp.</p><% } %>
+  <%- include('_pagination', { filterKeys: ['q','owner','area','type','status','sort'] }) %>
+</section>

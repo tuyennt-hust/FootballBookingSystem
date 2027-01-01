@@ -9,12 +9,13 @@ const ACCOUNT_FROM = `
   LEFT JOIN chu_san cs ON cs.ma_tai_khoan = tk.ma_tai_khoan
 `;
 
-const ACCOUNT_SELECT = `
+const accountSelect = (versioned = false) => `
   SELECT tk.ma_tai_khoan, tk.ten_dang_nhap, tk.vai_tro, tk.trang_thai,
          COALESCE(kh.ho_va_ten, cs.ho_va_ten, 'Quản trị viên') AS ho_va_ten,
-         kh.ma_khach_hang, cs.ma_chu_san
+         kh.ma_khach_hang, cs.ma_chu_san ${versioned ? ', tk.xmin::text AS revision' : ''}
   ${ACCOUNT_FROM}
 `;
+const ACCOUNT_SELECT = accountSelect();
 
 // Keep the correlated price check in the projection, off the count and sort paths.
 const BOOKING_FROM = `
@@ -50,17 +51,44 @@ const INVOICE_SELECT = `
 const INVOICE_ORDER = 'ORDER BY ds.ngay_dat DESC, tt.ma_thanh_toan DESC';
 
 async function getDashboard() {
+  // Reuse one reconciliation snapshot for totals, exceptions and the area ranking.
   const [stats, accountRoles, recentBookings, recentPayments] = await Promise.all([
     db.query(`
+      WITH ledger AS MATERIALIZED (
+        SELECT ma_dat_san, ma_san, ngay_dat, trang_thai_dat, financial_state,
+               tong_tien, thoi_diem_thanh_toan
+        FROM v_doi_soat_hoa_don
+      )
       SELECT
         (SELECT COUNT(*)::INTEGER FROM tai_khoan) AS tong_tai_khoan,
         (SELECT COUNT(*)::INTEGER FROM tai_khoan WHERE trang_thai = 'Bi khoa') AS tai_khoan_bi_khoa,
         (SELECT COUNT(*)::INTEGER FROM san_bong) AS tong_san,
         (SELECT COUNT(*)::INTEGER FROM san_bong WHERE trang_thai = 'Hoat dong') AS san_hoat_dong,
-        (SELECT COUNT(*)::INTEGER FROM dat_san) AS tong_don,
-        (SELECT COUNT(*)::INTEGER FROM dat_san WHERE trang_thai_dat = 'Cho xac nhan') AS don_cho_xac_nhan,
+        COUNT(*)::integer AS tong_don,
+        COUNT(*) FILTER (WHERE trang_thai_dat = 'Cho xac nhan')::integer AS don_cho_xac_nhan,
+        COUNT(*) FILTER (WHERE trang_thai_dat = 'Da xac nhan')::integer AS confirmed_count,
+        COUNT(*) FILTER (WHERE trang_thai_dat = 'Da huy')::integer AS cancelled_count,
+        COUNT(*) FILTER (WHERE financial_state = 'paid')::integer AS paid_count,
+        COUNT(*) FILTER (WHERE financial_state = 'paid' AND thoi_diem_thanh_toan IS NULL)::integer AS undated_count,
+        ARRAY(
+          SELECT json_build_object('ma_dat_san', l.ma_dat_san, 'ten_san', sb.ten_san,
+                                   'financial_state', l.financial_state)
+          FROM ledger l JOIN san_bong sb USING (ma_san)
+          WHERE l.financial_state NOT IN ('paid', 'unpaid', 'not_required', 'not_eligible')
+          ORDER BY l.ngay_dat DESC, l.ma_dat_san DESC LIMIT 5
+        ) AS review,
+        ARRAY(
+          SELECT json_build_object('areaId', kv.ma_khu_vuc, 'name', kv.ten_khu_vuc,
+                                   'revenue', SUM(l.tong_tien)::text)
+          FROM ledger l
+          JOIN san_bong sb USING (ma_san)
+          JOIN khu_vuc kv USING (ma_khu_vuc)
+          WHERE l.financial_state = 'paid'
+          GROUP BY kv.ma_khu_vuc, kv.ten_khu_vuc
+          ORDER BY SUM(l.tong_tien) DESC, kv.ma_khu_vuc LIMIT 5
+        ) AS revenue_areas,
         ${FINANCIAL_TOTALS}
-      FROM v_doi_soat_hoa_don
+      FROM ledger
     `),
     db.query(`SELECT vai_tro, COUNT(*)::INTEGER AS so_luong FROM tai_khoan GROUP BY vai_tro ORDER BY vai_tro`),
     db.query(`
@@ -83,30 +111,49 @@ function whereClause(conditions) {
   return conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 }
 
-async function findAccounts({ q, role, status, limit, offset }) {
+async function findAccounts({ q, role, status, sort, limit, offset }) {
   const params = [];
   const conditions = [];
   if (q) {
-    const search = bind(params, `%${q}%`);
-    conditions.push(`(tk.ten_dang_nhap ILIKE ${search}
-      OR COALESCE(kh.ho_va_ten, cs.ho_va_ten, 'Quản trị viên') ILIKE ${search}
-      OR tk.ma_tai_khoan ILIKE ${search})`);
+    const raw = bind(params, q);
+    const search = `NULLIF(public.fn_pitch_search(${raw}), '')`;
+    conditions.push(`(strpos(lower(tk.ten_dang_nhap), lower(${raw})) > 0
+      OR strpos(public.fn_pitch_search(COALESCE(kh.ho_va_ten, cs.ho_va_ten, 'Quản trị viên')), ${search}) > 0
+      OR strpos(lower(tk.ma_tai_khoan), lower(${raw})) > 0)`);
   }
   if (role) conditions.push(`tk.vai_tro = ${bind(params, role)}`);
   if (status) conditions.push(`tk.trang_thai = ${bind(params, status)}`);
 
   const where = whereClause(conditions);
+  const order = sort === 'username' ? 'lower(tk.ten_dang_nhap)' : sort === 'name' ? 'ho_va_ten'
+    : "CASE tk.vai_tro WHEN 'Admin' THEN 0 WHEN 'Chu san' THEN 1 ELSE 2 END";
   return readPage(
     `SELECT COUNT(*)::INTEGER AS total ${ACCOUNT_FROM} ${where}`,
     `${ACCOUNT_SELECT} ${where}
-     ORDER BY CASE tk.vai_tro WHEN 'Admin' THEN 0 WHEN 'Chu san' THEN 1 ELSE 2 END, tk.ma_tai_khoan`,
+     ORDER BY ${order}, tk.ma_tai_khoan`,
     params, limit, offset,
   );
 }
 
-async function findAccountById(accountId) {
-  const result = await db.query(`${ACCOUNT_SELECT} WHERE tk.ma_tai_khoan=$1 LIMIT 1`, [accountId]);
+async function findAccountById(accountId, versioned = false) {
+  const result = await db.query(`${accountSelect(versioned)} WHERE tk.ma_tai_khoan=$1 LIMIT 1`, [accountId]);
   return result.rows[0] || null;
+}
+
+async function accountSummary(account) {
+  if (account.vai_tro === 'Khach hang' && account.ma_khach_hang) {
+    const { rows } = await db.query(`
+      SELECT count(*)::int AS total, count(*) FILTER (WHERE trang_thai_dat='Da huy')::int AS cancelled
+      FROM dat_san WHERE ma_khach_hang=$1`, [account.ma_khach_hang]);
+    return rows[0];
+  }
+  if (account.vai_tro === 'Chu san' && account.ma_chu_san) {
+    const { rows } = await db.query(`
+      SELECT count(*)::int AS total, count(*) FILTER (WHERE trang_thai='Hoat dong')::int AS active
+      FROM san_bong WHERE ma_chu_san=$1`, [account.ma_chu_san]);
+    return rows[0];
+  }
+  return null;
 }
 
 async function ownerLockImpact(accountId, { limit, offset }) {
@@ -130,7 +177,7 @@ async function ownerLockImpact(accountId, { limit, offset }) {
 
 async function updateAccountStatus({ accountId, status }, validateTarget) {
   return db.withTransaction(async (client) => {
-    const current = await client.query(`${ACCOUNT_SELECT} WHERE tk.ma_tai_khoan=$1 FOR UPDATE OF tk`, [accountId]);
+    const current = await client.query(`${accountSelect(true)} WHERE tk.ma_tai_khoan=$1 FOR UPDATE OF tk`, [accountId]);
     if (!current.rowCount) {
       const error = new Error('Không tìm thấy tài khoản.');
       error.code = 'ACCOUNT_NOT_FOUND';
@@ -163,6 +210,38 @@ async function findAreas() {
   return result.rows;
 }
 
+async function findAreaPage({ q, usage, sort, limit, offset }) {
+  const params = [];
+  const conditions = [];
+  if (q) {
+    const term = `NULLIF(public.fn_pitch_search(${bind(params, q)}), '')`;
+    conditions.push(`(strpos(lower(kv.ma_khu_vuc), ${term}) > 0
+      OR strpos(kv.ten_khu_vuc_search, ${term}) > 0 OR strpos(kv.quan_huyen_search, ${term}) > 0)`);
+  }
+  if (usage) conditions.push(`${usage === 'empty' ? 'NOT' : ''} EXISTS (
+    SELECT 1 FROM san_bong sb WHERE sb.ma_khu_vuc=kv.ma_khu_vuc)`);
+  const where = whereClause(conditions);
+  const order = sort === 'name' ? 'kv.ten_khu_vuc' : sort === 'pitches' ? 'so_san DESC'
+    : 'kv.quan_huyen, kv.ten_khu_vuc';
+  return readPage(
+    `SELECT count(*)::int AS total FROM khu_vuc kv ${where}`,
+    `SELECT kv.ma_khu_vuc, kv.ten_khu_vuc, kv.quan_huyen, count(DISTINCT s.ma_san)::int AS so_san,
+            count(ds.ma_dat_san)::int AS so_luot_dat
+     FROM khu_vuc kv LEFT JOIN san_bong s USING (ma_khu_vuc)
+     LEFT JOIN dat_san ds USING (ma_san)
+     ${where} GROUP BY kv.ma_khu_vuc ORDER BY ${order}, kv.ma_khu_vuc`,
+    params, limit, offset,
+  );
+}
+
+async function findArea(areaId) {
+  const { rows } = await db.query(`
+    SELECT kv.ma_khu_vuc, kv.ten_khu_vuc, kv.quan_huyen, kv.xmin::text AS revision,
+           (SELECT count(*)::int FROM san_bong WHERE ma_khu_vuc=kv.ma_khu_vuc) AS so_san
+    FROM khu_vuc kv WHERE ma_khu_vuc=$1`, [areaId]);
+  return rows[0];
+}
+
 async function createArea({ name, district }) {
   return db.withTransaction(async (client) => {
     await client.query("SELECT pg_advisory_xact_lock(hashtext('area-id-generation'))");
@@ -173,23 +252,35 @@ async function createArea({ name, district }) {
   });
 }
 
-async function updateArea({ areaId, name, district }) {
-  const result = await db.query('UPDATE khu_vuc SET ten_khu_vuc=$2, quan_huyen=$3 WHERE ma_khu_vuc=$1 RETURNING ma_khu_vuc, ten_khu_vuc, quan_huyen', [areaId, name, district]);
-  return result.rows[0] || null;
+async function lockArea(client, areaId, revision) {
+  const { rows: [row] } = await client.query(
+    'SELECT ma_khu_vuc, ten_khu_vuc, quan_huyen, xmin::text AS revision FROM khu_vuc WHERE ma_khu_vuc=$1 FOR UPDATE',
+    [areaId],
+  );
+  if (!row) throw Object.assign(new Error('Không tìm thấy khu vực.'), { code: 'AREA_NOT_FOUND' });
+  if (revision !== undefined && revision !== row.revision) {
+    throw Object.assign(new Error('Khu vực đã thay đổi. Hãy mở lại trước khi tiếp tục.'), { code: 'AREA_CHANGED' });
+  }
+  return { ma_khu_vuc: row.ma_khu_vuc, ten_khu_vuc: row.ten_khu_vuc, quan_huyen: row.quan_huyen };
 }
 
-async function deleteArea(areaId) {
+async function updateArea({ areaId, name, district, revision }) {
   return db.withTransaction(async (client) => {
-    const locked = await client.query('SELECT ma_khu_vuc, ten_khu_vuc, quan_huyen FROM khu_vuc WHERE ma_khu_vuc=$1 FOR UPDATE', [areaId]);
-    if (!locked.rowCount) {
-      const error = new Error('Không tìm thấy khu vực.'); error.code = 'AREA_NOT_FOUND'; throw error;
-    }
+    await lockArea(client, areaId, revision);
+    const result = await client.query('UPDATE khu_vuc SET ten_khu_vuc=$2, quan_huyen=$3 WHERE ma_khu_vuc=$1 RETURNING ma_khu_vuc, ten_khu_vuc, quan_huyen', [areaId, name, district]);
+    return result.rows[0];
+  });
+}
+
+async function deleteArea(areaId, revision) {
+  return db.withTransaction(async (client) => {
+    const locked = await lockArea(client, areaId, revision);
     const used = await client.query('SELECT COUNT(*)::INTEGER AS total FROM san_bong WHERE ma_khu_vuc=$1', [areaId]);
     if (Number(used.rows[0].total) > 0) {
       const error = new Error('Khu vực đang có sân bóng nên không thể xóa.'); error.code = 'AREA_IN_USE'; throw error;
     }
     await client.query('DELETE FROM khu_vuc WHERE ma_khu_vuc=$1', [areaId]);
-    return locked.rows[0];
+    return locked;
   });
 }
 
@@ -249,14 +340,19 @@ async function findInvoices({ status, limit, offset }) {
 async function getStatistics() {
   const [topCustomers, customerSegments, monthly, areas, pitches, services, cancellation] = await Promise.all([
     db.query('SELECT xep_hang, ma_khach_hang, ho_va_ten, tong_chi_tieu FROM fn_top_10_khach_hang_chi_tieu()'),
-    db.query('SELECT phan_loai FROM fn_phan_loai_khach_hang()'),
+    db.query('SELECT phan_loai, COUNT(*)::integer AS customers FROM fn_phan_loai_khach_hang() GROUP BY phan_loai'),
     db.query('SELECT * FROM v_doanh_thu_theo_thang ORDER BY thang DESC LIMIT 12'),
-    db.query('SELECT * FROM v_doanh_thu_theo_khu_vuc ORDER BY tong_doanh_thu DESC NULLS LAST LIMIT 10'),
-    db.query('SELECT * FROM v_doanh_thu_theo_san ORDER BY tong_doanh_thu DESC NULLS LAST LIMIT 10'),
-    db.query('SELECT * FROM v_dich_vu_ban_chay ORDER BY doanh_thu_dich_vu DESC NULLS LAST LIMIT 10'),
+    db.query('SELECT * FROM v_doanh_thu_theo_khu_vuc ORDER BY tong_doanh_thu DESC NULLS LAST, ma_khu_vuc LIMIT 10'),
+    db.query('SELECT * FROM v_doanh_thu_theo_san ORDER BY tong_doanh_thu DESC NULLS LAST, ma_san LIMIT 10'),
+    db.query('SELECT * FROM v_dich_vu_ban_chay ORDER BY doanh_thu_dich_vu DESC NULLS LAST, ma_dich_vu LIMIT 10'),
     db.query(`SELECT COUNT(*)::INTEGER AS tong_so_don, COUNT(*) FILTER (WHERE trang_thai_dat='Da huy')::INTEGER AS so_don_huy, CASE WHEN COUNT(*)=0 THEN 0 ELSE ROUND(COUNT(*) FILTER (WHERE trang_thai_dat='Da huy')::NUMERIC*100/COUNT(*),2) END AS ty_le_huy_phan_tram FROM dat_san`),
   ]);
   return { topCustomers:topCustomers.rows, customerSegments:customerSegments.rows, monthly:monthly.rows, areas:areas.rows, pitches:pitches.rows, services:services.rows, cancellation:cancellation.rows[0] || {} };
 }
 
-module.exports={healthCheck: db.healthCheck,getDashboard,findAccounts,findAccountById,ownerLockImpact,updateAccountStatus,findAreas,createArea,updateArea,deleteArea,findPitches,findBookings,findInvoices,getStatistics};
+module.exports = {
+  healthCheck: db.healthCheck, getDashboard,
+  findAccounts, findAccountById, accountSummary, ownerLockImpact, updateAccountStatus,
+  findAreas, findArea, findAreaPage, createArea, updateArea, deleteArea,
+  findPitches, findBookings, findInvoices, getStatistics,
+};

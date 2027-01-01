@@ -1,0 +1,29 @@
+<%
+const suffix = back.includes('?') ? '?back=' + encodeURIComponent(back.split('?')[1]) : '';
+const id = encodeURIComponent(account.ma_tai_khoan);
+const lock = account.trang_thai === 'Hoat dong';
+%>
+<div class="mg-heading"><h1>Chi tiết tài khoản</h1><a href="<%= back %>">Danh sách tài khoản</a></div>
+<section class="ad-panel aa-card">
+  <%- include('_account', { account }) %>
+  <% if (summary && account.vai_tro === 'Khach hang') { %>
+    <h2>Khách hàng · <%= account.ma_khach_hang %></h2>
+    <p><%= summary.total %> đơn đặt sân, trong đó <%= summary.cancelled %> đơn đã hủy.</p>
+    <a href="/admin/don-dat-san?customer=<%= encodeURIComponent(account.ma_khach_hang) %>">Xem đơn của khách</a>
+  <% } else if (summary && account.vai_tro === 'Chu san') { %>
+    <h2>Chủ sân · <%= account.ma_chu_san %></h2>
+    <p><%= summary.active %> / <%= summary.total %> sân ở trạng thái hoạt động.</p>
+    <% if (!lock) { %><p>Khi tài khoản bị khóa hoặc không hợp lệ, các sân không thể nhận đơn mới.</p><% } %>
+    <div class="ad-actions">
+      <a href="/admin/san-bong?owner=<%= encodeURIComponent(account.ma_chu_san) %>">Xem sân bóng</a>
+      <a href="/admin/don-dat-san?owner=<%= encodeURIComponent(account.ma_chu_san) %>">Xem đơn đặt sân</a>
+    </div>
+  <% } %>
+  <% if (account.canChangeStatus) { %>
+    <div class="ad-actions">
+      <a class="mg-btn <%= lock ? 'ad-danger' : 'mg-primary' %>" href="/admin/tai-khoan/<%= id %>/<%= lock ? 'khoa' : 'mo-khoa' %><%= suffix %>"><%= lock ? 'Khóa tài khoản' : 'Mở khóa tài khoản' %></a>
+    </div>
+  <% } else { %>
+    <p class="aa-note">Tài khoản được bảo vệ hoặc có trạng thái không hợp lệ. Không thể thay đổi quyền truy cập tại đây.</p>
+  <% } %>
+</section>

@@ -31,16 +31,18 @@ function validateAccountStatus(value) {
 }
 
 function validateAreaInput(payload = {}) {
-  const name = normalizeText(payload.name, 100);
-  const district = normalizeText(payload.district, 100);
+  const name = typeof payload.name === 'string' ? normalizeText(payload.name, 101) : '';
+  const district = typeof payload.district === 'string' ? normalizeText(payload.district, 101) : '';
+  if (name.length > 100) throw new AppError('Tên khu vực không vượt quá 100 ký tự.', 422, 'INVALID_AREA_NAME');
+  if (district.length > 100) throw new AppError('Quận/huyện không vượt quá 100 ký tự.', 422, 'INVALID_DISTRICT');
   if (name.length < 2) throw new AppError('Tên khu vực phải có ít nhất 2 ký tự.', 422, 'INVALID_AREA_NAME');
   if (district.length < 2) throw new AppError('Quận/huyện phải có ít nhất 2 ký tự.', 422, 'INVALID_DISTRICT');
   return { name, district };
 }
 
 function normalizeAreaId(value) {
-  const areaId = normalizeText(value, 20).toUpperCase();
-  if (!/^KV[0-9A-Z_-]+$/.test(areaId)) {
+  const areaId = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  if (!/^KV[0-9A-Z_-]{1,18}$/.test(areaId)) {
     throw new AppError('Mã khu vực không hợp lệ.', 400, 'INVALID_AREA_ID');
   }
   return areaId;
@@ -51,6 +53,7 @@ function roleLabel(role) {
 }
 
 function statusMeta(status) {
+  if (!ACCOUNT_STATUSES.includes(status)) return { key: 'unknown', label: 'Cần kiểm tra', tone: 'warning' };
   return status === 'Hoat dong'
     ? { key: 'active', label: 'Hoạt động', tone: 'success' }
     : { key: 'locked', label: 'Bị khóa', tone: 'danger' };

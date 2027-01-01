@@ -1,0 +1,28 @@
+<div class="mg-heading"><h1><%= title %></h1></div>
+<form class="ad-panel aa-card aa-area-form" method="post" action="/admin/khu-vuc<%= id ? '/' + encodeURIComponent(id) : '' %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="back" value="<%= back.split('?')[1] || '' %>">
+  <% if (id) { %>
+    <input type="hidden" name="revision" value="<%= area.revision %>">
+    <strong>Mã khu vực · <%= id %></strong>
+  <% } %>
+  <p>Điền cả hai trường. Mỗi trường gồm 2–100 ký tự.</p>
+  <% if (locals.message && !locals.field) { %>
+    <p class="aa-errors" role="alert" tabindex="-1" autofocus><%= locals.message %></p>
+  <% } %>
+  <% for (const [name, label, value] of [['name','Tên khu vực',area.ten_khu_vuc], ['district','Quận/huyện',area.quan_huyen]]) { %>
+    <label class="aa-field"><%= label %> *
+      <input name="<%= name %>" value="<%= value || '' %>" minlength="2" maxlength="100" required
+        <% if (locals.field === name) { %>aria-invalid="true" aria-describedby="aa-error" autofocus<% } %>>
+      <% if (locals.field === name) { %><span id="aa-error" class="aa-errors" role="alert"><%= message %></span><% } %>
+    </label>
+  <% } %>
+  <div class="ad-actions">
+    <% if (locals.stale) { %>
+      <a class="mg-btn mg-primary" href="/admin/khu-vuc/<%= encodeURIComponent(id) %>/chinh-sua?back=<%= encodeURIComponent(back.split('?')[1] || '') %>">Mở lại thông tin mới</a>
+    <% } else { %>
+      <button type="submit" class="mg-btn mg-primary"><%= id ? 'Lưu thay đổi' : 'Thêm khu vực' %></button>
+    <% } %>
+    <a class="mg-btn" href="<%= back %>">Hủy</a>
+  </div>
+</form>

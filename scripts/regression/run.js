@@ -123,6 +123,7 @@ function run() {
   child('scripts/regression/pagination.js', 'large');
   child('scripts/regression/a3.js');
   child('scripts/regression/a5.js');
+  child('scripts/regression/adminAccounts.js');
   child('scripts/regression/a6.js');
   child('scripts/regression/http.js',...process.argv.slice(3));
   assert.deepEqual(failures,[]);

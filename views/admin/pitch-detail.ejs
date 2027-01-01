@@ -1,0 +1,24 @@
+<% const row = record; %>
+<div class="mg-heading">
+  <h1><%= row.ten_san %></h1>
+  <a class="mg-btn" href="<%= back %>">Về danh sách sân</a>
+</div>
+<div class="ar-layout">
+  <section class="ad-panel">
+    <h2>Thông tin sân · <%= row.ma_san %></h2>
+    <dl class="ar-data">
+      <dt>Chủ sân</dt><dd><a href="/admin/tai-khoan/<%= encodeURIComponent(row.ma_tai_khoan) %>"><%= row.ten_chu_san %> · <%= row.ma_chu_san %></a></dd>
+      <dt>Khu vực</dt><dd><a href="/admin/khu-vuc?q=<%= encodeURIComponent(row.ma_khu_vuc) %>"><%= row.ten_khu_vuc %> · <%= row.quan_huyen %></a></dd>
+      <dt>Địa chỉ</dt><dd><%= row.dia_chi || 'Chưa cập nhật' %></dd>
+      <dt>Loại sân</dt><dd><%= row.typeLabel %></dd>
+      <dt>Giá ca thường</dt><dd class="ar-time"><%= formatMoney(row.gia_thue) %></dd>
+      <dt>Trạng thái</dt><dd><%= row.status %> · <%= row.operational ? 'Có thể nhận đơn' : 'Chưa thể nhận đơn' %></dd>
+      <dt>Lượt đặt</dt><dd><%= row.so_luot_dat %></dd>
+    </dl>
+    <div class="ad-actions">
+      <a class="mg-btn mg-primary" href="/admin/don-dat-san?pitch=<%= encodeURIComponent(row.ma_san) %>">Xem đơn đặt sân</a>
+      <a class="mg-btn" href="/san-bong/<%= encodeURIComponent(row.ma_san) %>">Trang sân bóng</a>
+    </div>
+  </section>
+  <img class="ar-photo" src="<%= row.imageUrl %>" alt="<%= row.ten_san %>">
+</div>

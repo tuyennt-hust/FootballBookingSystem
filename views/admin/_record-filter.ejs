@@ -1,0 +1,32 @@
+<% const definitions = locals.fields || {};
+   const availableFields = Object.keys(definitions);
+   const chosen = availableFields.filter(key => filters[key]);
+   const advanced = availableFields.filter(key => key !== 'q' && key !== primary);
+%>
+<form class="ar-filter" action="<%= locals.list %>" method="get">
+  <div class="ar-search">
+    <label>Tìm kiếm
+      <input type="search" name="q" maxlength="100" value="<%= filters.q || '' %>" placeholder="<%= hint %>">
+    </label>
+    <% if (definitions[primary]) { %>
+      <%- include('_record-field', { key: primary, spec: definitions[primary] }) %>
+    <% } %>
+    <button class="mg-btn mg-primary" type="submit">Tìm kiếm</button>
+  </div>
+  <details>
+    <summary class="mg-btn">Bộ lọc nâng cao</summary>
+    <div class="ad-filter ar-options">
+      <% for (const key of advanced) { %>
+        <%- include('_record-field', { key, spec: definitions[key] }) %>
+      <% } %>
+      <button class="mg-btn mg-primary" type="submit">Áp dụng</button>
+    </div>
+  </details>
+</form>
+<div class="ar-summary">
+  <strong><%= pagination.totalItems %> <%= unit %></strong>
+  <% for (const key of chosen) { const [label, options] = definitions[key]; %>
+    <span><%= label %> · <%= options ? options[filters[key]] : key.startsWith('date') ? filters[key].split('-').reverse().join('/') : filters[key] %></span>
+  <% } %>
+  <% if (chosen.length || pagination.page > 1) { %><a href="<%= locals.list %>">Xóa bộ lọc</a><% } %>
+</div>

@@ -1,0 +1,21 @@
+<% const [label, choices] = spec; const values = locals.suggestions?.[key]; %>
+<label><%= label %>
+  <% if (choices) { %>
+    <select name="<%= key %>">
+      <option value=""><%= key === 'sort' ? 'Mặc định' : 'Tất cả' %></option>
+      <% for (const [value, text] of Object.entries(choices)) { %>
+        <option value="<%= value %>" <%= filters[key] === value ? 'selected' : '' %>><%= text %></option>
+      <% } %>
+    </select>
+  <% } else if (key.startsWith('date')) { %>
+    <input type="date" name="<%= key %>" min="0100-01-01" max="9999-12-31" value="<%= filters[key] || '' %>">
+  <% } else { %>
+    <input type="text" name="<%= key %>" maxlength="20" value="<%= filters[key] || '' %>"
+      <% if (values) { %>list="ar-<%= key %>"<% } %>>
+  <% } %>
+</label>
+<% if (values) { %>
+  <datalist id="ar-<%= key %>">
+    <% for (const [id, name] of values) { %><option value="<%= id %>"><%= name %></option><% } %>
+  </datalist>
+<% } %>

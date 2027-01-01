@@ -1,95 +1,111 @@
-<section class="admin-hero admin-hero-v2">
-  <div class="container">
-    <span class="section-kicker section-kicker-light">Trung tâm quản trị</span>
-    <h1>Tổng quan hệ thống</h1>
-    <p>Theo dõi tài khoản, sân bóng, đơn đặt và dòng tiền từ một trung tâm điều hành.</p>
-    
+<%
+const cards = [
+  ['Tài khoản', 'users', stats.totalAccounts, stats.lockedAccounts + ' bị khóa', '/admin/tai-khoan'],
+  ['Sân bóng', 'pitch', stats.totalPitches, stats.activePitches + ' sân ở trạng thái hoạt động', '/admin/san-bong'],
+  ['Đơn đặt sân', 'booking', stats.totalBookings, stats.pendingBookings + ' chờ xác nhận, kể cả quá giờ', '/admin/don-dat-san'],
+  ['Doanh thu đã thu', 'money', formatMoney(stats.paidRevenue), stats.paidCount + ' hóa đơn hợp lệ', '/admin/hoa-don?finance=paid'],
+];
+const issues = {
+  missing_invoice: 'Thiếu hóa đơn', unknown_booking: 'Chưa rõ trạng thái đơn',
+  unknown_payment: 'Chưa rõ thanh toán', invalid_total: 'Số tiền thiếu hoặc sai',
+  ineligible_paid: 'Đã thu khi đơn chưa đủ điều kiện',
+};
+const distribution = [
+  ['Chờ xác nhận', stats.pendingBookings, 'Cho+xac+nhan'],
+  ['Đã xác nhận', stats.confirmedBookings, 'Da+xac+nhan'],
+  ['Đã hủy', stats.cancelledBookings, 'Da+huy'],
+];
+const other = stats.totalBookings - stats.pendingBookings - stats.confirmedBookings - stats.cancelledBookings;
+%>
+<div class="mg-heading">
+  <div><h1>Tổng quan hệ thống</h1><p class="overview-note">Toàn hệ thống · Tất cả các ngày đá</p></div>
+  <a class="mg-btn mg-primary" href="/admin/tai-khoan"><%- include('../partials/mg-icon', {icon:'users'}) %> Quản lý tài khoản</a>
+</div>
+<div class="overview">
+  <div class="mg-card overview-kpis">
+    <% for (const [name, icon, value, hint, url] of cards) { %>
+      <a class="ad-kpi" href="<%= url %>">
+        <span><%- include('../partials/mg-icon', {icon}) %><%= name %></span>
+        <strong><%= value %></strong><small><%= hint %></small>
+      </a>
+    <% } %>
   </div>
-</section>
-<div class="admin-subnav-shell"><div class="container"><%- include('_nav') %></div></div>
-
-<section class="section admin-section admin-section-v2">
-  <div class="container">
-    <div class="dashboard-section-heading">
-      <div>
-        <span class="section-kicker">Chỉ số vận hành</span>
-        <h2>Toàn cảnh nền tảng</h2>
-      </div>
-      <span class="dashboard-date-note">Số liệu tổng hợp hiện tại</span>
+  <section class="mg-card overview-section">
+    <div class="overview-title">
+      <h2>Cần đối soát (<%= stats.financialExceptions %>)</h2>
+      <a href="/admin/hoa-don?finance=review">Xem tất cả <%- include('../partials/mg-icon', {icon:'arrow'}) %></a>
     </div>
-
-    <div class="admin-stat-grid admin-stat-grid-v2">
-      <article class="admin-stat-card-v2">
-        <div class="metric-card-top"><span class="metric-icon metric-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.8-4 3.2-6 7-6s6.2 2 7 6"></path></svg></span><span class="metric-trend">Người dùng</span></div>
-        <span>Tài khoản</span><strong><%= stats.totalAccounts %></strong><small><%= stats.lockedAccounts %> tài khoản bị khóa</small>
-      </article>
-      <article class="admin-stat-card-v2">
-        <div class="metric-card-top"><span class="metric-icon metric-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M12 5v14"></path><circle cx="12" cy="12" r="2.5"></circle></svg></span><span class="metric-trend">Tài nguyên</span></div>
-        <span>Sân bóng</span><strong><%= stats.totalPitches %></strong><small><%= stats.activePitches %> sân hoạt động</small>
-      </article>
-      <article class="admin-stat-card-v2">
-        <div class="metric-card-top"><span class="metric-icon metric-icon-purple"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v3M18 4v3M4 9h16"></path><rect x="4" y="6" width="16" height="14" rx="2"></rect><path d="m9 14 2 2 4-4"></path></svg></span><span class="metric-trend">Giao dịch</span></div>
-        <span>Đơn đặt</span><strong><%= stats.totalBookings %></strong><small><%= stats.pendingBookings %> đơn chờ xác nhận</small>
-      </article>
-      <article class="admin-stat-card-v2 admin-stat-warning-v2">
-        <div class="metric-card-top"><span class="metric-icon metric-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"></path><path d="M9 8h6M9 12h6"></path></svg></span><span class="metric-trend">Cần theo dõi</span></div>
-        <span>Hóa đơn cần thu</span><strong><%= stats.unpaidInvoices %></strong><small>Đơn đã xác nhận · <%= formatMoney(stats.outstanding) %></small>
-      </article>
-      <article class="admin-stat-card-v2 admin-stat-revenue">
-        <div class="metric-card-top"><span class="metric-icon metric-icon-light"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h12"></path><path d="M16 12h5v4h-5a2 2 0 0 1 0-4Z"></path></svg></span><span class="metric-trend metric-trend-light">Doanh thu</span></div>
-        <span>Đã thu mọi kỳ</span><strong><%= formatMoney(stats.paidRevenue) %></strong><small><%= stats.financialExceptions %> đơn cần đối soát</small>
-      </article>
+    <% if (!review.length) { %>
+      <p class="overview-note">Không có đơn cần đối soát.</p>
+    <% } %>
+    <% for (const item of review) { %>
+      <a class="overview-row ad-review" href="/admin/don-dat-san/<%= encodeURIComponent(item.ma_dat_san) %>">
+        <span><b><%= item.ma_dat_san %></b><small><%= item.ten_san %></small></span>
+        <span class="mg-status is-pending"><%= issues[item.financial_state] || 'Cần kiểm tra' %></span>
+      </a>
+    <% } %>
+    <a class="overview-row" href="/admin/hoa-don?finance=unpaid">
+      <span><b>Phải thu</b><small><%= stats.unpaidInvoices %> hóa đơn của đơn đã xác nhận</small></span>
+      <strong><%= formatMoney(stats.outstanding) %></strong>
+    </a>
+    <h3>Tình trạng đơn</h3>
+    <div class="overview-links">
+      <% for (const [label, count, status] of distribution) { %>
+        <a href="/admin/don-dat-san?bookingStatus=<%= status %>"><%= label %> <b><%= count %></b></a>
+      <% } %>
+      <% if (other > 0) { %><span>Chưa rõ <b><%= other %></b></span><% } %>
     </div>
-
-    <div class="admin-dashboard-grid admin-dashboard-grid-v2">
-      <article class="admin-panel admin-panel-v2">
-        <div class="admin-panel-head">
-          <div><span class="section-kicker">Tài khoản</span><h2>Cơ cấu người dùng</h2><p class="panel-description">Phân bổ tài khoản theo nhóm vai trò đang sử dụng hệ thống.</p></div>
-          <a href="/admin/tai-khoan">Quản lý →</a>
-        </div>
-        <div class="admin-role-list admin-role-list-v2">
-          <div><span class="role-icon role-customer" aria-hidden="true">K</span><span>Khách hàng</span><strong><%= roleCounts['Khach hang'] || 0 %></strong></div>
-          <div><span class="role-icon role-owner" aria-hidden="true">C</span><span>Chủ sân</span><strong><%= roleCounts['Chu san'] || 0 %></strong></div>
-          <div><span class="role-icon role-admin" aria-hidden="true">Q</span><span>Quản trị viên</span><strong><%= roleCounts.Admin || 0 %></strong></div>
-        </div>
-      </article>
-
-      <article class="admin-panel admin-panel-v2">
-        <div class="admin-panel-head"><div><span class="section-kicker">Truy cập nhanh</span><h2>Tác vụ quản trị</h2><p class="panel-description">Đi thẳng tới các khu vực thường dùng trong quá trình vận hành.</p></div></div>
-        <div class="admin-quick-grid admin-quick-grid-v2">
-          <a href="/admin/khu-vuc"><span class="quick-icon" aria-hidden="true">⌖</span><span><strong>Quản lý khu vực</strong><small>Thêm, sửa và kiểm tra khu vực</small></span></a>
-          <a href="/admin/san-bong"><span class="quick-icon" aria-hidden="true">▱</span><span><strong>Kiểm tra sân</strong><small>Theo dõi trạng thái sân bóng</small></span></a>
-          <a href="/admin/hoa-don?status=Chua+thanh+toan"><span class="quick-icon" aria-hidden="true">₫</span><span><strong>Hóa đơn chưa thu</strong><small>Xử lý các khoản còn tồn</small></span></a>
-          <a href="/admin/thong-ke"><span class="quick-icon" aria-hidden="true">↗</span><span><strong>Mở báo cáo</strong><small>Xem doanh thu và hiệu suất</small></span></a>
-        </div>
-      </article>
+    <h3>Tài khoản theo vai trò</h3>
+    <div class="overview-links">
+      <% for (const [role, label] of [['Khach hang','Khách hàng'],['Chu san','Chủ sân'],['Admin','Quản trị viên']]) { %>
+        <a href="/admin/tai-khoan?role=<%= encodeURIComponent(role) %>"><%= label %> <b><%= roleCounts[role] %></b></a>
+      <% } %>
     </div>
-
-    <div class="admin-panel admin-panel-v2 admin-table-panel admin-table-panel-v2">
-      <div class="admin-panel-head">
-        <div><span class="section-kicker">Mới nhất</span><h2>Đơn đặt sân gần đây</h2><p class="panel-description">Danh sách các đơn mới nhất trên toàn hệ thống.</p></div>
-        <a href="/admin/don-dat-san">Xem tất cả →</a>
-      </div>
-      <div class="admin-table-wrap dashboard-table-wrap">
-        <table class="admin-table dashboard-table">
-          <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Sân</th><th>Chủ sân</th><th>Ngày / giờ</th><th>Đơn</th><th>Thanh toán</th><th>Tổng tiền</th></tr></thead>
-          <tbody>
-            <% recentBookings.forEach((b)=>{ %>
-              <tr>
-                <td><strong class="table-code"><%= b.ma_dat_san %></strong></td>
-                <td><strong><%= b.ten_khach_hang %></strong></td>
-                <td><%= b.ten_san %></td>
-                <td><%= b.ten_chu_san %></td>
-                <td><%= b.ngay_dat_label %><br><small><%= b.timeLabel %></small></td>
-                <td><span class="admin-badge <%= b.bookingStatus.tone %>"><%= b.bookingStatus.label %></span></td>
-                <td><span class="admin-badge <%= b.paymentStatus.tone %>"><%= b.paymentStatus.label %></span></td>
-                <td><strong><%= formatMoney(b.tong_tien) %></strong></td>
-              </tr>
-            <% }) %>
-            <% if (!recentBookings.length) { %><tr><td colspan="8" class="admin-empty">Chưa có đơn đặt sân.</td></tr><% } %>
-          </tbody>
-        </table>
-      </div>
+  </section>
+  <section class="mg-card overview-section">
+    <div class="overview-title">
+      <h2>Đã thu theo khu vực</h2>
+      <a href="/admin/thong-ke">Thống kê <%- include('../partials/mg-icon', {icon:'arrow'}) %></a>
     </div>
-  </div>
-</section>
+    <p class="overview-note">5 khu vực có doanh thu cao nhất · Tất cả các kỳ</p>
+    <% if (!revenueAreas.length) { %><p class="mg-empty">Chưa có doanh thu đã thanh toán.</p><% } %>
+    <% for (const area of revenueAreas) { %>
+      <a class="ad-amount" href="/admin/hoa-don?finance=paid&amp;area=<%= encodeURIComponent(area.areaId) %>">
+        <span><%= area.name %></span><strong><%= formatMoney(area.revenue) %></strong>
+        <meter aria-hidden="true" min="0" max="<%= revenueAreas[0].revenue %>" value="<%= area.revenue %>"></meter>
+      </a>
+    <% } %>
+    <% if (stats.undatedCount) { %>
+      <p class="overview-note"><a href="/admin/hoa-don?finance=undated"><%= stats.undatedCount %> hóa đơn đã thu chưa rõ thời điểm thanh toán</a>. Doanh thu vẫn tính theo ngày đá.</p>
+    <% } %>
+  </section>
+  <section class="ad-panel overview-wide">
+    <div class="overview-title"><h2>Đơn theo ngày đá giảm dần</h2><a href="/admin/don-dat-san">Xem tất cả <%- include('../partials/mg-icon', {icon:'arrow'}) %></a></div>
+    <% if (!recentBookings.length) { %>
+      <p class="mg-empty">Chưa có đơn đặt sân.</p>
+    <% } else { %>
+      <table class="ad-table">
+        <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Sân / Chủ sân</th><th>Ngày đá</th><th>Đơn</th><th>Thanh toán</th><th>Tổng tiền</th></tr></thead>
+        <tbody>
+          <% for (const row of recentBookings) { %>
+            <tr>
+              <td data-label="Mã đơn"><a href="/admin/don-dat-san/<%= encodeURIComponent(row.ma_dat_san) %>"><%= row.ma_dat_san %></a></td>
+              <td data-label="Khách hàng"><%= row.ten_khach_hang %></td>
+              <td data-label="Sân / Chủ sân"><div><%= row.ten_san %><small><%= row.ten_chu_san %></small></div></td>
+              <td data-label="Ngày đá"><div><time datetime="<%= row.ngay_dat %>"><%= row.ngay_dat.split('-').reverse().join('/') %></time><small><%= row.gio_bat_dau.slice(0,5) %> – <%= row.gio_ket_thuc.slice(0,5) %></small></div></td>
+              <td data-label="Đơn"><%= row.bookingStatus.label %></td>
+              <td data-label="Thanh toán"><%= row.paymentStatus.label %></td>
+              <td data-label="Tổng tiền"><strong><%= row.paymentStatus.key === 'unknown' ? 'Cần kiểm tra' : formatMoney(row.tong_tien) %></strong></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+  <nav class="overview-links overview-wide" aria-label="Quản lý nhanh">
+    <a href="/admin/khu-vuc">Quản lý khu vực</a>
+    <a href="/admin/tai-khoan?status=Bi+khoa">Tài khoản bị khóa</a>
+    <a href="/admin/san-bong?status=Bao+tri">Sân bảo trì</a>
+    <a href="/admin/hoa-don">Đối soát hóa đơn</a>
+  </nav>
+</div>
