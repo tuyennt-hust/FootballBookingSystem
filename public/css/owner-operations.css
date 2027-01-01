@@ -62,6 +62,10 @@ a.ops-kpi:hover, .ops-item:hover { color: var(--fb-green); background: #f2f8f1; 
 .ops-context { color: var(--fb-secondary); margin-bottom: 8px; }
 .ops-legend { gap: 6px; }
 .ops-board small { font-size: .75rem; display: block; color: var(--fb-muted); font-weight: 500; }
+.ops-jump { display: none; }
+.ops-agenda .ops-jump { display: flex; }
+.ops-jump { flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+.ops-jump a { padding: 10px 7px; min-height: 44px; border-radius: 4px; background: #eff4ed; }
 .ops-grid tr { scroll-margin-top: 4rem; }
 .ops-grid th { text-align: left; font-size: .875rem; }
 .ops-current th { color: var(--fb-green); }
@@ -101,6 +105,7 @@ a.ops-kpi:hover, .ops-item:hover { color: var(--fb-green); background: #f2f8f1; 
   .ops-kpi:nth-child(n+3) { border-top: 1px solid var(--fb-divider); }
 }
 @media (max-width: 940px) {
+  .ops-jump { display: flex; }
   .ops-home { grid-template-columns: minmax(0,1fr); gap: 12px; }
   .ops-switch { display: none; }
 }

@@ -67,6 +67,13 @@ const back = encodeURIComponent(url());
       <% if (filters.status) { %><a href="<%= url({ status: '' }) %>">Xem mọi trạng thái</a><% } %>
     </div>
   <% } else { %>
+    <% if (slots.length > 1) { %>
+      <nav class="ops-jump" aria-label="Đến khung giờ">
+        <% for (const slot of slots) { %>
+          <a href="#slot-<%= encodeURIComponent(slot.ma_khung_gio) %>"><%= slot.start %></a>
+        <% } %>
+      </nav>
+    <% } %>
     <div class="ops-grid" tabindex="0" role="region" aria-label="Các ca ngày <%= dateLabel %>">
       <table aria-label="Lịch ngày <%= dateLabel %>">
         <thead><tr><th scope="col">Giờ đá</th>
@@ -96,7 +103,7 @@ const back = encodeURIComponent(url());
                     <% } else { %>
                       <div class="ops-cell ops-<%= state %>">
                         <span class="ops-name"><%= pitch.ten_san %> · <%= pitch.ma_san %></span>
-                        <%= labels[state] %>
+                        <%= slot.stage === 'current' && state === 'expired' ? 'Trống · đã bắt đầu' : labels[state] %>
                       </div>
                     <% } %>
                   </td>
