@@ -1,0 +1,150 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1000" viewBox="0 0 1560 1000" role="img" aria-labelledby="title description">
+  <title id="title">System Architecture</title>
+  <desc id="description">The browser sends HTTP requests to Express. Files can be served directly. Dynamic routes use PostgreSQL sessions and may call business services. HTML or JSON returns to the client.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="13" markerHeight="12" refX="13" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L13 6 L0 12 Z" fill="#405467" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1560" height="1000" fill="#FFFFFF" stroke="none" stroke-width="2" rx="0" />
+  <rect x="0" y="0" width="1560" height="9" fill="#073B24" stroke="none" stroke-width="2" rx="0" />
+  <text x="40" y="65" font-family="Arial, sans-serif" font-size="44" font-weight="700" fill="#073B24" text-anchor="start" data-width="1480" data-bg="#FFFFFF">System Architecture</text>
+  <text x="41" y="111" font-family="Arial, sans-serif" font-size="25" font-weight="400" fill="#405467" text-anchor="start" data-width="1478" data-bg="#FFFFFF">FootballBookingSystem  /  Browser requests, server-side processing and persistent data</text>
+  <g id="client" data-region="neutral">
+    <rect x="32" y="152" width="272" height="768" fill="#F5F7FA" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="52" y="191" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="232" data-bg="#F5F7FA">CLIENT</text>
+  </g>
+  <g id="server" data-region="app">
+    <rect x="360" y="152" width="760" height="768" fill="#F2FAF5" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="380" y="191" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="720" data-bg="#F2FAF5">NODE.JS  /  EXPRESS</text>
+  </g>
+  <g id="host" data-region="neutral">
+    <rect x="1176" y="152" width="352" height="208" fill="#F5F7FA" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="1196" y="191" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="312" data-bg="#F5F7FA">HOST FILES</text>
+  </g>
+  <g id="pg" data-region="db">
+    <rect x="1176" y="368" width="352" height="552" fill="#F1F6FE" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="1196" y="407" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="312" data-bg="#F1F6FE">POSTGRESQL</text>
+  </g>
+  <g id="browser-to-entry" data-source="browser" data-target="entry">
+    <title>HTTP request</title>
+    <polyline points="288,276 384,276" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="entry-to-assets" data-source="entry" data-target="assets">
+    <title>Matching file paths</title>
+    <polyline points="712,276 768,276" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="assets-to-storage" data-source="assets" data-target="storage">
+    <title>Read files</title>
+    <polyline points="1096,276 1200,276" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="entry-to-session" data-source="entry" data-target="session">
+    <title>Continue dynamic processing</title>
+    <polyline points="548,336 548,408" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="session-to-store" data-source="session" data-target="store">
+    <title>Session pool</title>
+    <polyline points="712,468 1200,468" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="session-to-routes" data-source="session" data-target="routes">
+    <title>Dispatch</title>
+    <polyline points="548,528 548,576" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="routes-to-output" data-source="routes" data-target="output">
+    <title>Invoke handler</title>
+    <polyline points="548,708 548,768" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="output-to-services" data-source="output" data-target="services">
+    <title>Call business operations as needed</title>
+    <polyline points="712,828 768,828" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="services-to-data" data-source="services" data-target="data">
+    <title>Request data</title>
+    <polyline points="932,768 932,708" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="data-to-tables" data-source="data" data-target="tables">
+    <title>Query PostgreSQL</title>
+    <polyline points="1096,642 1200,642" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="output-to-browser" data-source="output" data-target="browser">
+    <title>HTTP response</title>
+    <polyline points="384,828 288,828" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="10 7" marker-end="url(#arrow)" />
+  </g>
+  <g id="browser" data-owner="client">
+    <rect x="48" y="216" width="240" height="680" fill="#FFFFFF" stroke="#405467" stroke-width="2" rx="9" />
+    <text x="168" y="428" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="214" data-bg="#FFFFFF">Browser</text>
+    <text x="168" y="462" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="215" data-bg="#FFFFFF">HTTP requests</text>
+    <text x="168" y="496" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="215" data-bg="#FFFFFF" />
+    <text x="168" y="530" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="215" data-bg="#FFFFFF">Guest</text>
+    <text x="168" y="564" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="215" data-bg="#FFFFFF">Customer</text>
+    <text x="168" y="598" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="215" data-bg="#FFFFFF">Pitch owner</text>
+    <text x="168" y="632" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="215" data-bg="#FFFFFF">Administrator</text>
+    <text x="168" y="666" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="215" data-bg="#FFFFFF" />
+    <text x="168" y="700" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="215" data-bg="#FFFFFF">HTML or JSON</text>
+  </g>
+  <g id="entry" data-owner="server">
+    <rect x="384" y="216" width="328" height="120" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="548" y="267" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="302" data-bg="#EAF6EF">Request entry</text>
+    <text x="548" y="301" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="303" data-bg="#EAF6EF">Headers and parsing</text>
+  </g>
+  <g id="assets" data-owner="server">
+    <rect x="768" y="216" width="328" height="120" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="932" y="267" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="302" data-bg="#EAF6EF">File handlers</text>
+    <text x="932" y="301" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="303" data-bg="#EAF6EF">Static or managed</text>
+  </g>
+  <g id="storage" data-owner="host">
+    <rect x="1200" y="216" width="304" height="120" fill="#FFFFFF" stroke="#405467" stroke-width="2" rx="9" />
+    <text x="1352" y="250" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="278" data-bg="#FFFFFF">Local storage</text>
+    <text x="1352" y="284" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="279" data-bg="#FFFFFF">CSS, JS and images</text>
+    <text x="1352" y="318" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="279" data-bg="#FFFFFF">Managed pitch photos</text>
+  </g>
+  <g id="session" data-owner="server">
+    <rect x="384" y="408" width="328" height="120" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="548" y="459" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="302" data-bg="#EAF6EF">Session and CSRF</text>
+    <text x="548" y="493" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="303" data-bg="#EAF6EF">Checks on unsafe verbs</text>
+  </g>
+  <g id="store" data-owner="pg">
+    <rect x="1200" y="424" width="304" height="96" fill="#EAF2FF" stroke="#376DB5" stroke-width="2" rx="9" />
+    <text x="1352" y="463" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="278" data-bg="#EAF2FF">Session table</text>
+    <text x="1352" y="497" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="279" data-bg="#EAF2FF">web_session</text>
+  </g>
+  <g id="routes" data-owner="server">
+    <rect x="384" y="576" width="328" height="132" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="548" y="616" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="302" data-bg="#EAF6EF">Web and API routes</text>
+    <text x="548" y="650" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="303" data-bg="#EAF6EF">Public or protected</text>
+    <text x="548" y="684" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="303" data-bg="#EAF6EF">Role checks as needed</text>
+  </g>
+  <g id="services" data-owner="server">
+    <rect x="768" y="768" width="328" height="120" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="932" y="802" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="302" data-bg="#EAF6EF">Business services</text>
+    <text x="932" y="836" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="303" data-bg="#EAF6EF">Validation and rules</text>
+    <text x="932" y="870" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="303" data-bg="#EAF6EF">Access scope</text>
+  </g>
+  <g id="data" data-owner="server">
+    <rect x="768" y="576" width="328" height="132" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="932" y="633" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="302" data-bg="#EAF6EF">Repositories</text>
+    <text x="932" y="667" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="303" data-bg="#EAF6EF">SQL via pg pool</text>
+  </g>
+  <g id="tables" data-owner="pg">
+    <rect x="1200" y="576" width="304" height="312" fill="#EAF2FF" stroke="#376DB5" stroke-width="2" rx="9" />
+    <text x="1352" y="689" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="278" data-bg="#EAF2FF">Business data</text>
+    <text x="1352" y="723" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="279" data-bg="#EAF2FF">Tables and views</text>
+    <text x="1352" y="757" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="279" data-bg="#EAF2FF">Functions and triggers</text>
+    <text x="1352" y="791" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="279" data-bg="#EAF2FF">Constraints and indexes</text>
+  </g>
+  <g id="output" data-owner="server">
+    <rect x="384" y="768" width="328" height="120" fill="#FFFFFF" stroke="#405467" stroke-width="2" rx="9" />
+    <text x="548" y="802" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="302" data-bg="#FFFFFF">Controllers</text>
+    <text x="548" y="836" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="303" data-bg="#FFFFFF">EJS to HTML</text>
+    <text x="548" y="870" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="303" data-bg="#FFFFFF">JSON or redirect</text>
+  </g>
+  <g id="legend-0">
+    <polyline points="46,958 110,958" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <text x="129" y="966" font-family="Arial, sans-serif" font-size="22" font-weight="400" fill="#405467" text-anchor="start" data-width="635" data-bg="#FFFFFF">Request, call or data access</text>
+  <g id="legend-1">
+    <polyline points="826,958 890,958" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="10 7" marker-end="url(#arrow)" />
+  </g>
+  <text x="909" y="966" font-family="Arial, sans-serif" font-size="22" font-weight="400" fill="#405467" text-anchor="start" data-width="635" data-bg="#FFFFFF">Response to the browser</text>
+</svg>

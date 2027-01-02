@@ -1,0 +1,198 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1432" viewBox="0 0 1600 1432" role="img" aria-labelledby="title description">
+  <title id="title">Backend Architecture</title>
+  <desc id="description">Express routes call controllers. Services validate business inputs and repositories scope data. Booking uses a transaction and advisory locks. PostgreSQL enforces integrity. Responses return through Express.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="13" markerHeight="12" refX="13" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L13 6 L0 12 Z" fill="#405467" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1600" height="1432" fill="#FFFFFF" stroke="none" stroke-width="2" rx="0" />
+  <rect x="0" y="0" width="1600" height="9" fill="#073B24" stroke="none" stroke-width="2" rx="0" />
+  <text x="40" y="65" font-family="Arial, sans-serif" font-size="44" font-weight="700" fill="#073B24" text-anchor="start" data-width="1520" data-bg="#FFFFFF">Backend Architecture</text>
+  <text x="41" y="111" font-family="Arial, sans-serif" font-size="25" font-weight="400" fill="#405467" text-anchor="start" data-width="1518" data-bg="#FFFFFF">Dynamic request flow  /  Booking illustrates the transaction path. Other operations can use a single query.</text>
+  <g id="web" data-region="app">
+    <rect x="32" y="384" width="456" height="968" fill="#F2FAF5" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="52" y="423" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="416" data-bg="#F2FAF5">EXPRESS  /  HTTP</text>
+  </g>
+  <g id="logic" data-region="app">
+    <rect x="536" y="152" width="516" height="1200" fill="#F2FAF5" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="556" y="191" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="476" data-bg="#F2FAF5">NODE.JS  /  APPLICATION</text>
+  </g>
+  <g id="infra" data-region="neutral">
+    <rect x="1100" y="152" width="468" height="216" fill="#F5F7FA" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="1120" y="191" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="428" data-bg="#F5F7FA">HOST FILES</text>
+  </g>
+  <g id="db" data-region="db">
+    <rect x="1100" y="392" width="468" height="960" fill="#F1F6FE" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="1120" y="431" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="428" data-bg="#F1F6FE">POSTGRESQL</text>
+  </g>
+  <g id="client" data-region="neutral">
+    <rect x="32" y="152" width="456" height="216" fill="#F5F7FA" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="52" y="191" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="416" data-bg="#F5F7FA">CLIENT</text>
+  </g>
+  <g id="http-to-express" data-source="http" data-target="express">
+    <title>Send request</title>
+    <polyline points="260,344 260,440" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="express-to-files" data-source="express" data-target="files">
+    <title>Matching paths</title>
+    <polyline points="464,500 496,500 496,370 794,370 794,344" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="files-to-disk" data-source="files" data-target="disk">
+    <title>Read files</title>
+    <polyline points="1028,280 1124,280" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="express-to-csrf" data-source="express" data-target="csrf">
+    <title>Continue if unhandled</title>
+    <polyline points="260,560 260,592" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="csrf-to-pool" data-source="csrf" data-target="pool">
+    <title>Load or save session</title>
+    <polyline points="464,664 560,664" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="pool-to-sessions" data-source="pool" data-target="sessions">
+    <title>Session SQL</title>
+    <polyline points="1028,664 1124,664" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="csrf-to-route" data-source="csrf" data-target="route">
+    <title>Dispatch valid request</title>
+    <polyline points="260,736 260,788" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="route-to-controller" data-source="route" data-target="controller">
+    <title>Invoke controller</title>
+    <polyline points="260,932 260,984" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="controller-to-response" data-source="controller" data-target="response">
+    <title>Return to requesting client</title>
+    <polyline points="260,1128 260,1180" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="10 7" marker-end="url(#arrow)" />
+  </g>
+  <g id="controller-to-service" data-source="controller" data-target="service">
+    <title>Business operation</title>
+    <polyline points="464,1056 560,1056" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="service-to-tx" data-source="service" data-target="tx">
+    <title>Call repository</title>
+    <polyline points="794,984 794,932" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="tx-to-integrity" data-source="tx" data-target="integrity">
+    <title>SQL</title>
+    <polyline points="1028,860 1124,860" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="health-to-probe" data-source="health" data-target="probe">
+    <title>Test database connection</title>
+    <polyline points="1028,508 1124,508" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="http" data-owner="client">
+    <rect x="56" y="216" width="408" height="128" fill="#FFFFFF" stroke="#405467" stroke-width="2" rx="9" />
+    <text x="260" y="271" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="382" data-bg="#FFFFFF">Browser or API client</text>
+    <text x="260" y="305" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="383" data-bg="#FFFFFF">HTTP request</text>
+  </g>
+  <g id="express" data-owner="web">
+    <rect x="56" y="440" width="408" height="120" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="260" y="474" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="382" data-bg="#EAF6EF">Express entry</text>
+    <text x="260" y="508" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="383" data-bg="#EAF6EF">Security headers</text>
+    <text x="260" y="542" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="383" data-bg="#EAF6EF">JSON and form parsing</text>
+  </g>
+  <g id="files" data-owner="logic">
+    <rect x="560" y="216" width="468" height="128" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="794" y="271" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="442" data-bg="#EAF6EF">File requests</text>
+    <text x="794" y="305" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#EAF6EF">Static paths or pitch image route</text>
+  </g>
+  <g id="disk" data-owner="infra">
+    <rect x="1124" y="216" width="420" height="128" fill="#FFFFFF" stroke="#405467" stroke-width="2" rx="9" />
+    <text x="1334" y="254" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="394" data-bg="#FFFFFF">Filesystem</text>
+    <text x="1334" y="288" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#FFFFFF">CSS, JavaScript, site images</text>
+    <text x="1334" y="322" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#FFFFFF">Managed pitch images</text>
+  </g>
+  <g id="csrf" data-owner="web">
+    <rect x="56" y="592" width="408" height="144" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="260" y="638" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="382" data-bg="#EAF6EF">Session middleware</text>
+    <text x="260" y="672" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="383" data-bg="#EAF6EF">Load session, then check CSRF</text>
+    <text x="260" y="706" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="383" data-bg="#EAF6EF">on unsafe methods</text>
+  </g>
+  <g id="pool" data-owner="logic">
+    <rect x="560" y="592" width="468" height="144" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="794" y="655" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="442" data-bg="#EAF6EF">Session pool</text>
+    <text x="794" y="689" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#EAF6EF">PostgreSQL session store</text>
+  </g>
+  <g id="sessions" data-owner="db">
+    <rect x="1124" y="592" width="420" height="144" fill="#EAF2FF" stroke="#376DB5" stroke-width="2" rx="9" />
+    <text x="1334" y="655" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="394" data-bg="#EAF2FF">web_session</text>
+    <text x="1334" y="689" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">Server-side session records</text>
+  </g>
+  <g id="route" data-owner="web">
+    <rect x="56" y="788" width="408" height="144" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="260" y="834" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="382" data-bg="#EAF6EF">Web (/) and API (/api)</text>
+    <text x="260" y="868" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="383" data-bg="#EAF6EF">Protected routes check identity</text>
+    <text x="260" y="902" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="383" data-bg="#EAF6EF">and allowed roles</text>
+  </g>
+  <g id="controller" data-owner="web">
+    <rect x="56" y="984" width="408" height="144" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="260" y="1030" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="382" data-bg="#EAF6EF">Controllers</text>
+    <text x="260" y="1064" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="383" data-bg="#EAF6EF">Map request inputs</text>
+    <text x="260" y="1098" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="383" data-bg="#EAF6EF">Select response format</text>
+  </g>
+  <g id="response" data-owner="web">
+    <rect x="56" y="1180" width="408" height="144" fill="#FFFFFF" stroke="#405467" stroke-width="2" rx="9" />
+    <text x="260" y="1226" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="382" data-bg="#FFFFFF">HTTP response</text>
+    <text x="260" y="1260" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="383" data-bg="#FFFFFF">HTML via EJS, JSON or redirect</text>
+    <text x="260" y="1294" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="383" data-bg="#FFFFFF">404 and error handlers</text>
+  </g>
+  <g id="service" data-owner="logic">
+    <rect x="560" y="984" width="468" height="184" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="794" y="1016" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="442" data-bg="#EAF6EF">Services</text>
+    <text x="794" y="1050" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#EAF6EF">Input validation and ownership</text>
+    <text x="794" y="1084" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#EAF6EF">Accounts, customers and pitches</text>
+    <text x="794" y="1118" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#EAF6EF">Booking, services and analytics</text>
+    <text x="794" y="1152" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#EAF6EF">Billing and payments</text>
+  </g>
+  <g id="tx" data-owner="logic">
+    <rect x="560" y="788" width="468" height="144" fill="#F1ECFF" stroke="#7356B3" stroke-width="2" rx="9" />
+    <text x="794" y="834" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="442" data-bg="#F1ECFF">Repositories and pg pool</text>
+    <text x="794" y="868" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#F1ECFF">Scoped, parameterized SQL</text>
+    <text x="794" y="902" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#F1ECFF">Single query or withTransaction</text>
+  </g>
+  <g id="integrity" data-owner="db">
+    <rect x="1124" y="788" width="420" height="144" fill="#EAF2FF" stroke="#376DB5" stroke-width="2" rx="9" />
+    <text x="1334" y="834" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="394" data-bg="#EAF2FF">Business tables</text>
+    <text x="1334" y="868" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">Keys, constraints and indexes</text>
+    <text x="1334" y="902" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">Functions, triggers and views</text>
+  </g>
+  <g id="detail" data-owner="logic">
+    <rect x="560" y="1192" width="468" height="132" fill="#F1ECFF" stroke="#7356B3" stroke-width="2" rx="9" />
+    <text x="794" y="1232" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="442" data-bg="#F1ECFF">withTransaction for bookings</text>
+    <text x="794" y="1266" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#F1ECFF">One client and advisory locks</text>
+    <text x="794" y="1300" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#F1ECFF">BEGIN, COMMIT or ROLLBACK</text>
+  </g>
+  <g id="note" data-owner="db">
+    <rect x="1124" y="984" width="420" height="340" fill="#EAF2FF" stroke="#376DB5" stroke-width="2" rx="9" />
+    <text x="1334" y="1043" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="394" data-bg="#EAF2FF">Database rules</text>
+    <text x="1334" y="1077" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">Functions create bookings</text>
+    <text x="1334" y="1111" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">Triggers check conflicts</text>
+    <text x="1334" y="1145" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">and create invoices</text>
+    <text x="1334" y="1179" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">Views support reporting</text>
+    <text x="1334" y="1213" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF" />
+    <text x="1334" y="1247" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">Invoice and payment records</text>
+    <text x="1334" y="1281" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">support financial reporting</text>
+  </g>
+  <g id="probe" data-owner="db">
+    <rect x="1124" y="448" width="420" height="120" fill="#EAF2FF" stroke="#376DB5" stroke-width="2" rx="9" />
+    <text x="1334" y="499" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="394" data-bg="#EAF2FF">Connection test</text>
+    <text x="1334" y="533" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">Database metadata and time</text>
+  </g>
+  <g id="health" data-owner="logic">
+    <rect x="560" y="448" width="468" height="120" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="794" y="482" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="442" data-bg="#EAF6EF">Health check exception</text>
+    <text x="794" y="516" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#EAF6EF">Controller probes the database</text>
+    <text x="794" y="550" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#EAF6EF">directly via the pg pool.</text>
+  </g>
+  <g id="legend-0">
+    <polyline points="46,1390 110,1390" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <text x="129" y="1398" font-family="Arial, sans-serif" font-size="22" font-weight="400" fill="#405467" text-anchor="start" data-width="655" data-bg="#FFFFFF">Request, call or SQL operation</text>
+  <g id="legend-1">
+    <polyline points="846,1390 910,1390" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="10 7" marker-end="url(#arrow)" />
+  </g>
+  <text x="929" y="1398" font-family="Arial, sans-serif" font-size="22" font-weight="400" fill="#405467" text-anchor="start" data-width="655" data-bg="#FFFFFF">Return to client</text>
+</svg>

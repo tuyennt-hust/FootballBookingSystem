@@ -1,0 +1,143 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1192" viewBox="0 0 1560 1192" role="img" aria-labelledby="title description">
+  <title id="title">Deployment Architecture</title>
+  <desc id="description">The browser connects to Express on the host. PostgreSQL runs inside Docker with a named volume. SQL mounts initialize an empty data directory. Managed images remain on the host.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="13" markerHeight="12" refX="13" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L13 6 L0 12 Z" fill="#405467" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1560" height="1192" fill="#FFFFFF" stroke="none" stroke-width="2" rx="0" />
+  <rect x="0" y="0" width="1560" height="9" fill="#073B24" stroke="none" stroke-width="2" rx="0" />
+  <text x="40" y="65" font-family="Arial, sans-serif" font-size="44" font-weight="700" fill="#073B24" text-anchor="start" data-width="1480" data-bg="#FFFFFF">Deployment Architecture</text>
+  <text x="41" y="111" font-family="Arial, sans-serif" font-size="25" font-weight="400" fill="#405467" text-anchor="start" data-width="1478" data-bg="#FFFFFF">Local demonstration  /  Node.js on the host and PostgreSQL in the Docker Compose demo profile</text>
+  <g id="browser" data-region="neutral">
+    <rect x="32" y="152" width="344" height="256" fill="#F5F7FA" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="52" y="191" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="304" data-bg="#F5F7FA">CLIENT</text>
+  </g>
+  <g id="app" data-region="app">
+    <rect x="424" y="152" width="576" height="696" fill="#F2FAF5" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="444" y="191" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="536" data-bg="#F2FAF5">HOST  /  NODE.JS</text>
+  </g>
+  <g id="disk" data-region="neutral">
+    <rect x="32" y="440" width="344" height="408" fill="#F5F7FA" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="52" y="479" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="304" data-bg="#F5F7FA">HOST FILESYSTEM</text>
+  </g>
+  <g id="docker" data-region="db">
+    <rect x="1048" y="152" width="480" height="696" fill="#F1F6FE" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="1068" y="191" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="440" data-bg="#F1F6FE">DOCKER COMPOSE</text>
+  </g>
+  <g id="setup" data-region="neutral">
+    <rect x="32" y="888" width="1496" height="224" fill="#F5F7FA" stroke="#687C8C" stroke-width="2" rx="9" />
+    <text x="52" y="927" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="1456" data-bg="#F5F7FA">FIRST DATABASE INITIALIZATION</text>
+  </g>
+  <g id="client-to-node" data-source="client" data-target="node">
+    <title>Local HTTP</title>
+    <polyline points="352,300 448,300" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="node-to-handlers" data-source="node" data-target="handlers">
+    <title>Serve files</title>
+    <polyline points="712,384 712,440 566,440 566,504" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="node-to-pools" data-source="node" data-target="pools">
+    <title>Open database connections</title>
+    <polyline points="976,300 1024,300 1024,456 854,456 854,504" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="handlers-to-static" data-source="handlers" data-target="static">
+    <title>Read assets</title>
+    <polyline points="448,572 352,572" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="handlers-to-uploads" data-source="handlers" data-target="uploads">
+    <title>Access managed files</title>
+    <polyline points="448,756 352,756" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="pools-to-postgres" data-source="pools" data-target="postgres">
+    <title>Connect through published port</title>
+    <polyline points="976,576 1072,576" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="postgres-to-volume" data-source="postgres" data-target="volume">
+    <title>Persist database cluster</title>
+    <polyline points="1288,640 1288,696" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <g id="scripts-to-init" data-source="scripts" data-target="init">
+    <title>Read on initialization only</title>
+    <polyline points="976,1020 1072,1020" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="10 7" marker-end="url(#arrow)" />
+  </g>
+  <g id="init-to-volume" data-source="init" data-target="volume">
+    <title>Populate empty volume</title>
+    <polyline points="1288,952 1288,824" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="10 7" marker-end="url(#arrow)" />
+  </g>
+  <g id="client" data-owner="browser">
+    <rect x="56" y="216" width="296" height="168" fill="#FFFFFF" stroke="#405467" stroke-width="2" rx="9" />
+    <text x="204" y="291" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="270" data-bg="#FFFFFF">Browser</text>
+    <text x="204" y="325" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="271" data-bg="#FFFFFF">HTTP on localhost</text>
+  </g>
+  <g id="node" data-owner="app">
+    <rect x="448" y="216" width="528" height="168" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="712" y="274" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="502" data-bg="#EAF6EF">Express process</text>
+    <text x="712" y="308" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="503" data-bg="#EAF6EF">npm start</text>
+    <text x="712" y="342" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="503" data-bg="#EAF6EF">Host environment configuration</text>
+  </g>
+  <g id="static" data-owner="disk">
+    <rect x="56" y="504" width="296" height="136" fill="#FFFFFF" stroke="#405467" stroke-width="2" rx="9" />
+    <text x="204" y="563" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="270" data-bg="#FFFFFF">Static assets</text>
+    <text x="204" y="597" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="271" data-bg="#FFFFFF">CSS, JS and images</text>
+  </g>
+  <g id="uploads" data-owner="disk">
+    <rect x="56" y="688" width="296" height="136" fill="#FFFFFF" stroke="#405467" stroke-width="2" rx="9" />
+    <text x="204" y="730" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="270" data-bg="#FFFFFF">Pitch photos</text>
+    <text x="204" y="764" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="271" data-bg="#FFFFFF">PITCH_UPLOAD_DIR</text>
+    <text x="204" y="798" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="271" data-bg="#FFFFFF">Host directory</text>
+  </g>
+  <g id="handlers" data-owner="app">
+    <rect x="448" y="504" width="236" height="320" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="566" y="604" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="210" data-bg="#EAF6EF">File handlers</text>
+    <text x="566" y="638" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="211" data-bg="#EAF6EF">Read assets</text>
+    <text x="566" y="672" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="211" data-bg="#EAF6EF" />
+    <text x="566" y="706" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="211" data-bg="#EAF6EF">Read and write</text>
+    <text x="566" y="740" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="211" data-bg="#EAF6EF">pitch images</text>
+  </g>
+  <g id="pools" data-owner="app">
+    <rect x="732" y="504" width="244" height="320" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
+    <text x="854" y="570" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="218" data-bg="#EAF6EF">pg pools</text>
+    <text x="854" y="604" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="219" data-bg="#EAF6EF">Business data</text>
+    <text x="854" y="638" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="219" data-bg="#EAF6EF">and sessions</text>
+    <text x="854" y="672" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="219" data-bg="#EAF6EF" />
+    <text x="854" y="706" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="219" data-bg="#EAF6EF">Loopback TCP</text>
+    <text x="854" y="740" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="219" data-bg="#EAF6EF">DEMO_PG_PORT</text>
+    <text x="854" y="774" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="219" data-bg="#EAF6EF">default 5432</text>
+  </g>
+  <g id="postgres" data-owner="docker">
+    <rect x="1072" y="216" width="432" height="424" fill="#EAF2FF" stroke="#376DB5" stroke-width="2" rx="9" />
+    <text x="1288" y="351" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="406" data-bg="#EAF2FF">PostgreSQL 17</text>
+    <text x="1288" y="385" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="407" data-bg="#EAF2FF">Container port 5432</text>
+    <text x="1288" y="419" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="407" data-bg="#EAF2FF" />
+    <text x="1288" y="453" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="407" data-bg="#EAF2FF">Application tables</text>
+    <text x="1288" y="487" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="407" data-bg="#EAF2FF">and web_session</text>
+    <text x="1288" y="521" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="407" data-bg="#EAF2FF">in the same database</text>
+  </g>
+  <g id="volume" data-owner="docker">
+    <rect x="1072" y="696" width="432" height="128" fill="#FFFFFF" stroke="#405467" stroke-width="2" rx="9" />
+    <text x="1288" y="734" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="406" data-bg="#FFFFFF">Named volume</text>
+    <text x="1288" y="768" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="407" data-bg="#FFFFFF">football_booking_data</text>
+    <text x="1288" y="802" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="407" data-bg="#FFFFFF">Persistent database files</text>
+  </g>
+  <g id="scripts" data-owner="setup">
+    <rect x="56" y="952" width="920" height="136" fill="#FFFFFF" stroke="#405467" stroke-width="2" rx="9" />
+    <text x="516" y="1011" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="894" data-bg="#FFFFFF">Six read-only SQL mounts</text>
+    <text x="516" y="1045" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="895" data-bg="#FFFFFF">Schema, time slots, seed data, functions, triggers and views</text>
+  </g>
+  <g id="init" data-owner="setup">
+    <rect x="1072" y="952" width="432" height="136" fill="#EAF2FF" stroke="#376DB5" stroke-width="2" rx="9" />
+    <text x="1288" y="1011" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="406" data-bg="#EAF2FF">Container entrypoint</text>
+    <text x="1288" y="1045" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="407" data-bg="#EAF2FF">Initialize an empty data directory</text>
+  </g>
+  <g id="legend-0">
+    <polyline points="46,1150 110,1150" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
+  <text x="129" y="1158" font-family="Arial, sans-serif" font-size="22" font-weight="400" fill="#405467" text-anchor="start" data-width="635" data-bg="#FFFFFF">Runtime connection or storage access</text>
+  <g id="legend-1">
+    <polyline points="826,1150 890,1150" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="10 7" marker-end="url(#arrow)" />
+  </g>
+  <text x="909" y="1158" font-family="Arial, sans-serif" font-size="22" font-weight="400" fill="#405467" text-anchor="start" data-width="635" data-bg="#FFFFFF">First initialization only</text>
+</svg>
