@@ -1,0 +1,225 @@
+{
+  "size": [1560, 1000],
+  "title": "System Architecture",
+  "subtitle": "FootballBookingSystem  /  Browser requests, server-side processing and persistent data",
+  "description": "The browser sends HTTP requests to Express. Files can be served directly. Dynamic routes use PostgreSQL sessions and may call business services. HTML or JSON returns to the client.",
+  "regions": {
+    "client": [
+      "CLIENT",
+      "neutral",
+      [32, 152, 272, 768]
+    ],
+    "server": [
+      "NODE.JS  /  EXPRESS",
+      "app",
+      [360, 152, 760, 768]
+    ],
+    "host": [
+      "HOST FILES",
+      "neutral",
+      [1176, 152, 352, 208]
+    ],
+    "pg": [
+      "POSTGRESQL",
+      "db",
+      [1176, 368, 352, 552]
+    ]
+  },
+  "nodes": {
+    "browser": [
+      "client",
+      "file",
+      [48, 216, 240, 680],
+      "Browser",
+      "HTTP requests",
+      "",
+      "Guest",
+      "Customer",
+      "Pitch owner",
+      "Administrator",
+      "",
+      "HTML or JSON"
+    ],
+    "entry": [
+      "server",
+      "app",
+      [384, 216, 328, 120],
+      "Request entry",
+      "Headers and parsing"
+    ],
+    "assets": [
+      "server",
+      "app",
+      [768, 216, 328, 120],
+      "File handlers",
+      "Static or managed"
+    ],
+    "storage": [
+      "host",
+      "file",
+      [1200, 216, 304, 120],
+      "Local storage",
+      "CSS, JS and images",
+      "Managed pitch photos"
+    ],
+    "session": [
+      "server",
+      "app",
+      [384, 408, 328, 120],
+      "Session and CSRF",
+      "Checks on unsafe verbs"
+    ],
+    "store": [
+      "pg",
+      "db",
+      [1200, 424, 304, 96],
+      "Session table",
+      "web_session"
+    ],
+    "routes": [
+      "server",
+      "app",
+      [384, 576, 328, 132],
+      "Web and API routes",
+      "Public or protected",
+      "Role checks as needed"
+    ],
+    "services": [
+      "server",
+      "app",
+      [768, 768, 328, 120],
+      "Business services",
+      "Validation and rules",
+      "Access scope"
+    ],
+    "data": [
+      "server",
+      "app",
+      [768, 576, 328, 132],
+      "Repositories",
+      "SQL via pg pool"
+    ],
+    "tables": [
+      "pg",
+      "db",
+      [1200, 576, 304, 312],
+      "Business data",
+      "Tables and views",
+      "Functions and triggers",
+      "Constraints and indexes"
+    ],
+    "output": [
+      "server",
+      "file",
+      [384, 768, 328, 120],
+      "Controllers",
+      "EJS to HTML",
+      "JSON or redirect"
+    ]
+  },
+  "edges": [
+    [
+      "browser",
+      "R:60",
+      "entry",
+      "L",
+      "solid",
+      "HTTP request",
+      []
+    ],
+    [
+      "entry",
+      "R",
+      "assets",
+      "L",
+      "solid",
+      "Matching file paths",
+      []
+    ],
+    [
+      "assets",
+      "R",
+      "storage",
+      "L",
+      "solid",
+      "Read files",
+      []
+    ],
+    [
+      "entry",
+      "B",
+      "session",
+      "T",
+      "solid",
+      "Continue dynamic processing",
+      []
+    ],
+    [
+      "session",
+      "R",
+      "store",
+      "L:44",
+      "solid",
+      "Session pool",
+      []
+    ],
+    [
+      "session",
+      "B",
+      "routes",
+      "T",
+      "solid",
+      "Dispatch",
+      []
+    ],
+    [
+      "routes",
+      "B",
+      "output",
+      "T",
+      "solid",
+      "Invoke handler",
+      []
+    ],
+    [
+      "output",
+      "R",
+      "services",
+      "L",
+      "solid",
+      "Call business operations as needed",
+      []
+    ],
+    [
+      "services",
+      "T",
+      "data",
+      "B",
+      "solid",
+      "Request data",
+      []
+    ],
+    [
+      "data",
+      "R",
+      "tables",
+      "L:66",
+      "solid",
+      "Query PostgreSQL",
+      []
+    ],
+    [
+      "output",
+      "L",
+      "browser",
+      "R:612",
+      "dash",
+      "HTTP response",
+      []
+    ]
+  ],
+  "legend": [
+    "Request, call or data access",
+    "Response to the browser"
+  ]
+}

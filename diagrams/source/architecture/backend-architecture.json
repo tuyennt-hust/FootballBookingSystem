@@ -1,0 +1,300 @@
+{
+  "title": "Backend Architecture",
+  "subtitle": "Dynamic request flow  /  Booking illustrates the transaction path. Other operations can use a single query.",
+  "description": "Express routes call controllers. Services validate business inputs and repositories scope data. Booking uses a transaction and advisory locks. PostgreSQL enforces integrity. Responses return through Express.",
+  "regions": {
+    "web": [
+      "EXPRESS  /  HTTP",
+      "app",
+      [32, 384, 456, 968]
+    ],
+    "logic": [
+      "NODE.JS  /  APPLICATION",
+      "app",
+      [536, 152, 516, 1200]
+    ],
+    "infra": [
+      "HOST FILES",
+      "neutral",
+      [1100, 152, 468, 216]
+    ],
+    "db": [
+      "POSTGRESQL",
+      "db",
+      [1100, 392, 468, 960]
+    ],
+    "client": [
+      "CLIENT",
+      "neutral",
+      [32, 152, 456, 216]
+    ]
+  },
+  "nodes": {
+    "http": [
+      "client",
+      "file",
+      [56, 216, 408, 128],
+      "Browser or API client",
+      "HTTP request"
+    ],
+    "express": [
+      "web",
+      "app",
+      [56, 440, 408, 120],
+      "Express entry",
+      "Security headers",
+      "JSON and form parsing"
+    ],
+    "files": [
+      "logic",
+      "app",
+      [560, 216, 468, 128],
+      "File requests",
+      "Static paths or pitch image route"
+    ],
+    "disk": [
+      "infra",
+      "file",
+      [1124, 216, 420, 128],
+      "Filesystem",
+      "CSS, JavaScript, site images",
+      "Managed pitch images"
+    ],
+    "csrf": [
+      "web",
+      "app",
+      [56, 592, 408, 144],
+      "Session middleware",
+      "Load session, then check CSRF",
+      "on unsafe methods"
+    ],
+    "pool": [
+      "logic",
+      "app",
+      [560, 592, 468, 144],
+      "Session pool",
+      "PostgreSQL session store"
+    ],
+    "sessions": [
+      "db",
+      "db",
+      [1124, 592, 420, 144],
+      "web_session",
+      "Server-side session records"
+    ],
+    "route": [
+      "web",
+      "app",
+      [56, 788, 408, 144],
+      "Web (/) and API (/api)",
+      "Protected routes check identity",
+      "and allowed roles"
+    ],
+    "controller": [
+      "web",
+      "app",
+      [56, 984, 408, 144],
+      "Controllers",
+      "Map request inputs",
+      "Select response format"
+    ],
+    "response": [
+      "web",
+      "file",
+      [56, 1180, 408, 144],
+      "HTTP response",
+      "HTML via EJS, JSON or redirect",
+      "404 and error handlers"
+    ],
+    "service": [
+      "logic",
+      "app",
+      [560, 984, 468, 184],
+      "Services",
+      "Input validation and ownership",
+      "Accounts, customers and pitches",
+      "Booking, services and analytics",
+      "Billing and payments"
+    ],
+    "tx": [
+      "logic",
+      "tx",
+      [560, 788, 468, 144],
+      "Repositories and pg pool",
+      "Scoped, parameterized SQL",
+      "Single query or withTransaction"
+    ],
+    "integrity": [
+      "db",
+      "db",
+      [1124, 788, 420, 144],
+      "Business tables",
+      "Keys, constraints and indexes",
+      "Functions, triggers and views"
+    ],
+    "detail": [
+      "logic",
+      "tx",
+      [560, 1192, 468, 132],
+      "withTransaction for bookings",
+      "One client and advisory locks",
+      "BEGIN, COMMIT or ROLLBACK"
+    ],
+    "note": [
+      "db",
+      "db",
+      [1124, 984, 420, 340],
+      "Database rules",
+      "Functions create bookings",
+      "Triggers check conflicts",
+      "and create invoices",
+      "Views support reporting",
+      "",
+      "Invoice and payment records",
+      "support financial reporting"
+    ],
+    "probe": [
+      "db",
+      "db",
+      [1124, 448, 420, 120],
+      "Connection test",
+      "Database metadata and time"
+    ],
+    "health": [
+      "logic",
+      "app",
+      [560, 448, 468, 120],
+      "Health check exception",
+      "Controller probes the database",
+      "directly via the pg pool."
+    ]
+  },
+  "edges": [
+    [
+      "http",
+      "B",
+      "express",
+      "T",
+      "solid",
+      "Send request",
+      []
+    ],
+    [
+      "express",
+      "R",
+      "files",
+      "B",
+      "solid",
+      "Matching paths",
+      [
+        [496, 500],
+        [496, 370],
+        [794, 370]
+      ]
+    ],
+    [
+      "files",
+      "R",
+      "disk",
+      "L",
+      "solid",
+      "Read files",
+      []
+    ],
+    [
+      "express",
+      "B",
+      "csrf",
+      "T",
+      "solid",
+      "Continue if unhandled",
+      []
+    ],
+    [
+      "csrf",
+      "R",
+      "pool",
+      "L",
+      "solid",
+      "Load or save session",
+      []
+    ],
+    [
+      "pool",
+      "R",
+      "sessions",
+      "L",
+      "solid",
+      "Session SQL",
+      []
+    ],
+    [
+      "csrf",
+      "B",
+      "route",
+      "T",
+      "solid",
+      "Dispatch valid request",
+      []
+    ],
+    [
+      "route",
+      "B",
+      "controller",
+      "T",
+      "solid",
+      "Invoke controller",
+      []
+    ],
+    [
+      "controller",
+      "B",
+      "response",
+      "T",
+      "dash",
+      "Return to requesting client",
+      []
+    ],
+    [
+      "controller",
+      "R",
+      "service",
+      "L:72",
+      "solid",
+      "Business operation",
+      []
+    ],
+    [
+      "service",
+      "T",
+      "tx",
+      "B",
+      "solid",
+      "Call repository",
+      []
+    ],
+    [
+      "tx",
+      "R",
+      "integrity",
+      "L",
+      "solid",
+      "SQL",
+      []
+    ],
+    [
+      "health",
+      "R",
+      "probe",
+      "L",
+      "solid",
+      "Test database connection",
+      []
+    ]
+  ],
+  "legend": [
+    "Request, call or SQL operation",
+    "Return to client"
+  ],
+  "size": [1600, 1432]
+}

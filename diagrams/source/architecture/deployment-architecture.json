@@ -1,0 +1,214 @@
+{
+  "title": "Deployment Architecture",
+  "subtitle": "Local demonstration  /  Node.js on the host and PostgreSQL in the Docker Compose demo profile",
+  "description": "The browser connects to Express on the host. PostgreSQL runs inside Docker with a named volume. SQL mounts initialize an empty data directory. Managed images remain on the host.",
+  "regions": {
+    "browser": [
+      "CLIENT",
+      "neutral",
+      [32, 152, 344, 256]
+    ],
+    "app": [
+      "HOST  /  NODE.JS",
+      "app",
+      [424, 152, 576, 696]
+    ],
+    "disk": [
+      "HOST FILESYSTEM",
+      "neutral",
+      [32, 440, 344, 408]
+    ],
+    "docker": [
+      "DOCKER COMPOSE",
+      "db",
+      [1048, 152, 480, 696]
+    ],
+    "setup": [
+      "FIRST DATABASE INITIALIZATION",
+      "neutral",
+      [32, 888, 1496, 224]
+    ]
+  },
+  "nodes": {
+    "client": [
+      "browser",
+      "file",
+      [56, 216, 296, 168],
+      "Browser",
+      "HTTP on localhost"
+    ],
+    "node": [
+      "app",
+      "app",
+      [448, 216, 528, 168],
+      "Express process",
+      "npm start",
+      "Host environment configuration"
+    ],
+    "static": [
+      "disk",
+      "file",
+      [56, 504, 296, 136],
+      "Static assets",
+      "CSS, JS and images"
+    ],
+    "uploads": [
+      "disk",
+      "file",
+      [56, 688, 296, 136],
+      "Pitch photos",
+      "PITCH_UPLOAD_DIR",
+      "Host directory"
+    ],
+    "handlers": [
+      "app",
+      "app",
+      [448, 504, 236, 320],
+      "File handlers",
+      "Read assets",
+      "",
+      "Read and write",
+      "pitch images"
+    ],
+    "pools": [
+      "app",
+      "app",
+      [732, 504, 244, 320],
+      "pg pools",
+      "Business data",
+      "and sessions",
+      "",
+      "Loopback TCP",
+      "DEMO_PG_PORT",
+      "default 5432"
+    ],
+    "postgres": [
+      "docker",
+      "db",
+      [1072, 216, 432, 424],
+      "PostgreSQL 17",
+      "Container port 5432",
+      "",
+      "Application tables",
+      "and web_session",
+      "in the same database"
+    ],
+    "volume": [
+      "docker",
+      "file",
+      [1072, 696, 432, 128],
+      "Named volume",
+      "football_booking_data",
+      "Persistent database files"
+    ],
+    "scripts": [
+      "setup",
+      "file",
+      [56, 952, 920, 136],
+      "Six read-only SQL mounts",
+      "Schema, time slots, seed data, functions, triggers and views"
+    ],
+    "init": [
+      "setup",
+      "db",
+      [1072, 952, 432, 136],
+      "Container entrypoint",
+      "Initialize an empty data directory"
+    ]
+  },
+  "edges": [
+    [
+      "client",
+      "R",
+      "node",
+      "L",
+      "solid",
+      "Local HTTP",
+      []
+    ],
+    [
+      "node",
+      "B",
+      "handlers",
+      "T",
+      "solid",
+      "Serve files",
+      [
+        [712, 440],
+        [566, 440]
+      ]
+    ],
+    [
+      "node",
+      "R",
+      "pools",
+      "T",
+      "solid",
+      "Open database connections",
+      [
+        [1024, 300],
+        [1024, 456],
+        [854, 456]
+      ]
+    ],
+    [
+      "handlers",
+      "L:68",
+      "static",
+      "R",
+      "solid",
+      "Read assets",
+      []
+    ],
+    [
+      "handlers",
+      "L:252",
+      "uploads",
+      "R",
+      "solid",
+      "Access managed files",
+      []
+    ],
+    [
+      "pools",
+      "R:72",
+      "postgres",
+      "L:360",
+      "solid",
+      "Connect through published port",
+      []
+    ],
+    [
+      "postgres",
+      "B",
+      "volume",
+      "T",
+      "solid",
+      "Persist database cluster",
+      []
+    ],
+    [
+      "scripts",
+      "R",
+      "init",
+      "L",
+      "dash",
+      "Read on initialization only",
+      []
+    ],
+    [
+      "init",
+      "T",
+      "volume",
+      "B",
+      "dash",
+      "Populate empty volume",
+      []
+    ]
+  ],
+  "legend": [
+    "Runtime connection or storage access",
+    "First initialization only"
+  ],
+  "size": [1560, 1192]
+}
