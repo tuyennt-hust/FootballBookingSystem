@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="952" viewBox="0 0 1560 952" role="img" aria-labelledby="title description">
+  <title id="title">Booking Lifecycle</title>
+  <desc id="description">A booking reserves one pitch, date and time slot. Payment changes the invoice while the booking stays confirmed.</desc>
+  <rect x="0" y="0" width="1560" height="952" rx="0" fill="#FFFFFF" stroke="none" stroke-width="2" />
+  <rect x="0" y="0" width="1560" height="9" rx="0" fill="#073B24" stroke="none" stroke-width="2" />
+  <text x="36" y="68" font-family="Arial, sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="1488">Booking Lifecycle</text>
+  <text x="36" y="114" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1488">A booking reserves one pitch, date and time slot. Payment changes the invoice while the booking stays confirmed.</text>
+  <defs>
+    <marker id="arrow" markerWidth="16" markerHeight="14" refX="15" refY="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L15 7 L0 14 Z" fill="#405467" />
+    </marker>
+  </defs>
+  <circle id="start" cx="38" cy="310" r="12" fill="#073B24" />
+  <g id="pending" data-literal="Cho xac nhan">
+    <rect x="294" y="230" width="364" height="160" rx="22" fill="#EAF2FF" stroke="#405467" stroke-width="2" />
+    <text x="476" y="278" font-family="Arial, sans-serif" font-size="31" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="332">Pending</text>
+    <text x="476" y="321" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="340">Slot occupied</text>
+    <text x="476" y="357" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="340">Unpaid invoice created</text>
+  </g>
+  <g id="confirmed" data-literal="Da xac nhan">
+    <rect x="1156" y="230" width="364" height="160" rx="22" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
+    <text x="1338" y="278" font-family="Arial, sans-serif" font-size="31" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="332">Confirmed</text>
+    <text x="1338" y="321" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF6EF" data-width="340">Slot occupied</text>
+    <text x="1338" y="357" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF6EF" data-width="340">Services and payment if unpaid</text>
+  </g>
+  <g id="cancelled" data-literal="Da huy">
+    <rect x="726" y="494" width="364" height="160" rx="22" fill="#F1ECFF" stroke="#405467" stroke-width="2" />
+    <text x="908" y="542" font-family="Arial, sans-serif" font-size="31" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F1ECFF" data-width="332">Cancelled</text>
+    <text x="908" y="585" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="340">Slot released for reuse</text>
+    <text x="908" y="621" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="340">Unpaid invoice totals set to zero</text>
+  </g>
+  <g id="create" data-source="start" data-target="pending">
+    <polyline points="50,310 294,310" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" marker-end="url(#arrow)" />
+    <text x="167" y="248" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="395">Customer books</text>
+    <text x="167" y="280" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="395">[available slot]</text>
+  </g>
+  <g id="confirm" data-source="pending" data-target="confirmed">
+    <polyline points="658,310 1156,310" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" marker-end="url(#arrow)" />
+    <text x="907" y="248" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="395">Pitch owner confirms</text>
+    <text x="907" y="280" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="395">[own active pitch, before start]</text>
+  </g>
+  <g id="cancelPending" data-source="pending" data-target="cancelled">
+    <polyline points="476,390 476,574 726,574" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" marker-end="url(#arrow)" />
+    <text x="602" y="505" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="395">Customer cancels</text>
+    <text x="602" y="537" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="395">[rules below]</text>
+  </g>
+  <g id="cancelConfirmed" data-source="confirmed" data-target="cancelled">
+    <polyline points="1338,390 1338,574 1090,574" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" marker-end="url(#arrow)" />
+    <text x="1214" y="505" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="395">Customer cancels</text>
+    <text x="1214" y="537" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="395">[rules below]</text>
+  </g>
+  <g id="rule-1">
+    <line x1="38" y1="730" x2="511" y2="730" stroke="#073B24" stroke-width="3" />
+    <text x="38" y="774" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="473">Reservation</text>
+    <text x="38" y="818" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">The pitch and its owner must be active.</text>
+    <text x="38" y="851" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">The slot must be open and in the future.</text>
+    <text x="38" y="884" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">A conflicting request creates no booking.</text>
+  </g>
+  <g id="rule-2">
+    <line x1="547" y1="730" x2="1020" y2="730" stroke="#073B24" stroke-width="3" />
+    <text x="547" y="774" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="473">Cancellation rules</text>
+    <text x="547" y="818" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Only the booking customer may cancel</text>
+    <text x="547" y="851" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">before kickoff with a valid unpaid invoice.</text>
+    <text x="547" y="884" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Paid bookings cannot be cancelled.</text>
+  </g>
+  <g id="rule-3">
+    <line x1="1056" y1="730" x2="1529" y2="730" stroke="#073B24" stroke-width="3" />
+    <text x="1056" y="774" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="473">State boundaries</text>
+    <text x="1056" y="818" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Cancelled bookings cannot reopen.</text>
+    <text x="1056" y="851" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Time alone does not change the state.</text>
+    <text x="1056" y="884" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Rejected requests leave it unchanged.</text>
+  </g>
+</svg>

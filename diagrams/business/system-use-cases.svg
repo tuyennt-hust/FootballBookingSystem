@@ -1,0 +1,144 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1110" viewBox="0 0 1560 1110" role="img" aria-labelledby="title description">
+  <title id="title">System Use Cases</title>
+  <desc id="description">Public browsing is open to all. Protected actions require an active account with the assigned role.</desc>
+  <rect x="0" y="0" width="1560" height="1110" rx="0" fill="#FFFFFF" stroke="none" stroke-width="2" />
+  <rect x="0" y="0" width="1560" height="9" rx="0" fill="#073B24" stroke="none" stroke-width="2" />
+  <text x="36" y="68" font-family="Arial, sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="1488">System Use Cases</text>
+  <text x="36" y="114" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1488">Public browsing is open to all. Protected actions require an active account with the assigned role.</text>
+  <rect x="198" y="150" width="1164" height="876" rx="9" fill="#FFFFFF" stroke="#405467" stroke-width="2" />
+  <text x="780" y="196" font-family="Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="500">FootballBookingSystem</text>
+  <text x="780" y="1076" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="1500">Signed-in users can view their profile and sign out. Customers can only change their own bookings and invoices.</text>
+  <g id="guest" data-actor="Guest">
+    <circle cx="96" cy="312" r="17" fill="#EAF6EF" stroke="#073B24" stroke-width="3" />
+    <path d="M96 329v54m-31 -36h62M73 415l23 -32 23 32" stroke="#073B24" stroke-width="4" fill="none" stroke-linecap="round" />
+    <text x="96" y="451" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="183">Guest</text>
+  </g>
+  <g id="link-guest-1" data-source="guest" data-target="guest-1">
+    <polyline points="127,347 247,260" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="guest-1" data-goal="guest">
+    <ellipse cx="505" cy="260" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF6EF" />
+    <text x="505" y="268" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="479">Browse pitches and availability</text>
+  </g>
+  <g id="link-guest-2" data-source="guest" data-target="guest-2">
+    <polyline points="127,347 247,354" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="guest-2" data-goal="guest">
+    <ellipse cx="505" cy="354" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF6EF" />
+    <text x="505" y="362" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="479">Register a customer account</text>
+  </g>
+  <g id="link-guest-3" data-source="guest" data-target="guest-3">
+    <polyline points="127,347 247,448" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="guest-3" data-goal="guest">
+    <ellipse cx="505" cy="448" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF6EF" />
+    <text x="505" y="456" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="479">Sign in</text>
+  </g>
+  <g id="customer" data-actor="Customer">
+    <circle cx="96" cy="710" r="17" fill="#EAF6EF" stroke="#073B24" stroke-width="3" />
+    <path d="M96 727v54m-31 -36h62M73 813l23 -32 23 32" stroke="#073B24" stroke-width="4" fill="none" stroke-linecap="round" />
+    <text x="96" y="849" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="183">Customer</text>
+  </g>
+  <g id="link-customer-1" data-source="customer" data-target="customer-1">
+    <polyline points="127,745 247,556" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="customer-1" data-goal="customer">
+    <ellipse cx="505" cy="556" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF6EF" />
+    <text x="505" y="564" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="479">Edit own profile and password</text>
+  </g>
+  <g id="link-customer-2" data-source="customer" data-target="customer-2">
+    <polyline points="127,745 247,654" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="customer-2" data-goal="customer">
+    <ellipse cx="505" cy="654" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF6EF" />
+    <text x="505" y="662" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="479">Book a pitch and view own history</text>
+  </g>
+  <g id="link-customer-3" data-source="customer" data-target="customer-3">
+    <polyline points="127,745 247,752" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="customer-3" data-goal="customer">
+    <ellipse cx="505" cy="752" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF6EF" />
+    <text x="505" y="760" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="479">Cancel own eligible bookings</text>
+  </g>
+  <g id="link-customer-4" data-source="customer" data-target="customer-4">
+    <polyline points="127,745 247,850" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="customer-4" data-goal="customer">
+    <ellipse cx="505" cy="850" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF6EF" />
+    <text x="505" y="858" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="479">Edit services on own bookings</text>
+  </g>
+  <g id="link-customer-5" data-source="customer" data-target="customer-5">
+    <polyline points="127,745 247,948" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="customer-5" data-goal="customer">
+    <ellipse cx="505" cy="948" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF6EF" />
+    <text x="505" y="956" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="479">View and pay own invoices</text>
+  </g>
+  <g id="owner" data-actor="Pitch Owner">
+    <circle cx="1464" cy="359" r="17" fill="#EAF6EF" stroke="#073B24" stroke-width="3" />
+    <path d="M1464 376v54m-31 -36h62M1441 462l23 -32 23 32" stroke="#073B24" stroke-width="4" fill="none" stroke-linecap="round" />
+    <text x="1464" y="498" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="183">Pitch Owner</text>
+  </g>
+  <g id="link-owner-1" data-source="owner" data-target="owner-1">
+    <polyline points="1433,394 1313,260" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="owner-1" data-goal="owner">
+    <ellipse cx="1055" cy="260" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF2FF" />
+    <text x="1055" y="268" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="479">Manage owned pitches and photos</text>
+  </g>
+  <g id="link-owner-2" data-source="owner" data-target="owner-2">
+    <polyline points="1433,394 1313,354" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="owner-2" data-goal="owner">
+    <ellipse cx="1055" cy="354" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF2FF" />
+    <text x="1055" y="362" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="479">View schedules for owned pitches</text>
+  </g>
+  <g id="link-owner-3" data-source="owner" data-target="owner-3">
+    <polyline points="1433,394 1313,448" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="owner-3" data-goal="owner">
+    <ellipse cx="1055" cy="448" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF2FF" />
+    <text x="1055" y="456" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="479">Confirm bookings for owned pitches</text>
+  </g>
+  <g id="link-owner-4" data-source="owner" data-target="owner-4">
+    <polyline points="1433,394 1313,542" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="owner-4" data-goal="owner">
+    <ellipse cx="1055" cy="542" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF2FF" />
+    <text x="1055" y="550" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="479">Review own revenue and analytics</text>
+  </g>
+  <g id="admin" data-actor="Administrator">
+    <circle cx="1464" cy="757" r="17" fill="#EAF6EF" stroke="#073B24" stroke-width="3" />
+    <path d="M1464 774v54m-31 -36h62M1441 860l23 -32 23 32" stroke="#073B24" stroke-width="4" fill="none" stroke-linecap="round" />
+    <text x="1464" y="896" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="183">Administrator</text>
+  </g>
+  <g id="link-admin-1" data-source="admin" data-target="admin-1">
+    <polyline points="1433,792 1313,652" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="admin-1" data-goal="admin">
+    <ellipse cx="1055" cy="652" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF2FF" />
+    <text x="1055" y="660" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="479">Lock or unlock other accounts</text>
+  </g>
+  <g id="link-admin-2" data-source="admin" data-target="admin-2">
+    <polyline points="1433,792 1313,750" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="admin-2" data-goal="admin">
+    <ellipse cx="1055" cy="750" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF2FF" />
+    <text x="1055" y="758" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="479">Manage areas</text>
+  </g>
+  <g id="link-admin-3" data-source="admin" data-target="admin-3">
+    <polyline points="1433,792 1313,848" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="admin-3" data-goal="admin">
+    <ellipse cx="1055" cy="848" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF2FF" />
+    <text x="1055" y="856" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="479">Inspect pitches, bookings and invoices</text>
+  </g>
+  <g id="link-admin-4" data-source="admin" data-target="admin-4">
+    <polyline points="1433,792 1313,946" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+  </g>
+  <g id="admin-4" data-goal="admin">
+    <ellipse cx="1055" cy="946" rx="258" ry="37" stroke="#405467" stroke-width="2" fill="#EAF2FF" />
+    <text x="1055" y="954" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="479">View platform reports and analytics</text>
+  </g>
+</svg>

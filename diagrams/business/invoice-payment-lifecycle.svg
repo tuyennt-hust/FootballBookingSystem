@@ -1,0 +1,83 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="992" viewBox="0 0 1560 992" role="img" aria-labelledby="title description">
+  <title id="title">Invoice and Payment Lifecycle</title>
+  <desc id="description">Each successful booking insert creates an unpaid invoice in the same transaction. Confirmation alone does not pay it.</desc>
+  <rect x="0" y="0" width="1560" height="992" rx="0" fill="#FFFFFF" stroke="none" stroke-width="2" />
+  <rect x="0" y="0" width="1560" height="9" rx="0" fill="#073B24" stroke="none" stroke-width="2" />
+  <text x="36" y="68" font-family="Arial, sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="1488">Invoice and Payment Lifecycle</text>
+  <text x="36" y="114" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1488">Each successful booking insert creates an unpaid invoice in the same transaction. Confirmation alone does not pay it.</text>
+  <defs>
+    <marker id="arrow" markerWidth="16" markerHeight="14" refX="15" refY="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L15 7 L0 14 Z" fill="#405467" />
+    </marker>
+  </defs>
+  <circle id="start" cx="34" cy="316" r="12" fill="#073B24" />
+  <g id="unpaid" data-literal="Chua thanh toan">
+    <rect x="308" y="236" width="380" height="160" rx="22" fill="#EAF2FF" stroke="#405467" stroke-width="2" />
+    <text x="498" y="284" font-family="Arial, sans-serif" font-size="31" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="348">Unpaid</text>
+    <text x="498" y="327" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="356">Pitch charge recorded</text>
+    <text x="498" y="363" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="356">Services initially zero</text>
+  </g>
+  <g id="paid" data-literal="Da thanh toan">
+    <rect x="1140" y="236" width="380" height="160" rx="22" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
+    <text x="1330" y="284" font-family="Arial, sans-serif" font-size="31" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="348">Paid</text>
+    <text x="1330" y="327" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF6EF" data-width="356">Payment time recorded</text>
+    <text x="1330" y="363" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF6EF" data-width="356">No edits or repeat payment</text>
+  </g>
+  <g id="issue" data-source="start" data-target="unpaid">
+    <polyline points="46,316 308,316" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" marker-end="url(#arrow)" />
+    <text x="172" y="253" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="395">Booking inserted</text>
+    <text x="172" y="285" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="395">[invoice trigger]</text>
+  </g>
+  <g id="pay" data-source="unpaid" data-target="paid">
+    <polyline points="688,316 1140,316" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" marker-end="url(#arrow)" />
+    <text x="914" y="220" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="395">Customer records payment</text>
+    <text x="914" y="252" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="395">[own confirmed booking,</text>
+    <text x="914" y="284" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="395">valid unpaid invoice]</text>
+  </g>
+  <g id="rule-1">
+    <line x1="38" y1="475" x2="511" y2="475" stroke="#073B24" stroke-width="3" />
+    <text x="38" y="519" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="473">Service changes while unpaid</text>
+    <text x="38" y="563" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Customers edit their own confirmed</text>
+    <text x="38" y="596" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">bookings. Add 1–20 units at a time.</text>
+    <text x="38" y="629" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Removal clears all prices for that item.</text>
+    <text x="38" y="662" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Each edit recalculates the invoice.</text>
+  </g>
+  <g id="rule-2">
+    <line x1="547" y1="475" x2="1020" y2="475" stroke="#073B24" stroke-width="3" />
+    <text x="547" y="519" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="473">Recorded prices</text>
+    <text x="547" y="563" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">A new line uses the current price.</text>
+    <text x="547" y="596" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Same item and price add to quantity.</text>
+    <text x="547" y="629" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">A different price uses a separate line.</text>
+    <text x="547" y="662" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Line amount = quantity × stored price.</text>
+  </g>
+  <g id="rule-3">
+    <line x1="1056" y1="475" x2="1529" y2="475" stroke="#073B24" stroke-width="3" />
+    <text x="1056" y="519" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="473">Charge calculation</text>
+    <text x="1056" y="563" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Pitch charge = rental rate × 1.2 at peak,</text>
+    <text x="1056" y="596" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">otherwise the base rate. Service charges</text>
+    <text x="1056" y="629" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">sum the line amounts, or zero if empty.</text>
+    <text x="1056" y="662" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Total = pitch charge + service charges.</text>
+  </g>
+  <g id="rule-4">
+    <line x1="38" y1="733" x2="511" y2="733" stroke="#073B24" stroke-width="3" />
+    <text x="38" y="777" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="473">Cancellation</text>
+    <text x="38" y="821" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">An eligible cancellation keeps the</text>
+    <text x="38" y="854" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">unpaid invoice and zeros its totals.</text>
+    <text x="38" y="887" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Payment and service edits are blocked.</text>
+  </g>
+  <g id="rule-5">
+    <line x1="547" y1="733" x2="1020" y2="733" stroke="#073B24" stroke-width="3" />
+    <text x="547" y="777" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="473">Payment checks</text>
+    <text x="547" y="821" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Amounts must reconcile before payment.</text>
+    <text x="547" y="854" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">A rejected operation has no effect.</text>
+    <text x="547" y="887" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Payment is recorded locally.</text>
+  </g>
+  <g id="rule-6">
+    <line x1="1056" y1="733" x2="1529" y2="733" stroke="#073B24" stroke-width="3" />
+    <text x="1056" y="777" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="473">Revenue</text>
+    <text x="1056" y="821" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Only valid paid invoices for confirmed</text>
+    <text x="1056" y="854" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">bookings count toward revenue.</text>
+    <text x="1056" y="887" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="473">Payment leaves the booking confirmed.</text>
+  </g>
+</svg>
