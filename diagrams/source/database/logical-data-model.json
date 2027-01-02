@@ -1,0 +1,85 @@
+{
+  "size": [1682, 1032],
+  "width": 310,
+  "subtitle": "Customers book a pitch for a date and time slot. Each service line retains the price charged.",
+  "description": "Each child references one parent. An account can have at most one profile of each kind. A booking can have at most one invoice. Service lines distinguish prices.",
+  "positions": {
+    "tai_khoan": [468, 160],
+    "khach_hang": [904, 160],
+    "chu_san": [32, 160],
+    "san_bong": [468, 480],
+    "khu_vuc": [32, 480],
+    "dat_san": [904, 480],
+    "khung_gio": [904, 800],
+    "dich_vu": [1340, 800],
+    "chi_tiet_dich_vu": [1340, 480],
+    "thanh_toan": [1340, 160]
+  },
+  "routes": {
+    "chi_tiet_dich_vu.ma_dat_san": [
+      "R",
+      "L"
+    ],
+    "chi_tiet_dich_vu.ma_dich_vu": [
+      "T",
+      "B"
+    ],
+    "chu_san.ma_tai_khoan": [
+      "L",
+      "R"
+    ],
+    "dat_san.ma_khach_hang": [
+      "B-60",
+      "T-60"
+    ],
+    "dat_san.ma_khung_gio": [
+      "T",
+      "B"
+    ],
+    "dat_san.ma_san": [
+      "R",
+      "L"
+    ],
+    "khach_hang.ma_tai_khoan": [
+      "R",
+      "L"
+    ],
+    "san_bong.ma_chu_san": [
+      "B",
+      "T",
+      [
+        "y",
+        412
+      ]
+    ],
+    "san_bong.ma_khu_vuc": [
+      "R",
+      "L"
+    ],
+    "thanh_toan.ma_dat_san": [
+      "T90",
+      "B",
+      [
+        "y",
+        412
+      ]
+    ]
+  },
+  "notes": [
+    [
+      36,
+      816,
+      780,
+      "Reading relationships",
+      "Each end counts records for one record at the opposite end.",
+      "1   Exactly one     /     0..1   Zero or one     /     0..N   Zero or more"
+    ],
+    [
+      36,
+      946,
+      810,
+      "Service line identity",
+      "Booking ID, service ID and recorded unit price form one key."
+    ]
+  ]
+}

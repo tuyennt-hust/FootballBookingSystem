@@ -1,0 +1,141 @@
+{
+  "size": [2012, 2076],
+  "width": 520,
+  "subtitle": "PostgreSQL   /   public schema     •     10 business tables     /     58 columns     /     10 foreign keys",
+  "description": "Each child references one parent. An account can have at most one profile of each kind. A booking can have at most one invoice. Service lines distinguish prices.",
+  "positions": {
+    "tai_khoan": [746, 160],
+    "khach_hang": [1404, 160],
+    "chu_san": [88, 160],
+    "san_bong": [88, 740],
+    "khu_vuc": [88, 1350],
+    "dat_san": [746, 1180],
+    "khung_gio": [1404, 1460],
+    "dich_vu": [1404, 506],
+    "chi_tiet_dich_vu": [746, 466],
+    "thanh_toan": [746, 778]
+  },
+  "routes": {
+    "chi_tiet_dich_vu.ma_dat_san": [
+      "L",
+      "L",
+      [
+        "x",
+        668
+      ]
+    ],
+    "chi_tiet_dich_vu.ma_dich_vu": [
+      "L",
+      "R"
+    ],
+    "chu_san.ma_tai_khoan": [
+      "L",
+      "R",
+      [
+        "x",
+        680
+      ]
+    ],
+    "dat_san.ma_khach_hang": [
+      "R",
+      "R",
+      [1996, 240],
+      [1996, 1290],
+      [1350, 1290],
+      [1350, 1460]
+    ],
+    "dat_san.ma_khung_gio": [
+      "L",
+      "R",
+      [
+        "x",
+        1340
+      ]
+    ],
+    "dat_san.ma_san": [
+      "R",
+      "L",
+      [
+        "x",
+        638
+      ]
+    ],
+    "khach_hang.ma_tai_khoan": [
+      "R",
+      "L",
+      [
+        "x",
+        1320
+      ]
+    ],
+    "san_bong.ma_chu_san": [
+      "L",
+      "L",
+      [
+        "x",
+        22
+      ]
+    ],
+    "san_bong.ma_khu_vuc": [
+      "L",
+      "L",
+      [
+        "x",
+        22
+      ]
+    ],
+    "thanh_toan.ma_dat_san": [
+      "R",
+      "R",
+      [
+        "x",
+        1338
+      ]
+    ]
+  },
+  "notes": [
+    [
+      88,
+      470,
+      520,
+      "Account profiles",
+      "Each profile requires an account.",
+      "Each account can have at most one",
+      "profile of each kind. Admin is a role."
+    ],
+    [
+      1404,
+      808,
+      520,
+      "Price history",
+      "The service line key includes don_gia.",
+      "Changing the catalog price does not",
+      "merge lines at different prices."
+    ],
+    [
+      1404,
+      1000,
+      520,
+      "Invoice creation",
+      "An insert trigger creates an unpaid",
+      "invoice. A unique foreign key limits",
+      "each booking to one invoice."
+    ],
+    [
+      88,
+      1810,
+      1840,
+      "Keys and participation",
+      "PK   Primary key (in key order)   /   FK   Foreign key   /   UQ   Unique constraint   /   NN   Not null   /   –   Nullable   /   G   Stored generated column",
+      "Each end counts rows per opposite row.     1   Exactly one   /   0..1   Zero or one   /   0..N   Zero or more"
+    ],
+    [
+      88,
+      1960,
+      1840,
+      "Selected integrity rules   /   16 CHECK constraints and 21 indexes in total",
+      "uq_dat_san_active_slot   •   Partial unique index on (ma_san, ngay_dat, ma_khung_gio) WHERE trang_thai_dat IS DISTINCT FROM 'Da huy'",
+      "A NULL status still reserves the slot. Cancelled bookings are excluded from this index."
+    ]
+  ]
+}

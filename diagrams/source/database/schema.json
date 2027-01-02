@@ -1,0 +1,144 @@
+{
+  "tables": {
+    "tai_khoan": {
+      "label": "Account",
+      "identity": "Account ID",
+      "attributes": "Username and role",
+      "rows": [
+        ["ma_tai_khoan", "varchar(20)", "PK", true],
+        ["ten_dang_nhap", "varchar(50)", "UQ", true],
+        ["mat_khau", "varchar(100)", "", true],
+        ["vai_tro", "varchar(20)", "", true],
+        ["trang_thai", "varchar(20)", "", false]
+      ]
+    },
+    "khach_hang": {
+      "label": "Customer",
+      "identity": "Customer ID",
+      "attributes": "Name and phone",
+      "rows": [
+        ["ma_khach_hang", "varchar(20)", "PK", true],
+        ["ho_va_ten", "varchar(100)", "", true],
+        ["sdt", "varchar(15)", "", false],
+        ["ma_tai_khoan", "varchar(20)", "FK UQ", true]
+      ]
+    },
+    "chu_san": {
+      "label": "Pitch Owner",
+      "identity": "Owner ID",
+      "attributes": "Name and phone",
+      "rows": [
+        ["ma_chu_san", "varchar(20)", "PK", true],
+        ["ho_va_ten", "varchar(100)", "", true],
+        ["sdt", "varchar(15)", "", false],
+        ["ma_tai_khoan", "varchar(20)", "FK UQ", true]
+      ]
+    },
+    "san_bong": {
+      "label": "Football Pitch",
+      "identity": "Pitch ID",
+      "attributes": "Type and rental rate",
+      "rows": [
+        ["ma_san", "varchar(20)", "PK", true],
+        ["ten_san", "varchar(100)", "", true],
+        ["dia_chi", "varchar(200)", "", false],
+        ["loai_san", "varchar(20)", "", true],
+        ["gia_thue", "numeric(12,2)", "", true],
+        ["trang_thai", "varchar(30)", "", false],
+        ["ma_chu_san", "varchar(20)", "FK", true],
+        ["ma_khu_vuc", "varchar(20)", "FK", true],
+        ["image_url", "varchar(300)", "", false],
+        ["ten_san_search", "text", "G", false],
+        ["dia_chi_search", "text", "G", false]
+      ]
+    },
+    "khu_vuc": {
+      "label": "Area",
+      "identity": "Area ID",
+      "attributes": "Name and district",
+      "rows": [
+        ["ma_khu_vuc", "varchar(20)", "PK", true],
+        ["ten_khu_vuc", "varchar(100)", "", true],
+        ["quan_huyen", "varchar(100)", "", true],
+        ["ten_khu_vuc_search", "text", "G", false],
+        ["quan_huyen_search", "text", "G", false]
+      ]
+    },
+    "dat_san": {
+      "label": "Booking",
+      "identity": "Booking ID",
+      "attributes": "Date, status and charge",
+      "rows": [
+        ["ma_dat_san", "varchar(20)", "PK", true],
+        ["ngay_dat", "date", "", true],
+        ["trang_thai_dat", "varchar(30)", "", false],
+        ["tien_san", "numeric(12,2)", "", false],
+        ["ma_san", "varchar(20)", "FK", true],
+        ["ma_khach_hang", "varchar(20)", "FK", true],
+        ["ma_khung_gio", "varchar(20)", "FK", true],
+        ["thoi_diem_tao", "timestamptz", "", false],
+        ["thoi_diem_xac_nhan", "timestamptz", "", false],
+        ["thoi_diem_huy", "timestamptz", "", false]
+      ]
+    },
+    "khung_gio": {
+      "label": "Time Slot",
+      "identity": "Slot ID",
+      "attributes": "Start and end time",
+      "rows": [
+        ["ma_khung_gio", "varchar(20)", "PK", true],
+        ["gio_bat_dau", "time", "", true],
+        ["gio_ket_thuc", "time", "", true],
+        ["la_gio_diem", "boolean", "", false]
+      ]
+    },
+    "dich_vu": {
+      "label": "Service",
+      "identity": "Service ID",
+      "attributes": "Current unit price",
+      "rows": [
+        ["ma_dich_vu", "varchar(20)", "PK", true],
+        ["ten_dv", "varchar(100)", "", true],
+        ["don_gia", "numeric(12,2)", "", true]
+      ]
+    },
+    "chi_tiet_dich_vu": {
+      "label": "Service Line",
+      "identity": "Booking + service IDs",
+      "attributes": "+ recorded unit price",
+      "rows": [
+        ["ma_dat_san", "varchar(20)", "PK1 FK", true],
+        ["ma_dich_vu", "varchar(20)", "PK2 FK", true],
+        ["so_luong", "integer", "", true],
+        ["don_gia", "numeric(12,2)", "PK3", true],
+        ["thanh_tien", "numeric(12,2)", "", false]
+      ]
+    },
+    "thanh_toan": {
+      "label": "Invoice",
+      "identity": "Invoice ID",
+      "attributes": "Total and payment status",
+      "rows": [
+        ["ma_thanh_toan", "varchar(20)", "PK", true],
+        ["tong_tien_san", "numeric(12,2)", "", false],
+        ["tong_tien_dich_vu", "numeric(12,2)", "", false],
+        ["tong_tien", "numeric(12,2)", "", false],
+        ["trang_thai_thanh_toan", "varchar(30)", "", false],
+        ["ma_dat_san", "varchar(20)", "FK UQ", true],
+        ["thoi_diem_thanh_toan", "timestamptz", "", false]
+      ]
+    }
+  },
+  "links": [
+    ["dat_san", "ma_dat_san", "chi_tiet_dich_vu", "ma_dat_san", "0..N"],
+    ["dich_vu", "ma_dich_vu", "chi_tiet_dich_vu", "ma_dich_vu", "0..N"],
+    ["tai_khoan", "ma_tai_khoan", "chu_san", "ma_tai_khoan", "0..1"],
+    ["khach_hang", "ma_khach_hang", "dat_san", "ma_khach_hang", "0..N"],
+    ["khung_gio", "ma_khung_gio", "dat_san", "ma_khung_gio", "0..N"],
+    ["san_bong", "ma_san", "dat_san", "ma_san", "0..N"],
+    ["tai_khoan", "ma_tai_khoan", "khach_hang", "ma_tai_khoan", "0..1"],
+    ["chu_san", "ma_chu_san", "san_bong", "ma_chu_san", "0..N"],
+    ["khu_vuc", "ma_khu_vuc", "san_bong", "ma_khu_vuc", "0..N"],
+    ["dat_san", "ma_dat_san", "thanh_toan", "ma_dat_san", "0..1"]
+  ]
+}
