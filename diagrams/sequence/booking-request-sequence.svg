@@ -1,0 +1,200 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="2266" viewBox="0 0 1560 2266" role="img" aria-labelledby="title description">
+  <title id="title">Booking Request Sequence</title>
+  <desc id="description">Successful JSON request   /   One customer, one available pitch and one future time slot One active booking   /   One unpaid invoice   /   Slot occupied</desc>
+  <defs>
+    <marker id="call" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L14 8 L1 15" stroke="#405467" stroke-width="2" fill="#405467" />
+    </marker>
+    <marker id="reply" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L14 8 L1 15" stroke="#405467" stroke-width="2" fill="none" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1560" height="2266" rx="0" fill="#FFFFFF" stroke="none" stroke-width="2" />
+  <rect x="0" y="0" width="1560" height="9" rx="0" fill="#073B24" stroke="none" stroke-width="2" />
+  <text x="34" y="64" font-family="Arial, sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="1492">Booking Request Sequence</text>
+  <text x="35" y="108" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1490">Successful JSON request   /   One customer, one available pitch and one future time slot</text>
+  <text x="35" y="153" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1490">Solid arrow   /   call       Dashed arrow   /   return       Thin bar   /   request work       Wide bar   /   transaction</text>
+  <g id="lane-user" data-lane="user">
+    <rect x="20" y="184" width="210" height="66" rx="9" fill="#F5F7FA" stroke="#405467" stroke-width="2" />
+    <text x="125" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F5F7FA" data-width="194">Customer</text>
+    <line x1="125" x2="125" y1="250" y2="2057" stroke="#697D8B" stroke-width="2" stroke-dasharray="8 7" />
+  </g>
+  <g id="lane-api" data-lane="api">
+    <rect x="287" y="184" width="266" height="66" rx="9" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
+    <text x="420" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="250">Express / Controller</text>
+    <line x1="420" x2="420" y1="250" y2="2057" stroke="#697D8B" stroke-width="2" stroke-dasharray="8 7" />
+  </g>
+  <g id="lane-svc" data-lane="svc">
+    <rect x="585" y="184" width="266" height="66" rx="9" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
+    <text x="718" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="250">Booking Service</text>
+    <line x1="718" x2="718" y1="250" y2="2057" stroke="#697D8B" stroke-width="2" stroke-dasharray="8 7" />
+  </g>
+  <g id="lane-repo" data-lane="repo">
+    <rect x="883" y="184" width="266" height="66" rx="9" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
+    <text x="1016" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="250">Booking Repository</text>
+    <line x1="1016" x2="1016" y1="250" y2="2057" stroke="#697D8B" stroke-width="2" stroke-dasharray="8 7" />
+  </g>
+  <g id="lane-pg" data-lane="pg">
+    <rect x="1282" y="184" width="266" height="66" rx="9" fill="#EAF2FF" stroke="#405467" stroke-width="2" />
+    <text x="1415" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="250">PostgreSQL</text>
+    <line x1="1415" x2="1415" y1="250" y2="2057" stroke="#697D8B" stroke-width="2" stroke-dasharray="8 7" />
+  </g>
+  <g id="request-api" data-kind="request" data-lane-id="api">
+    <rect x="415" y="323" width="10" height="1691" rx="0" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
+  </g>
+  <g id="request-svc" data-kind="request" data-lane-id="svc">
+    <rect x="713" y="516" width="10" height="1439" rx="0" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
+  </g>
+  <g id="request-repo" data-kind="request" data-lane-id="repo">
+    <rect x="1011" y="693" width="10" height="1203" rx="0" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
+  </g>
+  <g id="transaction-repo" data-kind="transaction" data-lane-id="repo">
+    <rect x="1006" y="857" width="20" height="904" rx="0" fill="#F1ECFF" stroke="#405467" stroke-width="2" />
+  </g>
+  <g id="post" data-source="user" data-target="api" data-kind="call">
+    <polyline points="125,323 415,323" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="138" y="280" width="264" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="270" y="307" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="260">POST /api/bookings</text>
+  </g>
+  <g id="auth" data-source="api" data-target="api" data-kind="note">
+    <rect x="440" y="353" width="258" height="105" rx="8" fill="#EAF6EF" stroke="none" stroke-width="2" />
+    <text x="569" y="385" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="250">Load session and</text>
+    <text x="569" y="414" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF6EF" data-width="250">check CSRF token.</text>
+    <text x="569" y="443" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF6EF" data-width="250">Verify customer role.</text>
+  </g>
+  <g id="service" data-source="api" data-target="svc" data-kind="call">
+    <polyline points="425,516 713,516" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="438" y="473" width="262" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="569" y="500" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="258">createBooking</text>
+  </g>
+  <g id="select" data-source="svc" data-target="pg" data-kind="call">
+    <polyline points="723,575 1415,575" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="736" y="532" width="666" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="1069" y="559" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="662">Check pitch, date and slot availability</text>
+  </g>
+  <g id="open" data-source="pg" data-target="svc" data-kind="reply">
+    <polyline points="1415,634 723,634" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="736" y="591" width="666" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="1069" y="618" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="662">Available   /   no reservation yet</text>
+  </g>
+  <g id="write" data-source="svc" data-target="repo" data-kind="call">
+    <polyline points="723,693 1011,693" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="736" y="650" width="262" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="867" y="677" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="258">createBooking</text>
+  </g>
+  <g id="client" data-source="repo" data-target="repo" data-kind="note">
+    <rect x="1036" y="723" width="359" height="76" rx="8" fill="#EAF6EF" stroke="none" stroke-width="2" />
+    <text x="1215" y="755" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="351">Check out one client</text>
+    <text x="1215" y="784" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF6EF" data-width="351">via withTransaction</text>
+  </g>
+  <g id="begin" data-source="repo" data-target="pg" data-kind="call">
+    <polyline points="1026,857 1415,857" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="1039" y="814" width="363" height="36" rx="7" fill="#EAF6EF" stroke="none" stroke-width="2" />
+    <text x="1220" y="841" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="359">BEGIN</text>
+  </g>
+  <g id="slot" data-source="repo" data-target="pg" data-kind="call">
+    <polyline points="1026,916 1415,916" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="1039" y="873" width="363" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="1220" y="900" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="359">Lock slot</text>
+  </g>
+  <g id="global" data-source="repo" data-target="pg" data-kind="call">
+    <polyline points="1026,975 1415,975" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="1039" y="932" width="363" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="1220" y="959" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="359">Lock ID allocation</text>
+  </g>
+  <g id="allocate" data-source="repo" data-target="pg" data-kind="call">
+    <polyline points="1026,1034 1415,1034" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="1039" y="991" width="363" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="1220" y="1018" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="359">Read next DS number</text>
+  </g>
+  <g id="invoke" data-source="repo" data-target="pg" data-kind="call">
+    <polyline points="1026,1093 1415,1093" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="1039" y="1050" width="363" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="1220" y="1077" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="359">fn_dat_san_bong</text>
+  </g>
+  <g id="check" data-source="pg" data-target="pg" data-kind="note">
+    <rect x="1036" y="1123" width="359" height="76" rx="8" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="1215" y="1155" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="351">Recheck customer, pitch,</text>
+    <text x="1215" y="1184" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="351">owner and slot availability.</text>
+  </g>
+  <g id="insert" data-source="pg" data-target="pg" data-kind="note">
+    <rect x="1036" y="1228" width="359" height="105" rx="8" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="1215" y="1260" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="351">BEFORE INSERT</text>
+    <text x="1215" y="1289" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="351">Check overlap and price.</text>
+    <text x="1215" y="1318" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="351">Insert pending booking.</text>
+  </g>
+  <g id="invoice" data-source="pg" data-target="pg" data-kind="note">
+    <rect x="1036" y="1362" width="359" height="105" rx="8" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="1215" y="1394" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="351">AFTER INSERT</text>
+    <text x="1215" y="1423" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="351">tg_tao_hoa_don creates</text>
+    <text x="1215" y="1452" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="351">the unpaid invoice.</text>
+  </g>
+  <g id="result" data-source="pg" data-target="repo" data-kind="reply">
+    <polyline points="1415,1525 1026,1525" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="1039" y="1482" width="363" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="1220" y="1509" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="359">Dat san thanh cong</text>
+  </g>
+  <g id="read" data-source="repo" data-target="pg" data-kind="call">
+    <polyline points="1026,1584 1415,1584" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="1039" y="1541" width="363" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="1220" y="1568" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="359">Read own booking</text>
+  </g>
+  <g id="row" data-source="pg" data-target="repo" data-kind="reply">
+    <polyline points="1415,1643 1026,1643" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="1039" y="1600" width="363" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="1220" y="1627" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="359">Booking details</text>
+  </g>
+  <g id="commit" data-source="repo" data-target="pg" data-kind="call">
+    <polyline points="1026,1702 1415,1702" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="1039" y="1659" width="363" height="36" rx="7" fill="#EAF6EF" stroke="none" stroke-width="2" />
+    <text x="1220" y="1686" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="359">COMMIT</text>
+  </g>
+  <g id="committed" data-source="pg" data-target="repo" data-kind="reply">
+    <polyline points="1415,1761 1026,1761" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="1039" y="1718" width="363" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="1220" y="1745" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="359">Locks released</text>
+  </g>
+  <g id="release" data-source="repo" data-target="repo" data-kind="note">
+    <rect x="1036" y="1791" width="359" height="47" rx="8" fill="#EAF6EF" stroke="none" stroke-width="2" />
+    <text x="1215" y="1823" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="351">Release client to pool</text>
+  </g>
+  <g id="record" data-source="repo" data-target="svc" data-kind="reply">
+    <polyline points="1011,1896 723,1896" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="736" y="1853" width="262" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="867" y="1880" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="258">Booking record</text>
+  </g>
+  <g id="mapped" data-source="svc" data-target="api" data-kind="reply">
+    <polyline points="713,1955 425,1955" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="438" y="1912" width="262" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="569" y="1939" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="258">Mapped booking</text>
+  </g>
+  <g id="success" data-source="api" data-target="user" data-kind="reply">
+    <polyline points="415,2014 125,2014" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="138" y="1971" width="264" height="36" rx="7" fill="#EAF6EF" stroke="none" stroke-width="2" />
+    <text x="270" y="1998" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="260">HTTP 201 Created</text>
+  </g>
+  <g id="aside-begin">
+    <rect x="441" y="825" width="256" height="153" rx="8" fill="#F1ECFF" stroke="none" stroke-width="2" />
+    <text x="569" y="862" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F1ECFF" data-width="246">Transaction scope</text>
+    <text x="569" y="893" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="246">One checked-out client</text>
+    <text x="569" y="924" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="246">runs every SQL step</text>
+    <text x="569" y="955" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="246">from BEGIN to COMMIT.</text>
+  </g>
+  <g id="aside-invoke">
+    <rect x="441" y="1061" width="256" height="153" rx="8" fill="#F1ECFF" stroke="none" stroke-width="2" />
+    <text x="569" y="1098" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F1ECFF" data-width="246">Slot protection</text>
+    <text x="569" y="1129" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="246">The slot lock comes first.</text>
+    <text x="569" y="1160" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="246">The shared ID lock then</text>
+    <text x="569" y="1191" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="246">protects MAX + 1.</text>
+  </g>
+  <g id="aside-read">
+    <rect x="441" y="1552" width="256" height="122" rx="8" fill="#F1ECFF" stroke="none" stroke-width="2" />
+    <text x="569" y="1589" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F1ECFF" data-width="246">Atomic write</text>
+    <text x="569" y="1620" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="246">If a trigger fails,</text>
+    <text x="569" y="1651" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="246">both writes roll back.</text>
+  </g>
+  <text x="35" y="2099" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1490">Both advisory locks last until transaction end. The slot key combines pitch, date and time slot.</text>
+  <text x="35" y="2139" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="1490">One active booking   /   One unpaid invoice   /   Slot occupied</text>
+  <text x="35" y="2179" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1490">Cho xac nhan   •   Chua thanh toan   •   Initial total = pitch charge, with no service charges.</text>
+</svg>

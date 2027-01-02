@@ -1,0 +1,197 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="2062" viewBox="0 0 1560 2062" role="img" aria-labelledby="title description">
+  <title id="title">Concurrent Booking Prevention</title>
+  <desc id="description">One possible order   /   Both customers see the same free pitch, date and slot. Availability does not reserve it. One active booking. One invoice. No duplicate reservation.</desc>
+  <defs>
+    <marker id="call" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L14 8 L1 15" stroke="#405467" stroke-width="2" fill="#405467" />
+    </marker>
+    <marker id="reply" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L14 8 L1 15" stroke="#405467" stroke-width="2" fill="none" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1560" height="2062" rx="0" fill="#FFFFFF" stroke="none" stroke-width="2" />
+  <rect x="0" y="0" width="1560" height="9" rx="0" fill="#073B24" stroke="none" stroke-width="2" />
+  <text x="34" y="64" font-family="Arial, sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="1492">Concurrent Booking Prevention</text>
+  <text x="35" y="108" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1490">One possible order   /   Both customers see the same free pitch, date and slot. Availability does not reserve it.</text>
+  <text x="35" y="153" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1490">Solid arrow   /   call       Dashed arrow   /   return       Thin bar   /   request work       Wide bar   /   transaction</text>
+  <g id="lane-a" data-lane="a">
+    <rect x="11" y="184" width="210" height="66" rx="9" fill="#F5F7FA" stroke="#405467" stroke-width="2" />
+    <text x="116" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F5F7FA" data-width="194">Customer A</text>
+    <line x1="116" x2="116" y1="250" y2="1815" stroke="#697D8B" stroke-width="2" stroke-dasharray="8 7" />
+  </g>
+  <g id="lane-ta" data-lane="ta">
+    <rect x="271" y="184" width="266" height="66" rx="9" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
+    <text x="404" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="250">Express A / Tx A</text>
+    <line x1="404" x2="404" y1="250" y2="1815" stroke="#697D8B" stroke-width="2" stroke-dasharray="8 7" />
+  </g>
+  <g id="lane-pg" data-lane="pg">
+    <rect x="647" y="184" width="266" height="66" rx="9" fill="#EAF2FF" stroke="#405467" stroke-width="2" />
+    <text x="780" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="250">PostgreSQL</text>
+    <line x1="780" x2="780" y1="250" y2="1815" stroke="#697D8B" stroke-width="2" stroke-dasharray="8 7" />
+  </g>
+  <g id="lane-tb" data-lane="tb">
+    <rect x="1023" y="184" width="266" height="66" rx="9" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
+    <text x="1156" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="250">Express B / Tx B</text>
+    <line x1="1156" x2="1156" y1="250" y2="1815" stroke="#697D8B" stroke-width="2" stroke-dasharray="8 7" />
+  </g>
+  <g id="lane-b" data-lane="b">
+    <rect x="1339" y="184" width="210" height="66" rx="9" fill="#F5F7FA" stroke="#405467" stroke-width="2" />
+    <text x="1444" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F5F7FA" data-width="194">Customer B</text>
+    <line x1="1444" x2="1444" y1="250" y2="1815" stroke="#697D8B" stroke-width="2" stroke-dasharray="8 7" />
+  </g>
+  <g id="request-ta" data-kind="request" data-lane-id="ta">
+    <rect x="399" y="323" width="10" height="1154" rx="0" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
+  </g>
+  <g id="request-tb" data-kind="request" data-lane-id="tb">
+    <rect x="1151" y="559" width="10" height="1213" rx="0" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
+  </g>
+  <g id="transaction-ta" data-kind="transaction" data-lane-id="ta">
+    <rect x="394" y="382" width="20" height="859" rx="0" fill="#F1ECFF" stroke="#405467" stroke-width="2" />
+  </g>
+  <g id="transaction-tb" data-kind="transaction" data-lane-id="tb">
+    <rect x="1146" y="618" width="20" height="1095" rx="0" fill="#F1ECFF" stroke="#405467" stroke-width="2" />
+  </g>
+  <g id="wait-tb" data-kind="wait" data-lane-id="tb">
+    <rect x="1146" y="677" width="20" height="623" rx="0" fill="white" stroke="#405467" stroke-width="2" />
+    <line x1="1156" x2="1156" y1="681" y2="1296" stroke="#405467" stroke-width="4" stroke-dasharray="6 7" />
+  </g>
+  <g id="postA" data-source="a" data-target="ta" data-kind="call">
+    <polyline points="116,323 399,323" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="129" y="280" width="257" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="257" y="307" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="253">POST /api/bookings</text>
+  </g>
+  <g id="beginA" data-source="ta" data-target="pg" data-kind="call">
+    <polyline points="414,382 780,382" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="427" y="339" width="340" height="36" rx="7" fill="#EAF6EF" stroke="none" stroke-width="2" />
+    <text x="597" y="366" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="336">BEGIN</text>
+  </g>
+  <g id="slotA" data-source="ta" data-target="pg" data-kind="call">
+    <polyline points="414,441 780,441" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="427" y="398" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="597" y="425" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">Request slot lock</text>
+  </g>
+  <g id="held" data-source="pg" data-target="ta" data-kind="reply">
+    <polyline points="780,500 414,500" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="427" y="457" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="597" y="484" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">A holds the slot lock</text>
+  </g>
+  <g id="postB" data-source="b" data-target="tb" data-kind="call">
+    <polyline points="1444,559 1161,559" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="1174" y="516" width="257" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="1302" y="543" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="253">POST /api/bookings</text>
+  </g>
+  <g id="beginB" data-source="tb" data-target="pg" data-kind="call">
+    <polyline points="1146,618 780,618" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="793" y="575" width="340" height="36" rx="7" fill="#EAF6EF" stroke="none" stroke-width="2" />
+    <text x="963" y="602" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="336">BEGIN</text>
+  </g>
+  <g id="slotB" data-source="tb" data-target="pg" data-kind="call">
+    <polyline points="1146,677 780,677" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="793" y="634" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="963" y="661" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">Request same slot lock</text>
+  </g>
+  <g id="idA" data-source="ta" data-target="pg" data-kind="call">
+    <polyline points="414,736 780,736" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="427" y="693" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="597" y="720" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">Lock ID allocation</text>
+  </g>
+  <g id="nextA" data-source="ta" data-target="pg" data-kind="call">
+    <polyline points="414,795 780,795" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="427" y="752" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="597" y="779" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">Read next DS number</text>
+  </g>
+  <g id="fnA" data-source="ta" data-target="pg" data-kind="call">
+    <polyline points="414,854 780,854" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="427" y="811" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="597" y="838" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">fn_dat_san_bong</text>
+  </g>
+  <g id="insertA" data-source="pg" data-target="pg" data-kind="note">
+    <rect x="424" y="884" width="336" height="76" rx="8" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="592" y="916" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="328">Recheck slot and price pitch.</text>
+    <text x="592" y="945" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="328">Insert pending booking.</text>
+  </g>
+  <g id="invoiceA" data-source="pg" data-target="pg" data-kind="note">
+    <rect x="424" y="989" width="336" height="76" rx="8" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="592" y="1021" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="328">AFTER INSERT</text>
+    <text x="592" y="1050" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="328">Create unpaid invoice.</text>
+  </g>
+  <g id="readA" data-source="ta" data-target="pg" data-kind="call">
+    <polyline points="414,1123 780,1123" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="427" y="1080" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="597" y="1107" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">Read back booking</text>
+  </g>
+  <g id="commitA" data-source="ta" data-target="pg" data-kind="call">
+    <polyline points="414,1182 780,1182" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="427" y="1139" width="340" height="36" rx="7" fill="#EAF6EF" stroke="none" stroke-width="2" />
+    <text x="597" y="1166" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="336">COMMIT</text>
+  </g>
+  <g id="free" data-source="pg" data-target="ta" data-kind="reply">
+    <polyline points="780,1241 414,1241" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="427" y="1198" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="597" y="1225" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">A releases both locks</text>
+  </g>
+  <g id="grant" data-source="pg" data-target="tb" data-kind="reply">
+    <polyline points="780,1300 1146,1300" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="793" y="1257" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="963" y="1284" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">B holds the slot lock</text>
+  </g>
+  <g id="idB" data-source="tb" data-target="pg" data-kind="call">
+    <polyline points="1146,1359 780,1359" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="793" y="1316" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="963" y="1343" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">Lock ID allocation</text>
+  </g>
+  <g id="nextB" data-source="tb" data-target="pg" data-kind="call">
+    <polyline points="1146,1418 780,1418" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="793" y="1375" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="963" y="1402" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">Read next DS number</text>
+  </g>
+  <g id="ok" data-source="ta" data-target="a" data-kind="reply">
+    <polyline points="399,1477 116,1477" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="129" y="1434" width="257" height="36" rx="7" fill="#EAF6EF" stroke="none" stroke-width="2" />
+    <text x="257" y="1461" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="253">HTTP 201 Created</text>
+  </g>
+  <g id="fnB" data-source="tb" data-target="pg" data-kind="call">
+    <polyline points="1146,1536 780,1536" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="793" y="1493" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="963" y="1520" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">fn_dat_san_bong</text>
+  </g>
+  <g id="conflict" data-source="pg" data-target="tb" data-kind="reply">
+    <polyline points="780,1595 1146,1595" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="793" y="1552" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="963" y="1579" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">Recheck finds booking A</text>
+  </g>
+  <g id="rollback" data-source="tb" data-target="pg" data-kind="call">
+    <polyline points="1146,1654 780,1654" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
+    <rect x="793" y="1611" width="340" height="36" rx="7" fill="#F1ECFF" stroke="none" stroke-width="2" />
+    <text x="963" y="1638" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F1ECFF" data-width="336">ROLLBACK</text>
+  </g>
+  <g id="rolled" data-source="pg" data-target="tb" data-kind="reply">
+    <polyline points="780,1713 1146,1713" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="793" y="1670" width="340" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
+    <text x="963" y="1697" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="336">B releases both locks</text>
+  </g>
+  <g id="reject" data-source="tb" data-target="b" data-kind="reply">
+    <polyline points="1161,1772 1444,1772" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />
+    <rect x="1174" y="1729" width="257" height="36" rx="7" fill="#F1ECFF" stroke="none" stroke-width="2" />
+    <text x="1302" y="1756" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F1ECFF" data-width="253">HTTP 409 Conflict</text>
+  </g>
+  <g id="aside-idA">
+    <rect x="1177" y="704" width="246" height="153" rx="8" fill="#F1ECFF" stroke="none" stroke-width="2" />
+    <text x="1300" y="741" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F1ECFF" data-width="236">B waits</text>
+    <text x="1300" y="772" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="236">A holds the slot lock.</text>
+    <text x="1300" y="803" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="236">B cannot allocate an ID</text>
+    <text x="1300" y="834" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="236">until it acquires the slot.</text>
+  </g>
+  <g id="aside-fnB">
+    <rect x="1177" y="1504" width="246" height="153" rx="8" fill="#F1ECFF" stroke="none" stroke-width="2" />
+    <text x="1300" y="1541" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F1ECFF" data-width="236">Conflict path</text>
+    <text x="1300" y="1572" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="236">The repository throws</text>
+    <text x="1300" y="1603" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="236">on the conflict result.</text>
+    <text x="1300" y="1634" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="236">B must roll back.</text>
+  </g>
+  <text x="35" y="1857" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1490">Two pool clients share one database. Both locks are transaction-level advisory locks. The ID lock is global.</text>
+  <text x="35" y="1897" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="1490">One active booking. One invoice. No duplicate reservation.</text>
+  <text x="35" y="1937" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1490">uq_dat_san_active_slot protects (ma_san, ngay_dat, ma_khung_gio) WHERE trang_thai_dat IS DISTINCT FROM 'Da huy'.</text>
+  <text x="35" y="1977" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1490">Here the function detects the conflict before insertion. Either request can win. Response order can vary.</text>
+</svg>
