@@ -1,0 +1,500 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2012" height="2076" viewBox="0 0 2012 2076" role="img" aria-labelledby="title description">
+  <title id="title">Physical Database Schema</title>
+  <desc id="description">Each child references one parent. An account can have at most one profile of each kind. A booking can have at most one invoice. Service lines distinguish prices.</desc>
+  <rect x="0" y="0" width="2012" height="2076" rx="0" fill="#FFFFFF" stroke="none" stroke-width="2" />
+  <rect x="0" y="0" width="2012" height="9" rx="0" fill="#073B24" stroke="none" stroke-width="2" />
+  <text x="36" y="68" font-family="Arial, sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="1940">Physical Database Schema</text>
+  <text x="36" y="114" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1940">PostgreSQL   /   public schema     •     10 business tables     /     58 columns     /     10 foreign keys</text>
+  <g id="tai_khoan" data-table="tai_khoan">
+    <rect x="746" y="160" width="520" height="260" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="748" y="162" width="516" height="56" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="760" y="199" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#EAF2FF" data-width="492">tai_khoan</text>
+    <g id="tai_khoan-ma_tai_khoan" data-column="ma_tai_khoan">
+      <text x="758" y="247" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">PK</text>
+      <text x="848" y="247" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_tai_khoan</text>
+      <text x="1074" y="247" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1254" y="247" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="tai_khoan-ten_dang_nhap" data-column="ten_dang_nhap">
+      <line x1="756" x2="1256" y1="260" y2="260" stroke="#D1DCE5" />
+      <text x="758" y="287" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">UQ</text>
+      <text x="848" y="287" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ten_dang_nhap</text>
+      <text x="1074" y="287" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(50)</text>
+      <text x="1254" y="287" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="tai_khoan-mat_khau" data-column="mat_khau">
+      <line x1="756" x2="1256" y1="300" y2="300" stroke="#D1DCE5" />
+      <text x="848" y="327" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">mat_khau</text>
+      <text x="1074" y="327" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(100)</text>
+      <text x="1254" y="327" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="tai_khoan-vai_tro" data-column="vai_tro">
+      <line x1="756" x2="1256" y1="340" y2="340" stroke="#D1DCE5" />
+      <text x="848" y="367" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">vai_tro</text>
+      <text x="1074" y="367" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1254" y="367" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="tai_khoan-trang_thai" data-column="trang_thai">
+      <line x1="756" x2="1256" y1="380" y2="380" stroke="#D1DCE5" />
+      <text x="848" y="407" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">trang_thai</text>
+      <text x="1074" y="407" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1254" y="407" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+  </g>
+  <g id="khach_hang" data-table="khach_hang">
+    <rect x="1404" y="160" width="520" height="220" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="1406" y="162" width="516" height="56" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="1418" y="199" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#EAF2FF" data-width="492">khach_hang</text>
+    <g id="khach_hang-ma_khach_hang" data-column="ma_khach_hang">
+      <text x="1416" y="247" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">PK</text>
+      <text x="1506" y="247" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_khach_hang</text>
+      <text x="1732" y="247" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1912" y="247" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="khach_hang-ho_va_ten" data-column="ho_va_ten">
+      <line x1="1414" x2="1914" y1="260" y2="260" stroke="#D1DCE5" />
+      <text x="1506" y="287" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ho_va_ten</text>
+      <text x="1732" y="287" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(100)</text>
+      <text x="1912" y="287" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="khach_hang-sdt" data-column="sdt">
+      <line x1="1414" x2="1914" y1="300" y2="300" stroke="#D1DCE5" />
+      <text x="1506" y="327" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">sdt</text>
+      <text x="1732" y="327" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(15)</text>
+      <text x="1912" y="327" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="khach_hang-ma_tai_khoan" data-column="ma_tai_khoan">
+      <line x1="1414" x2="1914" y1="340" y2="340" stroke="#D1DCE5" />
+      <text x="1416" y="367" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">FK UQ</text>
+      <text x="1506" y="367" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_tai_khoan</text>
+      <text x="1732" y="367" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1912" y="367" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+  </g>
+  <g id="chu_san" data-table="chu_san">
+    <rect x="88" y="160" width="520" height="220" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="90" y="162" width="516" height="56" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="102" y="199" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#EAF2FF" data-width="492">chu_san</text>
+    <g id="chu_san-ma_chu_san" data-column="ma_chu_san">
+      <text x="100" y="247" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">PK</text>
+      <text x="190" y="247" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_chu_san</text>
+      <text x="416" y="247" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="596" y="247" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="chu_san-ho_va_ten" data-column="ho_va_ten">
+      <line x1="98" x2="598" y1="260" y2="260" stroke="#D1DCE5" />
+      <text x="190" y="287" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ho_va_ten</text>
+      <text x="416" y="287" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(100)</text>
+      <text x="596" y="287" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="chu_san-sdt" data-column="sdt">
+      <line x1="98" x2="598" y1="300" y2="300" stroke="#D1DCE5" />
+      <text x="190" y="327" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">sdt</text>
+      <text x="416" y="327" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(15)</text>
+      <text x="596" y="327" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="chu_san-ma_tai_khoan" data-column="ma_tai_khoan">
+      <line x1="98" x2="598" y1="340" y2="340" stroke="#D1DCE5" />
+      <text x="100" y="367" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">FK UQ</text>
+      <text x="190" y="367" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_tai_khoan</text>
+      <text x="416" y="367" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="596" y="367" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+  </g>
+  <g id="san_bong" data-table="san_bong">
+    <rect x="88" y="740" width="520" height="500" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="90" y="742" width="516" height="56" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="102" y="779" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#EAF2FF" data-width="492">san_bong</text>
+    <g id="san_bong-ma_san" data-column="ma_san">
+      <text x="100" y="827" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">PK</text>
+      <text x="190" y="827" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_san</text>
+      <text x="416" y="827" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="596" y="827" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="san_bong-ten_san" data-column="ten_san">
+      <line x1="98" x2="598" y1="840" y2="840" stroke="#D1DCE5" />
+      <text x="190" y="867" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ten_san</text>
+      <text x="416" y="867" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(100)</text>
+      <text x="596" y="867" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="san_bong-dia_chi" data-column="dia_chi">
+      <line x1="98" x2="598" y1="880" y2="880" stroke="#D1DCE5" />
+      <text x="190" y="907" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">dia_chi</text>
+      <text x="416" y="907" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(200)</text>
+      <text x="596" y="907" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="san_bong-loai_san" data-column="loai_san">
+      <line x1="98" x2="598" y1="920" y2="920" stroke="#D1DCE5" />
+      <text x="190" y="947" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">loai_san</text>
+      <text x="416" y="947" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="596" y="947" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="san_bong-gia_thue" data-column="gia_thue">
+      <line x1="98" x2="598" y1="960" y2="960" stroke="#D1DCE5" />
+      <text x="190" y="987" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">gia_thue</text>
+      <text x="416" y="987" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">numeric(12,2)</text>
+      <text x="596" y="987" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="san_bong-trang_thai" data-column="trang_thai">
+      <line x1="98" x2="598" y1="1000" y2="1000" stroke="#D1DCE5" />
+      <text x="190" y="1027" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">trang_thai</text>
+      <text x="416" y="1027" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(30)</text>
+      <text x="596" y="1027" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="san_bong-ma_chu_san" data-column="ma_chu_san">
+      <line x1="98" x2="598" y1="1040" y2="1040" stroke="#D1DCE5" />
+      <text x="100" y="1067" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">FK</text>
+      <text x="190" y="1067" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_chu_san</text>
+      <text x="416" y="1067" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="596" y="1067" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="san_bong-ma_khu_vuc" data-column="ma_khu_vuc">
+      <line x1="98" x2="598" y1="1080" y2="1080" stroke="#D1DCE5" />
+      <text x="100" y="1107" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">FK</text>
+      <text x="190" y="1107" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_khu_vuc</text>
+      <text x="416" y="1107" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="596" y="1107" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="san_bong-image_url" data-column="image_url">
+      <line x1="98" x2="598" y1="1120" y2="1120" stroke="#D1DCE5" />
+      <text x="190" y="1147" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">image_url</text>
+      <text x="416" y="1147" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(300)</text>
+      <text x="596" y="1147" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="san_bong-ten_san_search" data-column="ten_san_search">
+      <line x1="98" x2="598" y1="1160" y2="1160" stroke="#D1DCE5" />
+      <text x="100" y="1187" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">G</text>
+      <text x="190" y="1187" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ten_san_search</text>
+      <text x="416" y="1187" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">text</text>
+      <text x="596" y="1187" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="san_bong-dia_chi_search" data-column="dia_chi_search">
+      <line x1="98" x2="598" y1="1200" y2="1200" stroke="#D1DCE5" />
+      <text x="100" y="1227" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">G</text>
+      <text x="190" y="1227" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">dia_chi_search</text>
+      <text x="416" y="1227" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">text</text>
+      <text x="596" y="1227" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+  </g>
+  <g id="khu_vuc" data-table="khu_vuc">
+    <rect x="88" y="1350" width="520" height="260" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="90" y="1352" width="516" height="56" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="102" y="1389" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#EAF2FF" data-width="492">khu_vuc</text>
+    <g id="khu_vuc-ma_khu_vuc" data-column="ma_khu_vuc">
+      <text x="100" y="1437" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">PK</text>
+      <text x="190" y="1437" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_khu_vuc</text>
+      <text x="416" y="1437" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="596" y="1437" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="khu_vuc-ten_khu_vuc" data-column="ten_khu_vuc">
+      <line x1="98" x2="598" y1="1450" y2="1450" stroke="#D1DCE5" />
+      <text x="190" y="1477" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ten_khu_vuc</text>
+      <text x="416" y="1477" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(100)</text>
+      <text x="596" y="1477" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="khu_vuc-quan_huyen" data-column="quan_huyen">
+      <line x1="98" x2="598" y1="1490" y2="1490" stroke="#D1DCE5" />
+      <text x="190" y="1517" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">quan_huyen</text>
+      <text x="416" y="1517" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(100)</text>
+      <text x="596" y="1517" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="khu_vuc-ten_khu_vuc_search" data-column="ten_khu_vuc_search">
+      <line x1="98" x2="598" y1="1530" y2="1530" stroke="#D1DCE5" />
+      <text x="100" y="1557" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">G</text>
+      <text x="190" y="1557" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ten_khu_vuc_search</text>
+      <text x="416" y="1557" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">text</text>
+      <text x="596" y="1557" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="khu_vuc-quan_huyen_search" data-column="quan_huyen_search">
+      <line x1="98" x2="598" y1="1570" y2="1570" stroke="#D1DCE5" />
+      <text x="100" y="1597" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">G</text>
+      <text x="190" y="1597" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">quan_huyen_search</text>
+      <text x="416" y="1597" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">text</text>
+      <text x="596" y="1597" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+  </g>
+  <g id="dat_san" data-table="dat_san">
+    <rect x="746" y="1180" width="520" height="460" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="748" y="1182" width="516" height="56" rx="7" fill="#EAF6EF" stroke="none" stroke-width="2" />
+    <text x="760" y="1219" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#EAF6EF" data-width="492">dat_san</text>
+    <g id="dat_san-ma_dat_san" data-column="ma_dat_san">
+      <text x="758" y="1267" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">PK</text>
+      <text x="848" y="1267" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_dat_san</text>
+      <text x="1074" y="1267" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1254" y="1267" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="dat_san-ngay_dat" data-column="ngay_dat">
+      <line x1="756" x2="1256" y1="1280" y2="1280" stroke="#D1DCE5" />
+      <text x="848" y="1307" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ngay_dat</text>
+      <text x="1074" y="1307" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">date</text>
+      <text x="1254" y="1307" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="dat_san-trang_thai_dat" data-column="trang_thai_dat">
+      <line x1="756" x2="1256" y1="1320" y2="1320" stroke="#D1DCE5" />
+      <text x="848" y="1347" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">trang_thai_dat</text>
+      <text x="1074" y="1347" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(30)</text>
+      <text x="1254" y="1347" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="dat_san-tien_san" data-column="tien_san">
+      <line x1="756" x2="1256" y1="1360" y2="1360" stroke="#D1DCE5" />
+      <text x="848" y="1387" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">tien_san</text>
+      <text x="1074" y="1387" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">numeric(12,2)</text>
+      <text x="1254" y="1387" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="dat_san-ma_san" data-column="ma_san">
+      <line x1="756" x2="1256" y1="1400" y2="1400" stroke="#D1DCE5" />
+      <text x="758" y="1427" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">FK</text>
+      <text x="848" y="1427" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_san</text>
+      <text x="1074" y="1427" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1254" y="1427" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="dat_san-ma_khach_hang" data-column="ma_khach_hang">
+      <line x1="756" x2="1256" y1="1440" y2="1440" stroke="#D1DCE5" />
+      <text x="758" y="1467" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">FK</text>
+      <text x="848" y="1467" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_khach_hang</text>
+      <text x="1074" y="1467" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1254" y="1467" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="dat_san-ma_khung_gio" data-column="ma_khung_gio">
+      <line x1="756" x2="1256" y1="1480" y2="1480" stroke="#D1DCE5" />
+      <text x="758" y="1507" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">FK</text>
+      <text x="848" y="1507" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_khung_gio</text>
+      <text x="1074" y="1507" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1254" y="1507" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="dat_san-thoi_diem_tao" data-column="thoi_diem_tao">
+      <line x1="756" x2="1256" y1="1520" y2="1520" stroke="#D1DCE5" />
+      <text x="848" y="1547" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">thoi_diem_tao</text>
+      <text x="1074" y="1547" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">timestamptz</text>
+      <text x="1254" y="1547" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="dat_san-thoi_diem_xac_nhan" data-column="thoi_diem_xac_nhan">
+      <line x1="756" x2="1256" y1="1560" y2="1560" stroke="#D1DCE5" />
+      <text x="848" y="1587" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">thoi_diem_xac_nhan</text>
+      <text x="1074" y="1587" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">timestamptz</text>
+      <text x="1254" y="1587" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="dat_san-thoi_diem_huy" data-column="thoi_diem_huy">
+      <line x1="756" x2="1256" y1="1600" y2="1600" stroke="#D1DCE5" />
+      <text x="848" y="1627" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">thoi_diem_huy</text>
+      <text x="1074" y="1627" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">timestamptz</text>
+      <text x="1254" y="1627" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+  </g>
+  <g id="khung_gio" data-table="khung_gio">
+    <rect x="1404" y="1460" width="520" height="220" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="1406" y="1462" width="516" height="56" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="1418" y="1499" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#EAF2FF" data-width="492">khung_gio</text>
+    <g id="khung_gio-ma_khung_gio" data-column="ma_khung_gio">
+      <text x="1416" y="1547" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">PK</text>
+      <text x="1506" y="1547" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_khung_gio</text>
+      <text x="1732" y="1547" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1912" y="1547" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="khung_gio-gio_bat_dau" data-column="gio_bat_dau">
+      <line x1="1414" x2="1914" y1="1560" y2="1560" stroke="#D1DCE5" />
+      <text x="1506" y="1587" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">gio_bat_dau</text>
+      <text x="1732" y="1587" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">time</text>
+      <text x="1912" y="1587" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="khung_gio-gio_ket_thuc" data-column="gio_ket_thuc">
+      <line x1="1414" x2="1914" y1="1600" y2="1600" stroke="#D1DCE5" />
+      <text x="1506" y="1627" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">gio_ket_thuc</text>
+      <text x="1732" y="1627" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">time</text>
+      <text x="1912" y="1627" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="khung_gio-la_gio_diem" data-column="la_gio_diem">
+      <line x1="1414" x2="1914" y1="1640" y2="1640" stroke="#D1DCE5" />
+      <text x="1506" y="1667" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">la_gio_diem</text>
+      <text x="1732" y="1667" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">boolean</text>
+      <text x="1912" y="1667" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+  </g>
+  <g id="dich_vu" data-table="dich_vu">
+    <rect x="1404" y="506" width="520" height="180" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="1406" y="508" width="516" height="56" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="1418" y="545" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#EAF2FF" data-width="492">dich_vu</text>
+    <g id="dich_vu-ma_dich_vu" data-column="ma_dich_vu">
+      <text x="1416" y="593" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">PK</text>
+      <text x="1506" y="593" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_dich_vu</text>
+      <text x="1732" y="593" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1912" y="593" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="dich_vu-ten_dv" data-column="ten_dv">
+      <line x1="1414" x2="1914" y1="606" y2="606" stroke="#D1DCE5" />
+      <text x="1506" y="633" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ten_dv</text>
+      <text x="1732" y="633" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(100)</text>
+      <text x="1912" y="633" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="dich_vu-don_gia" data-column="don_gia">
+      <line x1="1414" x2="1914" y1="646" y2="646" stroke="#D1DCE5" />
+      <text x="1506" y="673" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">don_gia</text>
+      <text x="1732" y="673" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">numeric(12,2)</text>
+      <text x="1912" y="673" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+  </g>
+  <g id="chi_tiet_dich_vu" data-table="chi_tiet_dich_vu">
+    <rect x="746" y="466" width="520" height="260" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="748" y="468" width="516" height="56" rx="7" fill="#F1ECFF" stroke="none" stroke-width="2" />
+    <text x="760" y="505" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#F1ECFF" data-width="492">chi_tiet_dich_vu</text>
+    <g id="chi_tiet_dich_vu-ma_dat_san" data-column="ma_dat_san">
+      <text x="758" y="553" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">PK1 FK</text>
+      <text x="848" y="553" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_dat_san</text>
+      <text x="1074" y="553" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1254" y="553" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="chi_tiet_dich_vu-ma_dich_vu" data-column="ma_dich_vu">
+      <line x1="756" x2="1256" y1="566" y2="566" stroke="#D1DCE5" />
+      <text x="758" y="593" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">PK2 FK</text>
+      <text x="848" y="593" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_dich_vu</text>
+      <text x="1074" y="593" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1254" y="593" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="chi_tiet_dich_vu-so_luong" data-column="so_luong">
+      <line x1="756" x2="1256" y1="606" y2="606" stroke="#D1DCE5" />
+      <text x="848" y="633" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">so_luong</text>
+      <text x="1074" y="633" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">integer</text>
+      <text x="1254" y="633" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="chi_tiet_dich_vu-don_gia" data-column="don_gia">
+      <line x1="756" x2="1256" y1="646" y2="646" stroke="#D1DCE5" />
+      <text x="758" y="673" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">PK3</text>
+      <text x="848" y="673" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">don_gia</text>
+      <text x="1074" y="673" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">numeric(12,2)</text>
+      <text x="1254" y="673" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="chi_tiet_dich_vu-thanh_tien" data-column="thanh_tien">
+      <line x1="756" x2="1256" y1="686" y2="686" stroke="#D1DCE5" />
+      <text x="848" y="713" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">thanh_tien</text>
+      <text x="1074" y="713" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">numeric(12,2)</text>
+      <text x="1254" y="713" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+  </g>
+  <g id="thanh_toan" data-table="thanh_toan">
+    <rect x="746" y="778" width="520" height="340" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="748" y="780" width="516" height="56" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="760" y="817" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#EAF2FF" data-width="492">thanh_toan</text>
+    <g id="thanh_toan-ma_thanh_toan" data-column="ma_thanh_toan">
+      <text x="758" y="865" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">PK</text>
+      <text x="848" y="865" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_thanh_toan</text>
+      <text x="1074" y="865" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1254" y="865" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="thanh_toan-tong_tien_san" data-column="tong_tien_san">
+      <line x1="756" x2="1256" y1="878" y2="878" stroke="#D1DCE5" />
+      <text x="848" y="905" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">tong_tien_san</text>
+      <text x="1074" y="905" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">numeric(12,2)</text>
+      <text x="1254" y="905" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="thanh_toan-tong_tien_dich_vu" data-column="tong_tien_dich_vu">
+      <line x1="756" x2="1256" y1="918" y2="918" stroke="#D1DCE5" />
+      <text x="848" y="945" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">tong_tien_dich_vu</text>
+      <text x="1074" y="945" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">numeric(12,2)</text>
+      <text x="1254" y="945" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="thanh_toan-tong_tien" data-column="tong_tien">
+      <line x1="756" x2="1256" y1="958" y2="958" stroke="#D1DCE5" />
+      <text x="848" y="985" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">tong_tien</text>
+      <text x="1074" y="985" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">numeric(12,2)</text>
+      <text x="1254" y="985" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="thanh_toan-trang_thai_thanh_toan" data-column="trang_thai_thanh_toan">
+      <line x1="756" x2="1256" y1="998" y2="998" stroke="#D1DCE5" />
+      <text x="848" y="1025" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">trang_thai_thanh_toan</text>
+      <text x="1074" y="1025" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(30)</text>
+      <text x="1254" y="1025" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+    <g id="thanh_toan-ma_dat_san" data-column="ma_dat_san">
+      <line x1="756" x2="1256" y1="1038" y2="1038" stroke="#D1DCE5" />
+      <text x="758" y="1065" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="82">FK UQ</text>
+      <text x="848" y="1065" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">ma_dat_san</text>
+      <text x="1074" y="1065" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">varchar(20)</text>
+      <text x="1254" y="1065" font-family="Arial, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="36">NN</text>
+    </g>
+    <g id="thanh_toan-thoi_diem_thanh_toan" data-column="thoi_diem_thanh_toan">
+      <line x1="756" x2="1256" y1="1078" y2="1078" stroke="#D1DCE5" />
+      <text x="848" y="1105" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="222">thoi_diem_thanh_toan</text>
+      <text x="1074" y="1105" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="132">timestamptz</text>
+      <text x="1254" y="1105" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#405467" data-bg="#FFFFFF" data-width="36">–</text>
+    </g>
+  </g>
+  <g id="chi_tiet_dich_vu-via-ma_dat_san" data-parent="dat_san" data-child="chi_tiet_dich_vu" data-pk="ma_dat_san" data-fk="ma_dat_san">
+    <polyline points="746,1260 668,1260 668,546 746,546" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="738" y="1251" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="738" y="537" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="chi_tiet_dich_vu-via-ma_dich_vu" data-parent="dich_vu" data-child="chi_tiet_dich_vu" data-pk="ma_dich_vu" data-fk="ma_dich_vu">
+    <polyline points="1404,586 1266,586" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="1396" y="577" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="1274" y="577" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="chu_san-via-ma_tai_khoan" data-parent="tai_khoan" data-child="chu_san" data-pk="ma_tai_khoan" data-fk="ma_tai_khoan">
+    <polyline points="746,240 680,240 680,360 608,360" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="738" y="231" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="616" y="351" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..1</text>
+  </g>
+  <g id="dat_san-via-ma_khach_hang" data-parent="khach_hang" data-child="dat_san" data-pk="ma_khach_hang" data-fk="ma_khach_hang">
+    <polyline points="1924,240 1996,240 1996,1290 1350,1290 1350,1460 1266,1460" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="1932" y="231" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="1274" y="1451" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="dat_san-via-ma_khung_gio" data-parent="khung_gio" data-child="dat_san" data-pk="ma_khung_gio" data-fk="ma_khung_gio">
+    <polyline points="1404,1540 1340,1540 1340,1500 1266,1500" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="1396" y="1531" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="1274" y="1491" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="dat_san-via-ma_san" data-parent="san_bong" data-child="dat_san" data-pk="ma_san" data-fk="ma_san">
+    <polyline points="608,820 638,820 638,1420 746,1420" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="616" y="811" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="738" y="1411" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="khach_hang-via-ma_tai_khoan" data-parent="tai_khoan" data-child="khach_hang" data-pk="ma_tai_khoan" data-fk="ma_tai_khoan">
+    <polyline points="1266,240 1320,240 1320,360 1404,360" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="1274" y="231" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="1396" y="351" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..1</text>
+  </g>
+  <g id="san_bong-via-ma_chu_san" data-parent="chu_san" data-child="san_bong" data-pk="ma_chu_san" data-fk="ma_chu_san">
+    <polyline points="88,240 22,240 22,1060 88,1060" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="80" y="231" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="80" y="1051" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="san_bong-via-ma_khu_vuc" data-parent="khu_vuc" data-child="san_bong" data-pk="ma_khu_vuc" data-fk="ma_khu_vuc">
+    <polyline points="88,1430 22,1430 22,1100 88,1100" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="80" y="1421" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="80" y="1091" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="thanh_toan-via-ma_dat_san" data-parent="dat_san" data-child="thanh_toan" data-pk="ma_dat_san" data-fk="ma_dat_san">
+    <polyline points="1266,1260 1338,1260 1338,1058 1266,1058" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="1274" y="1251" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="1274" y="1049" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..1</text>
+  </g>
+  <g id="note-88-470">
+    <text x="88" y="470" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="520">Account profiles</text>
+    <text x="88" y="503" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="520">Each profile requires an account.</text>
+    <text x="88" y="536" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="520">Each account can have at most one</text>
+    <text x="88" y="569" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="520">profile of each kind. Admin is a role.</text>
+  </g>
+  <g id="note-1404-808">
+    <text x="1404" y="808" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="520">Price history</text>
+    <text x="1404" y="841" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="520">The service line key includes don_gia.</text>
+    <text x="1404" y="874" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="520">Changing the catalog price does not</text>
+    <text x="1404" y="907" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="520">merge lines at different prices.</text>
+  </g>
+  <g id="note-1404-1000">
+    <text x="1404" y="1000" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="520">Invoice creation</text>
+    <text x="1404" y="1033" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="520">An insert trigger creates an unpaid</text>
+    <text x="1404" y="1066" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="520">invoice. A unique foreign key limits</text>
+    <text x="1404" y="1099" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="520">each booking to one invoice.</text>
+  </g>
+  <g id="note-88-1810">
+    <text x="88" y="1810" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="1840">Keys and participation</text>
+    <text x="88" y="1843" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1840">PK   Primary key (in key order)   /   FK   Foreign key   /   UQ   Unique constraint   /   NN   Not null   /   –   Nullable   /   G   Stored generated column</text>
+    <text x="88" y="1876" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1840">Each end counts rows per opposite row.     1   Exactly one   /   0..1   Zero or one   /   0..N   Zero or more</text>
+  </g>
+  <g id="note-88-1960">
+    <text x="88" y="1960" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="1840">Selected integrity rules   /   16 CHECK constraints and 21 indexes in total</text>
+    <text x="88" y="1993" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1840">uq_dat_san_active_slot   •   Partial unique index on (ma_san, ngay_dat, ma_khung_gio) WHERE trang_thai_dat IS DISTINCT FROM 'Da huy'</text>
+    <text x="88" y="2026" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1840">A NULL status still reserves the slot. Cancelled bookings are excluded from this index.</text>
+  </g>
+</svg>

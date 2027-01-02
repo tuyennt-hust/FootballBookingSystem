@@ -1,0 +1,148 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1682" height="1032" viewBox="0 0 1682 1032" role="img" aria-labelledby="title description">
+  <title id="title">Logical Data Model</title>
+  <desc id="description">Each child references one parent. An account can have at most one profile of each kind. A booking can have at most one invoice. Service lines distinguish prices.</desc>
+  <rect x="0" y="0" width="1682" height="1032" rx="0" fill="#FFFFFF" stroke="none" stroke-width="2" />
+  <rect x="0" y="0" width="1682" height="9" rx="0" fill="#073B24" stroke="none" stroke-width="2" />
+  <text x="36" y="68" font-family="Arial, sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="1610">Logical Data Model</text>
+  <text x="36" y="114" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1610">Customers book a pitch for a date and time slot. Each service line retains the price charged.</text>
+  <g id="tai_khoan" data-table="tai_khoan">
+    <rect x="468" y="160" width="310" height="184" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="470" y="162" width="306" height="84" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="623" y="196" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="292">Account</text>
+    <text x="623" y="229" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="292">tai_khoan</text>
+    <text x="623" y="282" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="292">Account ID</text>
+    <text x="623" y="318" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="292">Username and role</text>
+  </g>
+  <g id="khach_hang" data-table="khach_hang">
+    <rect x="904" y="160" width="310" height="184" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="906" y="162" width="306" height="84" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="1059" y="196" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="292">Customer</text>
+    <text x="1059" y="229" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="292">khach_hang</text>
+    <text x="1059" y="282" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="292">Customer ID</text>
+    <text x="1059" y="318" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="292">Name and phone</text>
+  </g>
+  <g id="chu_san" data-table="chu_san">
+    <rect x="32" y="160" width="310" height="184" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="34" y="162" width="306" height="84" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="187" y="196" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="292">Pitch Owner</text>
+    <text x="187" y="229" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="292">chu_san</text>
+    <text x="187" y="282" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="292">Owner ID</text>
+    <text x="187" y="318" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="292">Name and phone</text>
+  </g>
+  <g id="san_bong" data-table="san_bong">
+    <rect x="468" y="480" width="310" height="184" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="470" y="482" width="306" height="84" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="623" y="516" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="292">Football Pitch</text>
+    <text x="623" y="549" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="292">san_bong</text>
+    <text x="623" y="602" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="292">Pitch ID</text>
+    <text x="623" y="638" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="292">Type and rental rate</text>
+  </g>
+  <g id="khu_vuc" data-table="khu_vuc">
+    <rect x="32" y="480" width="310" height="184" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="34" y="482" width="306" height="84" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="187" y="516" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="292">Area</text>
+    <text x="187" y="549" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="292">khu_vuc</text>
+    <text x="187" y="602" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="292">Area ID</text>
+    <text x="187" y="638" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="292">Name and district</text>
+  </g>
+  <g id="dat_san" data-table="dat_san">
+    <rect x="904" y="480" width="310" height="184" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="906" y="482" width="306" height="84" rx="7" fill="#EAF6EF" stroke="none" stroke-width="2" />
+    <text x="1059" y="516" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="292">Booking</text>
+    <text x="1059" y="549" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF6EF" data-width="292">dat_san</text>
+    <text x="1059" y="602" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="292">Booking ID</text>
+    <text x="1059" y="638" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="292">Date, status and charge</text>
+  </g>
+  <g id="khung_gio" data-table="khung_gio">
+    <rect x="904" y="800" width="310" height="184" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="906" y="802" width="306" height="84" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="1059" y="836" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="292">Time Slot</text>
+    <text x="1059" y="869" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="292">khung_gio</text>
+    <text x="1059" y="922" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="292">Slot ID</text>
+    <text x="1059" y="958" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="292">Start and end time</text>
+  </g>
+  <g id="dich_vu" data-table="dich_vu">
+    <rect x="1340" y="800" width="310" height="184" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="1342" y="802" width="306" height="84" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="1495" y="836" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="292">Service</text>
+    <text x="1495" y="869" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="292">dich_vu</text>
+    <text x="1495" y="922" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="292">Service ID</text>
+    <text x="1495" y="958" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="292">Current unit price</text>
+  </g>
+  <g id="chi_tiet_dich_vu" data-table="chi_tiet_dich_vu">
+    <rect x="1340" y="480" width="310" height="184" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="1342" y="482" width="306" height="84" rx="7" fill="#F1ECFF" stroke="none" stroke-width="2" />
+    <text x="1495" y="516" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F1ECFF" data-width="292">Service Line</text>
+    <text x="1495" y="549" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="292">chi_tiet_dich_vu</text>
+    <text x="1495" y="602" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="292">Booking + service IDs</text>
+    <text x="1495" y="638" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="292">+ recorded unit price</text>
+  </g>
+  <g id="thanh_toan" data-table="thanh_toan">
+    <rect x="1340" y="160" width="310" height="184" rx="9" fill="white" stroke="#405467" stroke-width="2" />
+    <rect x="1342" y="162" width="306" height="84" rx="7" fill="#EAF2FF" stroke="none" stroke-width="2" />
+    <text x="1495" y="196" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="292">Invoice</text>
+    <text x="1495" y="229" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="292">thanh_toan</text>
+    <text x="1495" y="282" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="292">Invoice ID</text>
+    <text x="1495" y="318" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="292">Total and payment status</text>
+  </g>
+  <g id="chi_tiet_dich_vu-via-ma_dat_san" data-parent="dat_san" data-child="chi_tiet_dich_vu" data-pk="ma_dat_san" data-fk="ma_dat_san">
+    <polyline points="1214,572 1340,572" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="1222" y="563" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="1332" y="563" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="chi_tiet_dich_vu-via-ma_dich_vu" data-parent="dich_vu" data-child="chi_tiet_dich_vu" data-pk="ma_dich_vu" data-fk="ma_dich_vu">
+    <polyline points="1495,800 1495,664" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="1505" y="786" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="1505" y="694" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="chu_san-via-ma_tai_khoan" data-parent="tai_khoan" data-child="chu_san" data-pk="ma_tai_khoan" data-fk="ma_tai_khoan">
+    <polyline points="468,252 342,252" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="460" y="243" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="350" y="243" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..1</text>
+  </g>
+  <g id="dat_san-via-ma_khach_hang" data-parent="khach_hang" data-child="dat_san" data-pk="ma_khach_hang" data-fk="ma_khach_hang">
+    <polyline points="999,344 999,480" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="1009" y="374" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="1009" y="466" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="dat_san-via-ma_khung_gio" data-parent="khung_gio" data-child="dat_san" data-pk="ma_khung_gio" data-fk="ma_khung_gio">
+    <polyline points="1059,800 1059,664" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="1069" y="786" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="1069" y="694" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="dat_san-via-ma_san" data-parent="san_bong" data-child="dat_san" data-pk="ma_san" data-fk="ma_san">
+    <polyline points="778,572 904,572" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="786" y="563" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="896" y="563" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="khach_hang-via-ma_tai_khoan" data-parent="tai_khoan" data-child="khach_hang" data-pk="ma_tai_khoan" data-fk="ma_tai_khoan">
+    <polyline points="778,252 904,252" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="786" y="243" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="896" y="243" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..1</text>
+  </g>
+  <g id="san_bong-via-ma_chu_san" data-parent="chu_san" data-child="san_bong" data-pk="ma_chu_san" data-fk="ma_chu_san">
+    <polyline points="187,344 187,412 623,412 623,480" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="197" y="374" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="633" y="466" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="san_bong-via-ma_khu_vuc" data-parent="khu_vuc" data-child="san_bong" data-pk="ma_khu_vuc" data-fk="ma_khu_vuc">
+    <polyline points="342,572 468,572" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="350" y="563" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="460" y="563" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="end" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..N</text>
+  </g>
+  <g id="thanh_toan-via-ma_dat_san" data-parent="dat_san" data-child="thanh_toan" data-pk="ma_dat_san" data-fk="ma_dat_san">
+    <polyline points="1149,480 1149,412 1495,412 1495,344" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" />
+    <text x="1159" y="466" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">1</text>
+    <text x="1505" y="374" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="56">0..1</text>
+  </g>
+  <g id="note-36-816">
+    <text x="36" y="816" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="780">Reading relationships</text>
+    <text x="36" y="849" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="780">Each end counts records for one record at the opposite end.</text>
+    <text x="36" y="882" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="780">1   Exactly one     /     0..1   Zero or one     /     0..N   Zero or more</text>
+  </g>
+  <g id="note-36-946">
+    <text x="36" y="946" font-family="Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="810">Service line identity</text>
+    <text x="36" y="979" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="810">Booking ID, service ID and recorded unit price form one key.</text>
+  </g>
+</svg>
