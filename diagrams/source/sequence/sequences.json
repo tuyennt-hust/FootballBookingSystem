@@ -1,0 +1,476 @@
+{
+  "booking-request-sequence": {
+    "title": "Booking Request Sequence",
+    "subtitle": "Successful JSON request   /   One customer, one available pitch and one future time slot",
+    "lanes": {
+      "user": "Customer",
+      "api": "Express / Controller",
+      "svc": "Booking Service",
+      "repo": "Booking Repository",
+      "pg": "PostgreSQL"
+    },
+    "events": [
+      [
+        "post",
+        "user",
+        "api",
+        "call",
+        "POST /api/bookings"
+      ],
+      [
+        "auth",
+        "api",
+        "api",
+        "note",
+        "Load session and|check CSRF token.|Verify customer role."
+      ],
+      [
+        "service",
+        "api",
+        "svc",
+        "call",
+        "createBooking"
+      ],
+      [
+        "select",
+        "svc",
+        "pg",
+        "call",
+        "Check pitch, date and slot availability"
+      ],
+      [
+        "open",
+        "pg",
+        "svc",
+        "reply",
+        "Available   /   no reservation yet"
+      ],
+      [
+        "write",
+        "svc",
+        "repo",
+        "call",
+        "createBooking"
+      ],
+      [
+        "client",
+        "repo",
+        "repo",
+        "note",
+        "Check out one client|via withTransaction"
+      ],
+      [
+        "begin",
+        "repo",
+        "pg",
+        "call",
+        "BEGIN"
+      ],
+      [
+        "slot",
+        "repo",
+        "pg",
+        "call",
+        "Lock slot"
+      ],
+      [
+        "global",
+        "repo",
+        "pg",
+        "call",
+        "Lock ID allocation"
+      ],
+      [
+        "allocate",
+        "repo",
+        "pg",
+        "call",
+        "Read next DS number"
+      ],
+      [
+        "invoke",
+        "repo",
+        "pg",
+        "call",
+        "fn_dat_san_bong"
+      ],
+      [
+        "check",
+        "pg",
+        "pg",
+        "note",
+        "Recheck customer, pitch,|owner and slot availability."
+      ],
+      [
+        "insert",
+        "pg",
+        "pg",
+        "note",
+        "BEFORE INSERT|Check overlap and price.|Insert pending booking."
+      ],
+      [
+        "invoice",
+        "pg",
+        "pg",
+        "note",
+        "AFTER INSERT|tg_tao_hoa_don creates|the unpaid invoice."
+      ],
+      [
+        "result",
+        "pg",
+        "repo",
+        "reply",
+        "Dat san thanh cong"
+      ],
+      [
+        "read",
+        "repo",
+        "pg",
+        "call",
+        "Read own booking"
+      ],
+      [
+        "row",
+        "pg",
+        "repo",
+        "reply",
+        "Booking details"
+      ],
+      [
+        "commit",
+        "repo",
+        "pg",
+        "call",
+        "COMMIT"
+      ],
+      [
+        "committed",
+        "pg",
+        "repo",
+        "reply",
+        "Locks released"
+      ],
+      [
+        "release",
+        "repo",
+        "repo",
+        "note",
+        "Release client to pool"
+      ],
+      [
+        "record",
+        "repo",
+        "svc",
+        "reply",
+        "Booking record"
+      ],
+      [
+        "mapped",
+        "svc",
+        "api",
+        "reply",
+        "Mapped booking"
+      ],
+      [
+        "success",
+        "api",
+        "user",
+        "reply",
+        "HTTP 201 Created"
+      ]
+    ],
+    "bars": [
+      [
+        "api",
+        "post",
+        "success",
+        "request"
+      ],
+      [
+        "svc",
+        "service",
+        "mapped",
+        "request"
+      ],
+      [
+        "repo",
+        "write",
+        "record",
+        "request"
+      ],
+      [
+        "repo",
+        "begin",
+        "committed",
+        "transaction"
+      ]
+    ],
+    "notes": [
+      "Both advisory locks last until transaction end. The slot key combines pitch, date and time slot.",
+      "One active booking   /   One unpaid invoice   /   Slot occupied",
+      "Cho xac nhan   •   Chua thanh toan   •   Initial total = pitch charge, with no service charges."
+    ],
+    "asides": [
+      [
+        "begin",
+        "api",
+        "Transaction scope",
+        "One checked-out client",
+        "runs every SQL step",
+        "from BEGIN to COMMIT."
+      ],
+      [
+        "invoke",
+        "api",
+        "Slot protection",
+        "The slot lock comes first.",
+        "The shared ID lock then",
+        "protects MAX + 1."
+      ],
+      [
+        "read",
+        "api",
+        "Atomic write",
+        "If a trigger fails,",
+        "both writes roll back."
+      ]
+    ]
+  },
+  "concurrent-booking-prevention": {
+    "title": "Concurrent Booking Prevention",
+    "subtitle": "One possible order   /   Both customers see the same free pitch, date and slot. Availability does not reserve it.",
+    "lanes": {
+      "a": "Customer A",
+      "ta": "Express A / Tx A",
+      "pg": "PostgreSQL",
+      "tb": "Express B / Tx B",
+      "b": "Customer B"
+    },
+    "events": [
+      [
+        "postA",
+        "a",
+        "ta",
+        "call",
+        "POST /api/bookings"
+      ],
+      [
+        "beginA",
+        "ta",
+        "pg",
+        "call",
+        "BEGIN"
+      ],
+      [
+        "slotA",
+        "ta",
+        "pg",
+        "call",
+        "Request slot lock"
+      ],
+      [
+        "held",
+        "pg",
+        "ta",
+        "reply",
+        "A holds the slot lock"
+      ],
+      [
+        "postB",
+        "b",
+        "tb",
+        "call",
+        "POST /api/bookings"
+      ],
+      [
+        "beginB",
+        "tb",
+        "pg",
+        "call",
+        "BEGIN"
+      ],
+      [
+        "slotB",
+        "tb",
+        "pg",
+        "call",
+        "Request same slot lock"
+      ],
+      [
+        "idA",
+        "ta",
+        "pg",
+        "call",
+        "Lock ID allocation"
+      ],
+      [
+        "nextA",
+        "ta",
+        "pg",
+        "call",
+        "Read next DS number"
+      ],
+      [
+        "fnA",
+        "ta",
+        "pg",
+        "call",
+        "fn_dat_san_bong"
+      ],
+      [
+        "insertA",
+        "pg",
+        "pg",
+        "note",
+        "Recheck slot and price pitch.|Insert pending booking."
+      ],
+      [
+        "invoiceA",
+        "pg",
+        "pg",
+        "note",
+        "AFTER INSERT|Create unpaid invoice."
+      ],
+      [
+        "readA",
+        "ta",
+        "pg",
+        "call",
+        "Read back booking"
+      ],
+      [
+        "commitA",
+        "ta",
+        "pg",
+        "call",
+        "COMMIT"
+      ],
+      [
+        "free",
+        "pg",
+        "ta",
+        "reply",
+        "A releases both locks"
+      ],
+      [
+        "grant",
+        "pg",
+        "tb",
+        "reply",
+        "B holds the slot lock"
+      ],
+      [
+        "idB",
+        "tb",
+        "pg",
+        "call",
+        "Lock ID allocation"
+      ],
+      [
+        "nextB",
+        "tb",
+        "pg",
+        "call",
+        "Read next DS number"
+      ],
+      [
+        "ok",
+        "ta",
+        "a",
+        "reply",
+        "HTTP 201 Created"
+      ],
+      [
+        "fnB",
+        "tb",
+        "pg",
+        "call",
+        "fn_dat_san_bong"
+      ],
+      [
+        "conflict",
+        "pg",
+        "tb",
+        "reply",
+        "Recheck finds booking A"
+      ],
+      [
+        "rollback",
+        "tb",
+        "pg",
+        "call",
+        "ROLLBACK"
+      ],
+      [
+        "rolled",
+        "pg",
+        "tb",
+        "reply",
+        "B releases both locks"
+      ],
+      [
+        "reject",
+        "tb",
+        "b",
+        "reply",
+        "HTTP 409 Conflict"
+      ]
+    ],
+    "bars": [
+      [
+        "ta",
+        "postA",
+        "ok",
+        "request"
+      ],
+      [
+        "tb",
+        "postB",
+        "reject",
+        "request"
+      ],
+      [
+        "ta",
+        "beginA",
+        "free",
+        "transaction"
+      ],
+      [
+        "tb",
+        "beginB",
+        "rolled",
+        "transaction"
+      ],
+      [
+        "tb",
+        "slotB",
+        "grant",
+        "wait"
+      ]
+    ],
+    "notes": [
+      "Two pool clients share one database. Both locks are transaction-level advisory locks. The ID lock is global.",
+      "One active booking. One invoice. No duplicate reservation.",
+      "uq_dat_san_active_slot protects (ma_san, ngay_dat, ma_khung_gio) WHERE trang_thai_dat IS DISTINCT FROM 'Da huy'.",
+      "Here the function detects the conflict before insertion. Either request can win. Response order can vary."
+    ],
+    "asides": [
+      [
+        "idA",
+        "tb",
+        "B waits",
+        "A holds the slot lock.",
+        "B cannot allocate an ID",
+        "until it acquires the slot."
+      ],
+      [
+        "fnB",
+        "tb",
+        "Conflict path",
+        "The repository throws",
+        "on the conflict result.",
+        "B must roll back."
+      ]
+    ]
+  }
+}
