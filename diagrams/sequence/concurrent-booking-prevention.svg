@@ -15,6 +15,7 @@
   <text x="34" y="64" font-family="Arial, sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="1492">Concurrent Booking Prevention</text>
   <text x="35" y="108" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1490">One possible order   /   Both customers see the same free pitch, date and slot. Availability does not reserve it.</text>
   <text x="35" y="153" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#405467" data-bg="#FFFFFF" data-width="1490">Solid arrow   /   call       Dashed arrow   /   return       Thin bar   /   request work       Wide bar   /   transaction</text>
+  <text x="1190" y="153" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#073B24" data-bg="#FFFFFF" data-width="340">Dotted bar   /   lock wait</text>
   <g id="lane-a" data-lane="a">
     <rect x="11" y="184" width="210" height="66" rx="9" fill="#F5F7FA" stroke="#405467" stroke-width="2" />
     <text x="116" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F5F7FA" data-width="194">Customer A</text>
@@ -22,7 +23,7 @@
   </g>
   <g id="lane-ta" data-lane="ta">
     <rect x="271" y="184" width="266" height="66" rx="9" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
-    <text x="404" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="250">Express A / Tx A</text>
+    <text x="404" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="250">Request A / Tx A</text>
     <line x1="404" x2="404" y1="250" y2="1815" stroke="#697D8B" stroke-width="2" stroke-dasharray="8 7" />
   </g>
   <g id="lane-pg" data-lane="pg">
@@ -32,7 +33,7 @@
   </g>
   <g id="lane-tb" data-lane="tb">
     <rect x="1023" y="184" width="266" height="66" rx="9" fill="#EAF6EF" stroke="#405467" stroke-width="2" />
-    <text x="1156" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="250">Express B / Tx B</text>
+    <text x="1156" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF6EF" data-width="250">Request B / Tx B</text>
     <line x1="1156" x2="1156" y1="250" y2="1815" stroke="#697D8B" stroke-width="2" stroke-dasharray="8 7" />
   </g>
   <g id="lane-b" data-lane="b">
@@ -54,7 +55,7 @@
   </g>
   <g id="wait-tb" data-kind="wait" data-lane-id="tb">
     <rect x="1146" y="677" width="20" height="623" rx="0" fill="white" stroke="#405467" stroke-width="2" />
-    <line x1="1156" x2="1156" y1="681" y2="1296" stroke="#405467" stroke-width="4" stroke-dasharray="6 7" />
+    <line x1="1156" x2="1156" y1="681" y2="1296" stroke="#92400E" stroke-width="4" stroke-dasharray="6 7" />
   </g>
   <g id="postA" data-source="a" data-target="ta" data-kind="call">
     <polyline points="116,323 399,323" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
@@ -108,7 +109,7 @@
   </g>
   <g id="insertA" data-source="pg" data-target="pg" data-kind="note">
     <rect x="424" y="884" width="336" height="76" rx="8" fill="#EAF2FF" stroke="none" stroke-width="2" />
-    <text x="592" y="916" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="328">Recheck slot and price pitch.</text>
+    <text x="592" y="916" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#EAF2FF" data-width="328">Check slot and pitch fee.</text>
     <text x="592" y="945" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF2FF" data-width="328">Insert pending booking.</text>
   </g>
   <g id="invoiceA" data-source="pg" data-target="pg" data-kind="note">

@@ -36,7 +36,7 @@
         "svc",
         "pg",
         "call",
-        "Check pitch, date and slot availability"
+        "Check availability via Pitch Repository"
       ],
       [
         "open",
@@ -241,9 +241,9 @@
     "subtitle": "One possible order   /   Both customers see the same free pitch, date and slot. Availability does not reserve it.",
     "lanes": {
       "a": "Customer A",
-      "ta": "Express A / Tx A",
+      "ta": "Request A / Tx A",
       "pg": "PostgreSQL",
-      "tb": "Express B / Tx B",
+      "tb": "Request B / Tx B",
       "b": "Customer B"
     },
     "events": [
@@ -322,7 +322,7 @@
         "pg",
         "pg",
         "note",
-        "Recheck slot and price pitch.|Insert pending booking."
+        "Check slot and pitch fee.|Insert pending booking."
       ],
       [
         "invoiceA",

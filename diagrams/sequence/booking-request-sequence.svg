@@ -71,7 +71,7 @@
   <g id="select" data-source="svc" data-target="pg" data-kind="call">
     <polyline points="723,575 1415,575" stroke="#405467" stroke-width="3" stroke-dasharray="none" marker-end="url(#call)" fill="none" data-kind="edge" />
     <rect x="736" y="532" width="666" height="36" rx="7" fill="white" stroke="none" stroke-width="2" />
-    <text x="1069" y="559" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="662">Check pitch, date and slot availability</text>
+    <text x="1069" y="559" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="white" data-width="662">Check availability via Pitch Repository</text>
   </g>
   <g id="open" data-source="pg" data-target="svc" data-kind="reply">
     <polyline points="1415,634 723,634" stroke="#405467" stroke-width="3" stroke-dasharray="10 6" marker-end="url(#reply)" fill="none" data-kind="edge" />

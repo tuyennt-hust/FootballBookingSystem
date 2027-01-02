@@ -64,6 +64,8 @@ def render(model, layout, path):
     text(root, 34, 64, model["title"], T["title"], width-68, True)
     text(root, 35, 108, model["subtitle"], 24, width-70)
     text(root, 35, 153, "Solid arrow   /   call       Dashed arrow   /   return       Thin bar   /   request work       Wide bar   /   transaction", 22, width-70)
+    if concurrent:
+        text(root, 1190, 153, "Dotted bar   /   lock wait", 22, 340, True)
     for name, label in model["lanes"].items():
         g = tag(root, "g", id="lane-"+name, data_lane=name)
         x = xs[name]
@@ -82,7 +84,7 @@ def render(model, layout, path):
             {"request": T["app"], "transaction": T["tx"], "wait": "white"}[kind], T["line"])
         if kind == "wait":
             tag(g, "line", x1=xs[name], x2=xs[name], y1=start+4, y2=end-4,
-                stroke=T["line"], stroke_width=4, stroke_dasharray="6 7")
+                stroke=T["wait"], stroke_width=4, stroke_dasharray="6 7")
         intervals.append((name, start, end, radius))
 
     def offset(name, y):
