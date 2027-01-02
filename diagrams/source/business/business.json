@@ -1,0 +1,181 @@
+{
+  "system-use-cases": {
+    "title": "System Use Cases",
+    "subtitle": "Public browsing is open to all. Protected actions require an active account with the assigned role.",
+    "actors": {
+      "guest": [
+        "Guest",
+        "Browse pitches and availability",
+        "Register a customer account",
+        "Sign in"
+      ],
+      "customer": [
+        "Customer",
+        "Edit own profile and password",
+        "Book a pitch and view own history",
+        "Cancel own eligible bookings",
+        "Edit services on own bookings",
+        "View and pay own invoices"
+      ],
+      "owner": [
+        "Pitch Owner",
+        "Manage owned pitches and photos",
+        "View schedules for owned pitches",
+        "Confirm bookings for owned pitches",
+        "Review own revenue and analytics"
+      ],
+      "admin": [
+        "Administrator",
+        "Lock or unlock other accounts",
+        "Manage areas",
+        "Inspect pitches, bookings and invoices",
+        "View platform reports and analytics"
+      ]
+    },
+    "shared": "Signed-in users can view their profile and sign out. Customers can only change their own bookings and invoices."
+  },
+  "booking-lifecycle": {
+    "title": "Booking Lifecycle",
+    "subtitle": "A booking reserves one pitch, date and time slot. Payment changes the invoice while the booking stays confirmed.",
+    "states": {
+      "pending": [
+        "Pending",
+        "Cho xac nhan",
+        "Slot occupied",
+        "Unpaid invoice created"
+      ],
+      "confirmed": [
+        "Confirmed",
+        "Da xac nhan",
+        "Slot occupied",
+        "Services and payment if unpaid"
+      ],
+      "cancelled": [
+        "Cancelled",
+        "Da huy",
+        "Slot released for reuse",
+        "Unpaid invoice totals set to zero"
+      ]
+    },
+    "events": {
+      "create": [
+        "start",
+        "pending",
+        "Customer books",
+        "[available slot]"
+      ],
+      "confirm": [
+        "pending",
+        "confirmed",
+        "Pitch owner confirms",
+        "[own active pitch, before start]"
+      ],
+      "cancelPending": [
+        "pending",
+        "cancelled",
+        "Customer cancels",
+        "[rules below]"
+      ],
+      "cancelConfirmed": [
+        "confirmed",
+        "cancelled",
+        "Customer cancels",
+        "[rules below]"
+      ]
+    },
+    "notes": [
+      [
+        "Reservation",
+        "The pitch and its owner must be active.",
+        "The slot must be open and in the future.",
+        "A conflicting request creates no booking."
+      ],
+      [
+        "Cancellation rules",
+        "Only the booking customer may cancel",
+        "before kickoff with a valid unpaid invoice.",
+        "Paid bookings cannot be cancelled."
+      ],
+      [
+        "State boundaries",
+        "Cancelled bookings cannot reopen.",
+        "Time alone does not change the state.",
+        "Rejected requests leave it unchanged."
+      ]
+    ]
+  },
+  "invoice-payment-lifecycle": {
+    "title": "Invoice and Payment Lifecycle",
+    "subtitle": "Each successful booking insert creates an unpaid invoice in the same transaction. Confirmation alone does not pay it.",
+    "states": {
+      "unpaid": [
+        "Unpaid",
+        "Chua thanh toan",
+        "Pitch charge recorded",
+        "Services initially zero"
+      ],
+      "paid": [
+        "Paid",
+        "Da thanh toan",
+        "Payment time recorded",
+        "No edits or repeat payment"
+      ]
+    },
+    "events": {
+      "issue": [
+        "start",
+        "unpaid",
+        "Booking inserted",
+        "[invoice trigger]"
+      ],
+      "pay": [
+        "unpaid",
+        "paid",
+        "Customer records payment",
+        "[own confirmed booking,",
+        "valid unpaid invoice]"
+      ]
+    },
+    "notes": [
+      [
+        "Service changes while unpaid",
+        "Customers edit their own confirmed",
+        "bookings. Add 1–20 units at a time.",
+        "Removal clears all prices for that item.",
+        "Each edit recalculates the invoice."
+      ],
+      [
+        "Recorded prices",
+        "A new line uses the current price.",
+        "Same item and price add to quantity.",
+        "A different price uses a separate line.",
+        "Line amount = quantity × stored price."
+      ],
+      [
+        "Charge calculation",
+        "Pitch charge = rental rate × 1.2 at peak,",
+        "otherwise the base rate. Service charges",
+        "sum the line amounts, or zero if empty.",
+        "Total = pitch charge + service charges."
+      ],
+      [
+        "Cancellation",
+        "An eligible cancellation keeps the",
+        "unpaid invoice and zeros its totals.",
+        "Payment and service edits are blocked."
+      ],
+      [
+        "Payment checks",
+        "Amounts must reconcile before payment.",
+        "A rejected operation has no effect.",
+        "Payment is recorded locally."
+      ],
+      [
+        "Revenue",
+        "Only valid paid invoices for confirmed",
+        "bookings count toward revenue.",
+        "Payment leaves the booking confirmed."
+      ]
+    ]
+  }
+}
