@@ -50,10 +50,11 @@ def table(root, name, rect, physical):
         if i:
             tag(row, "line", x1=x+10, x2=x+w-10, y1=cy-20, y2=cy-20, stroke="#D1DCE5")
         if flags:
-            text(row, x+12, cy+7, flags, 21, 82, True)
-        text(row, x+102, cy+7, column, 21, 222)
-        text(row, x+328, cy+7, typ, 21, 132)
-        text(row, x+w-12, cy+7, "NN" if required else "–", 21, 36, required, anchor="end")
+            text(row, x+8, cy+8, flags, 24, 90, True)
+        inset = 64 if not flags else 102 if len(flags) > 3 else 66
+        text(row, x+inset, cy+8, column, 24, 316-inset)
+        text(row, x+320, cy+8, typ, 24, 150)
+        text(row, x+w-8, cy+8, "NN" if required else "–", 24, 36, required, anchor="end")
 
 
 def relationship(root, link, route, rects, physical):
@@ -84,7 +85,7 @@ def relationship(root, link, route, rects, physical):
     for (a, b), port, label in zip(ends, route, ["1", many]):
         dx, dy, anchor = {"L": (-8, -9, "end"), "R": (8, -9, "start"),
                           "T": (10, -14, "start"), "B": (10, 30, "start")}[port[0]]
-        text(g, a+dx, b+dy, label, 22, 56, True, anchor=anchor)
+        text(g, a+dx, b+dy, label, 24 if physical else 22, 56, True, anchor=anchor)
 
 
 def render(layout, path, physical):
@@ -109,7 +110,7 @@ def render(layout, path, physical):
         group = tag(root, "g", id="note-"+str(x)+"-"+str(y))
         text(group, x, y, heading, 25, width, True)
         for i, line in enumerate(lines, 1):
-            text(group, x, y+i*33, line, 22, width)
+            text(group, x, y+i*33, line, 24 if physical else 22, width)
     ET.indent(root)
     path.write_bytes(ET.tostring(root, encoding="utf-8", xml_declaration=True)+b"\n")
 

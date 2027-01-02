@@ -85,7 +85,7 @@ def lifecycle(root, model, layout):
         ports[key] = {"L": (x, y+height//2), "R": (x+width, y+height//2),
                       "T": (mid, y), "B": (mid, y+height)}
         group = tag(root, "g", id=key, data_literal=literal)
-        fill = T["app" if key in ("confirmed", "paid") else "tx" if key == "cancelled" else "db"]
+        fill = T["app" if key in ("confirmed", "paid") else "cancel" if key == "cancelled" else "db"]
         box(group, x, y, width, height, fill, T["line"], 22)
         center(group, mid, y+48, label, 31, width-32, True, fill)
         for j, detail in enumerate(details):

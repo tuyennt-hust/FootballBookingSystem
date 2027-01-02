@@ -25,10 +25,10 @@
     <text x="1338" y="357" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#EAF6EF" data-width="340">Services and payment if unpaid</text>
   </g>
   <g id="cancelled" data-literal="Da huy">
-    <rect x="726" y="494" width="364" height="160" rx="22" fill="#F1ECFF" stroke="#405467" stroke-width="2" />
-    <text x="908" y="542" font-family="Arial, sans-serif" font-size="31" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#F1ECFF" data-width="332">Cancelled</text>
-    <text x="908" y="585" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="340">Slot released for reuse</text>
-    <text x="908" y="621" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#F1ECFF" data-width="340">Unpaid invoice totals set to zero</text>
+    <rect x="726" y="494" width="364" height="160" rx="22" fill="#FBE9E7" stroke="#405467" stroke-width="2" />
+    <text x="908" y="542" font-family="Arial, sans-serif" font-size="31" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FBE9E7" data-width="332">Cancelled</text>
+    <text x="908" y="585" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FBE9E7" data-width="340">Slot released for reuse</text>
+    <text x="908" y="621" font-family="Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FBE9E7" data-width="340">Unpaid invoice totals set to zero</text>
   </g>
   <g id="create" data-source="start" data-target="pending">
     <polyline points="50,310 294,310" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" marker-end="url(#arrow)" />
@@ -43,12 +43,12 @@
   <g id="cancelPending" data-source="pending" data-target="cancelled">
     <polyline points="476,390 476,574 726,574" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" marker-end="url(#arrow)" />
     <text x="602" y="505" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="395">Customer cancels</text>
-    <text x="602" y="537" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="395">[rules below]</text>
+    <text x="602" y="537" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="395">[own, unpaid, future]</text>
   </g>
   <g id="cancelConfirmed" data-source="confirmed" data-target="cancelled">
     <polyline points="1338,390 1338,574 1090,574" stroke="#405467" stroke-width="3" fill="none" data-kind="edge" marker-end="url(#arrow)" />
     <text x="1214" y="505" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#073B24" data-bg="#FFFFFF" data-width="395">Customer cancels</text>
-    <text x="1214" y="537" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="395">[rules below]</text>
+    <text x="1214" y="537" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#405467" data-bg="#FFFFFF" data-width="395">[own, unpaid, future]</text>
   </g>
   <g id="rule-1">
     <line x1="38" y1="730" x2="511" y2="730" stroke="#073B24" stroke-width="3" />

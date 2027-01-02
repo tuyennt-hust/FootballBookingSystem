@@ -74,6 +74,8 @@ def render(model, target):
         group = tag(root, "g", id=key, data_owner=region)
         fill, stroke = COLORS[role]
         box(group, rect, fill, stroke)
+        if key in ("detail", "note"):
+            group[0].set("stroke-dasharray", "8 6")
         x, y, w, h = rect
         cx = x+w//2
         baseline = y + (h-34*len(lines))//2 + 8
@@ -85,9 +87,7 @@ def render(model, target):
         connector(tag(root, "g", id=f"legend-{j}"), [(x, height-42), (x+64, height-42)], j == 1)
         label(root, x+83, height-34, text, T["small"], width//2-145, T["bg"], color=T["sub"])
     ET.indent(root)
-    ET.ElementTree(root).write(target, encoding="utf-8", xml_declaration=True)
-    with target.open("ab") as stream:
-        stream.write(b"\n")
+    target.write_bytes(ET.tostring(root, encoding="utf-8", xml_declaration=True)+b"\n")
 
 
 if __name__ == "__main__":

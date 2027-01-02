@@ -74,13 +74,13 @@
         "pending",
         "cancelled",
         "Customer cancels",
-        "[rules below]"
+        "[own, unpaid, future]"
       ],
       "cancelConfirmed": [
         "confirmed",
         "cancelled",
         "Customer cancels",
-        "[rules below]"
+        "[own, unpaid, future]"
       ]
     },
     "notes": [

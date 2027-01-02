@@ -1,5 +1,5 @@
 {
-  "size": [2012, 2076],
+  "size": [2000, 2076],
   "width": 520,
   "subtitle": "PostgreSQL   /   public schema     •     10 business tables     /     58 columns     /     10 foreign keys",
   "description": "Each child references one parent. An account can have at most one profile of each kind. A booking can have at most one invoice. Service lines distinguish prices.",
@@ -39,10 +39,10 @@
     "dat_san.ma_khach_hang": [
       "R",
       "R",
-      [1996, 240],
-      [1996, 1290],
-      [1350, 1290],
-      [1350, 1460]
+      [1984, 240],
+      [1984, 1150],
+      [1370, 1150],
+      [1370, 1460]
     ],
     "dat_san.ma_khung_gio": [
       "L",

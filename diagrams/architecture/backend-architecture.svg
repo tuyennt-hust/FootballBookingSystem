@@ -31,6 +31,10 @@
     <rect x="32" y="152" width="456" height="216" fill="#F5F7FA" stroke="#687C8C" stroke-width="2" rx="9" />
     <text x="52" y="191" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#073B24" text-anchor="start" data-width="416" data-bg="#F5F7FA">CLIENT</text>
   </g>
+  <g id="route-to-health" data-source="route" data-target="health">
+    <title>Dispatch GET /api/health</title>
+    <polyline points="464,826 522,826 522,538 560,538" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
+  </g>
   <g id="http-to-express" data-source="http" data-target="express">
     <title>Send request</title>
     <polyline points="260,344 260,440" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />
@@ -160,14 +164,14 @@
     <text x="1334" y="902" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">Functions, triggers and views</text>
   </g>
   <g id="detail" data-owner="logic">
-    <rect x="560" y="1192" width="468" height="132" fill="#F1ECFF" stroke="#7356B3" stroke-width="2" rx="9" />
-    <text x="794" y="1232" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="442" data-bg="#F1ECFF">withTransaction for bookings</text>
-    <text x="794" y="1266" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#F1ECFF">One client and advisory locks</text>
+    <rect x="560" y="1192" width="468" height="132" fill="#F1ECFF" stroke="#7356B3" stroke-width="2" rx="9" stroke-dasharray="8 6" />
+    <text x="794" y="1232" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="442" data-bg="#F1ECFF">Note: booking transaction</text>
+    <text x="794" y="1266" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#F1ECFF">withTransaction uses one client and locks</text>
     <text x="794" y="1300" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#F1ECFF">BEGIN, COMMIT or ROLLBACK</text>
   </g>
   <g id="note" data-owner="db">
-    <rect x="1124" y="984" width="420" height="340" fill="#EAF2FF" stroke="#376DB5" stroke-width="2" rx="9" />
-    <text x="1334" y="1043" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="394" data-bg="#EAF2FF">Database rules</text>
+    <rect x="1124" y="984" width="420" height="340" fill="#EAF2FF" stroke="#376DB5" stroke-width="2" rx="9" stroke-dasharray="8 6" />
+    <text x="1334" y="1043" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="394" data-bg="#EAF2FF">Note: database rules</text>
     <text x="1334" y="1077" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">Functions create bookings</text>
     <text x="1334" y="1111" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">Triggers check conflicts</text>
     <text x="1334" y="1145" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="395" data-bg="#EAF2FF">and create invoices</text>
@@ -183,9 +187,9 @@
   </g>
   <g id="health" data-owner="logic">
     <rect x="560" y="448" width="468" height="120" fill="#EAF6EF" stroke="#2F7957" stroke-width="2" rx="9" />
-    <text x="794" y="482" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="442" data-bg="#EAF6EF">Health check exception</text>
-    <text x="794" y="516" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#EAF6EF">Controller probes the database</text>
-    <text x="794" y="550" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#EAF6EF">directly via the pg pool.</text>
+    <text x="794" y="482" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#073B24" text-anchor="middle" data-width="442" data-bg="#EAF6EF">GET /api/health</text>
+    <text x="794" y="516" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#EAF6EF">Health controller calls testConnection</text>
+    <text x="794" y="550" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#405467" text-anchor="middle" data-width="443" data-bg="#EAF6EF">directly through the pg pool.</text>
   </g>
   <g id="legend-0">
     <polyline points="46,1390 110,1390" fill="none" stroke="#405467" stroke-width="3" data-kind="edge" stroke-dasharray="none" marker-end="url(#arrow)" />

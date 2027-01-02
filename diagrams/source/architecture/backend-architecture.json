@@ -136,15 +136,15 @@
       "logic",
       "tx",
       [560, 1192, 468, 132],
-      "withTransaction for bookings",
-      "One client and advisory locks",
+      "Note: booking transaction",
+      "withTransaction uses one client and locks",
       "BEGIN, COMMIT or ROLLBACK"
     ],
     "note": [
       "db",
       "db",
       [1124, 984, 420, 340],
-      "Database rules",
+      "Note: database rules",
       "Functions create bookings",
       "Triggers check conflicts",
       "and create invoices",
@@ -164,12 +164,13 @@
       "logic",
       "app",
       [560, 448, 468, 120],
-      "Health check exception",
-      "Controller probes the database",
-      "directly via the pg pool."
+      "GET /api/health",
+      "Health controller calls testConnection",
+      "directly through the pg pool."
     ]
   },
   "edges": [
+    ["route", "R:38", "health", "L:90", "solid", "Dispatch GET /api/health", [[522, 826], [522, 538]]],
     [
       "http",
       "B",
